@@ -1281,6 +1281,19 @@ svg {
   border-top: 0.5px solid #dfe3e1;
 }
 
+.picture-page-index-below {
+  position: absolute;
+  right: 0;
+  bottom: 2mm;
+  left: 0;
+  color: var(--green-dark);
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
 .sheet-answer-note {
   margin: 0 0 3mm;
   color: #348b5b;

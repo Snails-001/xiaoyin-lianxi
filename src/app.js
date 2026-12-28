@@ -1155,6 +1155,7 @@ function renderPictureWritingSheets(result, config) {
           ${body}
         </section>
         ${renderSheetFooter(pageIndex + 1, totalPages)}
+        <div class="picture-page-index-below">${String(pageIndex + 1).padStart(2, "0")}</div>
       </article>
     `;
   }).join("");
