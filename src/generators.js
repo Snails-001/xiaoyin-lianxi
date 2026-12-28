@@ -44,9 +44,25 @@ const autoLayoutRanges = [
   { max: 160, columns: 8, rows: 20 }
 ];
 
-export function getAutoMathLayout(count) {
+export function getAutoMathLayout(count, operations = []) {
   const normalized = Math.max(5, Math.min(200, Number(count) || 30));
   const matched = autoLayoutRanges.find((item) => normalized <= item.max) || autoLayoutRanges[autoLayoutRanges.length - 1];
+  const hasTimePractice = operations.some((item) => item === "timeConvert" || item === "clockRead");
+  if (hasTimePractice) {
+    const maxColumns = operations.includes("timeConvert") ? 3 : 4;
+    const columnChoices = Array.from({ length: maxColumns - 1 }, (_, index) => maxColumns - index);
+    const candidates = [];
+    for (const columns of columnChoices) {
+      for (const rows of mathOptions.rows) {
+        const capacity = columns * rows;
+        const pages = Math.ceil(normalized / capacity);
+        const waste = pages * capacity - normalized;
+        candidates.push({ columns, rows, pages, waste });
+      }
+    }
+    candidates.sort((left, right) => left.pages - right.pages || right.columns - left.columns || left.waste - right.waste || left.rows - right.rows);
+    return { columns: candidates[0].columns, rows: candidates[0].rows };
+  }
   return { columns: matched.columns, rows: matched.rows };
 }
 

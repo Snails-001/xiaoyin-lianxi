@@ -89,6 +89,10 @@ test("选择题量时自动分配平衡的列数与行数", () => {
   assert.deepEqual(getAutoMathLayout(120), { columns: 6, rows: 20 });
   assert.deepEqual(getAutoMathLayout(160), { columns: 8, rows: 20 });
   assert.deepEqual(getAutoMathLayout(200), { columns: 8, rows: 20 });
+  assert.deepEqual(getAutoMathLayout(30, ["clockRead"]), { columns: 4, rows: 8 });
+  assert.deepEqual(getAutoMathLayout(50, ["timeConvert"]), { columns: 3, rows: 18 });
+  assert.deepEqual(getAutoMathLayout(80, ["timeConvert", "clockRead"]), { columns: 3, rows: 14 });
+  assert.deepEqual(getAutoMathLayout(120, ["clockRead"]), { columns: 4, rows: 16 });
 });
 
 test("连加、连减和加减混合题库包含三项运算并给出正确答案", () => {

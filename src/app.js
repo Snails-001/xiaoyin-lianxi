@@ -37,6 +37,7 @@ function defaultConfig(category) {
       factorMax: 9,
       timeLevel: "basic",
       clockInterval: "five",
+      autoLayout: true,
       showAnswers: false,
       showMeta: true,
       fontScale: 100,
@@ -89,6 +90,16 @@ function normalizeConfig(category, value = {}) {
 function getFontScale(config) {
   const numericScale = Number(config.fontScale);
   return (Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100) / 100;
+}
+
+function applyAutoMathLayout(config) {
+  const layout = getAutoMathLayout(config.count, config.operations);
+  config.columns = layout.columns;
+  config.rows = layout.rows;
+  const columnsControl = document.querySelector('[data-config="columns"]');
+  const rowsControl = document.querySelector('[data-config="rows"]');
+  if (columnsControl) columnsControl.value = String(layout.columns);
+  if (rowsControl) rowsControl.value = String(layout.rows);
 }
 
 const state = {
@@ -460,7 +471,7 @@ function renderMathConfig(config) {
         <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${mathOptions.columns.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
       </div>
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rows" data-type="number">${mathOptions.rows.map((value) => `<option value="${value}" ${config.rows === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
-      <p class="input-help">切换题目数量时会自动设置合适的列数和行数，自动分配后仍可手动调整。</p>
+      <p class="input-help">切换题目数量或运算类型时会自动设置合适的列数和行数，自动分配后仍可手动调整。</p>
       ${toggleRow("showAnswers", "显示参考答案", "在题目或钟面下方直接标出答案", config.showAnswers)}
     </section>
   `;
@@ -583,7 +594,7 @@ function renderClockSvg(clock) {
 function renderMathProblem(problem, number, showAnswers) {
   const numberHtml = `<span class="problem-number">${number}.</span>`;
   if (problem.kind === "conversion") {
-    const slot = showAnswers ? problem.answer : "　　";
+    const slot = showAnswers ? problem.answer : "　";
     return `<div class="math-problem conversion-problem">${numberHtml}<span class="math-expression conversion-expression"><span>${escapeHtml(problem.before)}</span><span class="conversion-slot ${showAnswers ? "revealed" : ""}">（${escapeHtml(slot)}）</span>${problem.after ? `<span>${escapeHtml(problem.after)}</span>` : ""}</span></div>`;
   }
   if (problem.kind === "clock") {
@@ -600,6 +611,7 @@ function renderMathSheets(result, config) {
   const answerAdjustment = config.showAnswers && result.columns >= 7 ? 0.8 : config.showAnswers && result.columns === 6 ? 0.5 : 0;
   const baseFont = Math.max(8.5, (baseFonts[result.columns] || 17) - answerAdjustment);
   const font = baseFont * scale;
+  const conversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.94 : 0.88));
   const columnGap = result.columns >= 8 ? 3 : result.columns === 7 ? 3.5 : result.columns === 6 ? 4.5 : 7;
   const denseClass = result.columns >= 6 ? `dense columns-${result.columns}` : "";
   const onlyTime = result.operations.every((item) => item === "timeConvert" || item === "clockRead");
@@ -609,7 +621,7 @@ function renderMathSheets(result, config) {
     <article class="sheet-page math-sheet" style="--font-scale:${scale}">
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
       ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在题目中，打印前可关闭“显示参考答案”。</p>` : ""}
-      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
+      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
         ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers)).join("")}
       </div>
       ${renderSheetFooter(pageIndex + 1, totalPages)}
@@ -774,6 +786,7 @@ function applyControlValue(control, category) {
       showToast("至少保留一种运算类型");
     }
     config[key] = values;
+    if (category === "math" && key === "operations" && config.autoLayout) applyAutoMathLayout(config);
     return;
   }
 
@@ -782,6 +795,8 @@ function applyControlValue(control, category) {
   else if (type === "number") config[key] = Number(control.value);
   else config[key] = control.value;
 
+  if (category === "math" && (key === "columns" || key === "rows")) config.autoLayout = false;
+
   if (key === "fontScale") {
     config.fontScale = Math.min(140, Math.max(80, Number(config.fontScale) || 100));
     const output = document.querySelector("[data-font-output]");
@@ -789,13 +804,8 @@ function applyControlValue(control, category) {
   }
 
   if (key === "count" && category === "math") {
-    const layout = getAutoMathLayout(config.count);
-    config.columns = layout.columns;
-    config.rows = layout.rows;
-    const columnsControl = document.querySelector('[data-config="columns"]');
-    const rowsControl = document.querySelector('[data-config="rows"]');
-    if (columnsControl) columnsControl.value = String(layout.columns);
-    if (rowsControl) rowsControl.value = String(layout.rows);
+    config.autoLayout = true;
+    applyAutoMathLayout(config);
   }
 
   if (key === "preset" && control.dataset.presetLanguage && control.dataset.presetLanguage !== category) return;

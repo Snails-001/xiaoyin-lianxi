@@ -1343,12 +1343,19 @@ svg {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.22em;
+  gap: 0.12em;
+}
+
+.conversion-problem {
+  font-size: var(--conversion-font, var(--math-font, 17px));
+}
+
+.conversion-expression > span {
+  white-space: nowrap;
 }
 
 .conversion-slot {
   display: inline-block;
-  min-width: 2.6em;
   text-align: center;
   white-space: nowrap;
 }
