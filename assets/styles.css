@@ -2210,6 +2210,441 @@ svg {
   margin-top: 2.5mm;
 }
 
+/* 32K printable booklets */
+.booklet-spread-sheet {
+  position: relative;
+  flex: 0 0 auto;
+  width: 297mm;
+  min-height: 210mm;
+  padding: 12mm 15mm 13mm;
+  background: #fff;
+  box-shadow: 0 8px 34px rgba(25, 48, 35, 0.13);
+  break-after: page;
+  page-break-after: always;
+}
+
+.booklet-spread-sheet::after {
+  position: absolute;
+  top: 12mm;
+  bottom: 13mm;
+  left: 50%;
+  content: "";
+  border-left: 0.45px dashed #b8c5be;
+  pointer-events: none;
+}
+
+.booklet-spread-sheet.single-sided::after {
+  border-left-color: #d19a70;
+}
+
+.booklet-spread-caption {
+  position: absolute;
+  top: 3.5mm;
+  left: 15mm;
+  color: #8c9891;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.booklet-spread-pages {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7mm;
+}
+
+.booklet-page {
+  position: relative;
+  flex: 0 0 auto;
+  width: 130mm;
+  height: 185mm;
+  padding: 7mm 7mm 8mm;
+  overflow: hidden;
+  color: #202522;
+  background: #fff;
+  outline: 0.3px dashed #cfd8d3;
+  box-sizing: border-box;
+  font-family: var(--sans);
+}
+
+.booklet-page-footer {
+  position: absolute;
+  right: 7mm;
+  bottom: 3mm;
+  left: 7mm;
+  padding-top: 1mm;
+  color: #9aa39e;
+  font-size: 6.5px;
+  text-align: center;
+  border-top: 0.5px solid #e0e5e2;
+}
+
+.booklet-page-header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  height: 11mm;
+  margin-bottom: 2.5mm;
+  padding-bottom: 1.5mm;
+  border-bottom: 1.2px solid #26352d;
+}
+
+.booklet-page-header h2 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.booklet-page-header span {
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.booklet-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 13mm 11mm 12mm;
+  text-align: center;
+  background: linear-gradient(155deg, #f2fbf6 0%, #fff 58%, #fff8ef 100%);
+  outline: 1px solid #a8d6bd;
+}
+
+.booklet-cover-brand {
+  align-self: flex-start;
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.booklet-cover-symbol {
+  display: grid;
+  width: 48mm;
+  height: 48mm;
+  margin: 13mm 0 8mm;
+  place-items: center;
+  color: var(--green-dark);
+  font-family: var(--serif);
+  font-size: 66px;
+  font-weight: 700;
+  background:
+    linear-gradient(to right, transparent 49.4%, #b9d8c7 49.4%, #b9d8c7 50.6%, transparent 50.6%),
+    linear-gradient(to bottom, transparent 49.4%, #b9d8c7 49.4%, #b9d8c7 50.6%, transparent 50.6%),
+    #fff;
+  border: 1.5px solid #65b185;
+  border-radius: 3mm;
+}
+
+.booklet-cover h1 {
+  max-width: 108mm;
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.booklet-cover p {
+  margin: 3mm 0 0;
+  color: #6c7972;
+  font-size: 8px;
+}
+
+.booklet-cover-fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5mm 2mm;
+  width: 94mm;
+  margin-top: 14mm;
+  color: #49574f;
+  font-size: 10px;
+  text-align: left;
+}
+
+.booklet-cover-fields i {
+  height: 4.5mm;
+  border-bottom: 0.8px solid #73847a;
+}
+
+.booklet-cover-note {
+  margin-top: auto;
+  padding: 2mm 5mm;
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 700;
+  background: var(--green-soft);
+  border-radius: 99px;
+}
+
+.booklet-char-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--booklet-row-gap, 1.2mm);
+}
+
+.booklet-page .char-row {
+  grid-template-columns: 18mm repeat(var(--char-cells), var(--cell-size));
+  gap: 0.8mm;
+  min-height: 0;
+}
+
+.booklet-page .char-model {
+  min-height: var(--cell-size);
+}
+
+.booklet-page .model-pinyin {
+  min-height: 2.8mm;
+  font-size: 6px;
+}
+
+.booklet-page .model-word {
+  min-height: 2.5mm;
+  font-size: 5.5px;
+}
+
+.booklet-page .grid-cell {
+  width: var(--cell-size);
+  height: var(--cell-size);
+}
+
+.booklet-blank-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.8mm;
+}
+
+.booklet-blank-grid .grid-cell {
+  width: auto;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.booklet-picture-page .picture-exercise {
+  gap: 1.35mm;
+}
+
+.booklet-picture-page .picture-exercise-head {
+  gap: 3mm;
+}
+
+.booklet-picture-page .picture-exercise-head strong {
+  padding: 0.7mm 1.8mm;
+  font-size: 7.5px;
+}
+
+.booklet-picture-page .picture-exercise-head span {
+  font-size: 6.5px;
+}
+
+.booklet-picture-page .picture-scene-frame {
+  padding: 1.4mm;
+  border-radius: 2mm;
+}
+
+.booklet-picture-page .picture-scene-svg {
+  height: 42mm;
+  border-radius: 1.2mm;
+}
+
+.booklet-picture-page .model-elements {
+  gap: 1mm;
+  font-size: 6.8px;
+}
+
+.booklet-picture-page .model-elements span {
+  gap: 0.9mm;
+  padding: 0.9mm 1.7mm;
+}
+
+.booklet-picture-page .model-reading {
+  padding: 2mm 2.5mm;
+  border-radius: 2mm;
+}
+
+.booklet-picture-page .model-reading-head {
+  margin-bottom: 1mm;
+  padding-bottom: 0.8mm;
+}
+
+.booklet-picture-page .model-reading-head strong {
+  font-size: 8.5px;
+}
+
+.booklet-picture-page .model-reading-head span,
+.booklet-picture-page .model-reading-pinyin {
+  font-size: 5.5px;
+}
+
+.booklet-picture-page .model-reading-line {
+  margin-top: 1mm;
+}
+
+.booklet-picture-page .model-reading-line p {
+  font-size: 8.5px;
+  line-height: 1.42;
+}
+
+.booklet-picture-page .picture-section-caption {
+  gap: 1.5mm;
+}
+
+.booklet-picture-page .picture-section-caption b {
+  padding: 0.8mm 1.8mm;
+  font-size: 7.5px;
+}
+
+.booklet-picture-page .picture-section-caption span {
+  font-size: 6.5px;
+}
+
+.booklet-picture-page .picture-choice-list {
+  gap: 0.7mm;
+}
+
+.booklet-picture-page .picture-choice-row {
+  grid-template-columns: 4.5mm 25mm minmax(0, 1fr);
+  min-height: 6mm;
+  font-size: 7px;
+}
+
+.booklet-picture-page .choice-options {
+  gap: 4mm;
+}
+
+.booklet-picture-page .choice-options span {
+  gap: 1.1mm;
+}
+
+.booklet-picture-page .choice-options i {
+  width: 3.2mm;
+  height: 3.2mm;
+}
+
+.booklet-picture-page .one-sentence-card {
+  padding: 1.4mm 2mm 1.8mm;
+  border-radius: 1.8mm;
+}
+
+.booklet-picture-page .sentence-template {
+  gap: 0.8mm;
+  margin-top: 1.3mm;
+  font-size: 8px;
+}
+
+.booklet-picture-page .sentence-part {
+  flex-basis: 20mm;
+  min-width: 18mm;
+}
+
+.booklet-picture-page .sentence-part i {
+  height: 4mm;
+}
+
+.booklet-picture-page .sentence-part small {
+  font-size: 5px;
+}
+
+.booklet-picture-page .picture-writing-heading {
+  font-size: 7.5px;
+}
+
+.booklet-picture-page .picture-writing-heading span {
+  font-size: 5.5px;
+}
+
+.booklet-picture-page .picture-writing-squares {
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+}
+
+.booklet-picture-page .picture-writing-squares span {
+  min-height: 0;
+  height: 5mm;
+  aspect-ratio: auto;
+}
+
+.booklet-picture-page .picture-writing-lines span {
+  height: 6.3mm;
+}
+
+.booklet-picture-page .storyboard-grid {
+  gap: 2mm;
+}
+
+.booklet-picture-page .storyboard-panel {
+  padding: 1.2mm;
+  border-radius: 1.6mm;
+}
+
+.booklet-picture-page .storyboard-panel > span {
+  top: 1.5mm;
+  left: 1.5mm;
+  padding: 0.5mm 1.3mm;
+  font-size: 5.8px;
+}
+
+.booklet-picture-page .storyboard-panel .picture-scene-svg {
+  height: 27mm;
+}
+
+.booklet-picture-page .six-element-rows {
+  gap: 0.7mm 3mm;
+}
+
+.booklet-picture-page .six-element-rows > div,
+.booklet-picture-page .detail-rows > div {
+  gap: 1mm;
+  font-size: 6.5px;
+}
+
+.booklet-picture-page .six-element-rows i {
+  height: 3.2mm;
+}
+
+.booklet-picture-page .detail-rows {
+  gap: 0.7mm;
+}
+
+.booklet-picture-page .detail-rows small {
+  font-size: 5.5px;
+}
+
+.booklet-picture-page .detail-rows i {
+  height: 3.6mm;
+}
+
+.booklet-writing-title {
+  display: flex;
+  align-items: end;
+  gap: 2mm;
+  margin: 4mm 0 3mm;
+  font-size: 9px;
+}
+
+.booklet-writing-title i {
+  flex: 1 1 auto;
+  height: 5mm;
+  border-bottom: 0.7px solid #788980;
+}
+
+.booklet-page .picture-writing-squares span {
+  min-height: 0;
+  height: 7mm;
+  aspect-ratio: auto;
+}
+
+.booklet-page .picture-writing-lines span {
+  height: 8.5mm;
+}
+
+.booklet-empty-page {
+  display: grid;
+  height: 140mm;
+  place-items: center;
+  color: #d4ddd8;
+  font-family: var(--serif);
+  font-size: 28px;
+}
+
 /* Math practice hub */
 .math-hub-shell {
   padding-top: 46px;
@@ -2790,6 +3225,19 @@ svg {
     min-height: 297mm;
     margin: 0;
     box-shadow: none;
+  }
+
+  .booklet-spread-sheet {
+    margin: 0;
+    box-shadow: none;
+  }
+
+  .booklet-spread-caption {
+    display: none !important;
+  }
+
+  .booklet-page {
+    outline: none;
   }
 
   * {

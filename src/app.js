@@ -124,6 +124,8 @@ function defaultConfig(category, subjectType = null) {
       writingStyle: "square",
       pictureCount: 1,
       seed: Date.now(),
+      printLayout: "standard",
+      bookletDuplex: "double",
       fontScale: 100
     };
   }
@@ -291,6 +293,7 @@ function render() {
   const route = parseRoute();
   updateActiveNav(route);
   closeMobileMenu();
+  if (route.name !== "studio") setPrintPageStyle();
 
   if (route.name === "home") {
     document.title = PAGE_TITLES.home;
@@ -569,7 +572,10 @@ function toggleRow(name, title, help, checked) {
 function renderConfigPanel(category, config, typeSpec = null) {
   let panel = renderTemplateConfig(config);
   if (category === "math") panel = renderMathConfig(config, typeSpec);
-  else if (category === "chinese") panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : renderChineseConfig(config, typeSpec);
+  else if (category === "chinese") {
+    panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : renderChineseConfig(config, typeSpec);
+    panel += renderChinesePrintLayoutConfig(config);
+  }
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
   return `${panel}${renderFontScaleConfig(category, config)}`;
 }
@@ -690,6 +696,17 @@ function renderPictureWritingConfig(config) {
         <label class="field"><span class="field-label">训练题数</span><select class="select" data-config="pictureCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${Number(config.pictureCount) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
       </div>
       <p class="input-help">每页一道看图写话，场景会随机分配；点击“重新生成一套”可更换题目。范文模式带拼音和五要素，一句话模式带选择题和句式填空，六要素模式带双图与起因、经过、结果。</p>
+    </section>
+  `;
+}
+
+function renderChinesePrintLayoutConfig(config) {
+  return `
+    <section class="config-section">
+      <h2>打印版式</h2>
+      <label class="field"><span class="field-label">页面规格</span><select class="select" data-config="printLayout"><option value="standard" ${config.printLayout !== "booklet32" ? "selected" : ""}>A4 标准练习纸（210×297mm）</option><option value="booklet32" ${config.printLayout === "booklet32" ? "selected" : ""}>32 开练习本小册子（130×185mm）</option></select></label>
+      <label class="field"><span class="field-label">小册子打印方式</span><select class="select" data-config="bookletDuplex"><option value="double" ${config.bookletDuplex !== "single" ? "selected" : ""}>双面打印（正面／反面拼版）</option><option value="single" ${config.bookletDuplex === "single" ? "selected" : ""}>单面打印（连续两页拼版）</option></select></label>
+      <p class="input-help">小册子模式会添加封面、空白练习页并补足到 4 的倍数。双面方式按“短边翻转”打印后对折装订；单面方式按顺序每张打印两页，沿中线裁开后叠放装订。单页均为接近田格本、方格本、拼音本的 32 开尺寸。</p>
     </section>
   `;
 }
@@ -1105,6 +1122,109 @@ function renderPictureWritingSheets(result, config) {
   }).join("");
 }
 
+function renderBookletPageFrame(content, className = "") {
+  return `<article class="booklet-page ${className}">${content}<footer class="booklet-page-footer">小印练习 · 32开练习本 · 第 {{PAGE}} / {{TOTAL}} 页</footer></article>`;
+}
+
+function renderBookletCover(title, symbol) {
+  return `
+    <article class="booklet-page booklet-cover">
+      <div class="booklet-cover-brand">小印练习</div>
+      <div class="booklet-cover-symbol">${escapeHtml(symbol)}</div>
+      <h1>${escapeHtml(title)}</h1>
+      <p>32开练习本 · 130 × 185 mm</p>
+      <div class="booklet-cover-fields"><span>姓名</span><i></i><span>班级</span><i></i><span>日期</span><i></i></div>
+      <div class="booklet-cover-note">认真书写 · 每天进步</div>
+    </article>
+  `;
+}
+
+function renderCopybookBookletContent(result, rows, pageIndex) {
+  const cells = Math.min(result.cellsPerRow, 6);
+  const cellSize = Math.min(17, (116 - 18 - Math.max(0, cells - 1) * 0.8) / cells);
+  const rowGap = rows.length > 1 ? Math.max(0.7, Math.min(2, (132 - cellSize * rows.length) / (rows.length - 1))) : 2;
+  return renderBookletPageFrame(`
+    <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(pageIndex).padStart(2, "0")}</span></header>
+    <div class="booklet-char-list" style="--booklet-row-gap:${rowGap.toFixed(2)}mm">
+      ${rows.map((item) => `
+        <div class="char-row chinese-row ${result.gridStyle}" style="--char-cells:${cells};--cell-size:${cellSize.toFixed(2)}mm;--trace-font:${charFontSize(item.char)}px;--model-font:${charFontSize(item.char, true)}px">
+          <div class="char-model">${result.showPinyin ? `<span class="model-pinyin">${escapeHtml(item.pinyin || "")}</span>` : ""}<strong class="model-char">${escapeHtml(item.char)}</strong>${result.showWord ? `<span class="model-word">${escapeHtml(item.word || "")}</span>` : ""}</div>
+          ${Array.from({ length: cells }, (_, cellIndex) => `<div class="grid-cell ${result.gridStyle}"><span class="cell-char ${cellIndex < Math.min(result.traceCount, cells - 1) ? "trace" : "blank"}">${escapeHtml(item.char)}</span></div>`).join("")}
+        </div>
+      `).join("")}
+    </div>
+  `, "booklet-copy-page");
+}
+
+function renderCopybookBookletBlank(config) {
+  const style = ["tian", "mi", "square"].includes(config.gridStyle) ? config.gridStyle : "tian";
+  return renderBookletPageFrame(`
+    <header class="booklet-page-header"><h2>继续练习</h2><span>练</span></header>
+    <div class="booklet-blank-grid">${Array.from({ length: 48 }, () => `<div class="grid-cell ${style}"></div>`).join("")}</div>
+  `, "booklet-blank-page");
+}
+
+function renderBookletPictureBlank(result) {
+  const guided = result.pictureMode === "guided";
+  return renderBookletPageFrame(`
+    <header class="booklet-page-header"><h2>${guided ? "一句话练习" : result.pictureMode === "model" ? "好词好句摘抄" : "我的写话练习"}</h2><span>写</span></header>
+    <div class="booklet-writing-title"><b>题目</b><i></i></div>
+    ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 9 : 7)}
+  `, "booklet-picture-blank");
+}
+
+function imposeBookletPages(rawPages, duplex = "double") {
+  while (rawPages.length % 4 !== 0) rawPages.push("__BLANK__");
+  const total = rawPages.length;
+  const pages = rawPages.map((page, index) => page === "__BLANK__" ? renderBookletPageFrame(`<header class="booklet-page-header"><h2>空白练习页</h2><span>${index + 1}</span></header><div class="booklet-empty-page"><span>小印练习</span></div>`, "booklet-empty") : page);
+  const numbered = pages.map((page, index) => page.replaceAll("{{PAGE}}", String(index + 1)).replaceAll("{{TOTAL}}", String(total)));
+  const sheets = [];
+  if (duplex === "single") {
+    for (let sheetIndex = 0; sheetIndex < total / 2; sheetIndex += 1) {
+      const first = numbered[sheetIndex * 2];
+      const second = numbered[sheetIndex * 2 + 1];
+      sheets.push(`<article class="booklet-spread-sheet single-sided"><div class="booklet-spread-caption">第 ${sheetIndex + 1} 张 · 单面（沿中线裁开，按页码叠放）</div><div class="booklet-spread-pages">${first}${second}</div></article>`);
+    }
+    return sheets.join("");
+  }
+  const sheetCount = total / 4;
+  for (let sheetIndex = 0; sheetIndex < sheetCount; sheetIndex += 1) {
+    const front = [numbered[total - 1 - sheetIndex * 2], numbered[sheetIndex * 2]];
+    const back = [numbered[1 + sheetIndex * 2], numbered[total - 2 - sheetIndex * 2]];
+    sheets.push(`<article class="booklet-spread-sheet"><div class="booklet-spread-caption">第 ${sheetIndex + 1} 张 · 正面（外侧）</div><div class="booklet-spread-pages">${front.join("")}</div></article>`);
+    sheets.push(`<article class="booklet-spread-sheet"><div class="booklet-spread-caption">第 ${sheetIndex + 1} 张 · 反面（内侧）</div><div class="booklet-spread-pages">${back.join("")}</div></article>`);
+  }
+  return sheets.join("");
+}
+
+function renderChineseBookletSheets(result, config) {
+  const coverSymbol = result.kind === "pictureWriting" ? "图" : "字";
+  const rawPages = [renderBookletCover(result.title, coverSymbol)];
+
+  if (result.kind === "pictureWriting") {
+    const source = document.createElement("div");
+    source.innerHTML = renderPictureWritingSheets(result, { ...config, printLayout: "standard" });
+    const bodies = [...source.querySelectorAll(".picture-exercise")];
+    bodies.forEach((body, index) => {
+      rawPages.push(renderBookletPageFrame(`
+        <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(index + 1).padStart(2, "0")}</span></header>
+        ${body.outerHTML}
+      `, "booklet-picture-page picture-mode-" + result.pictureMode));
+    });
+    const minimumPages = rawPages.length <= 2 ? 4 : 8;
+    while (rawPages.length < minimumPages) rawPages.push(renderBookletPictureBlank(result));
+  } else {
+    const allRows = result.pages.flat();
+    const rowsPerPage = 7;
+    for (let index = 0; index < allRows.length; index += rowsPerPage) {
+      rawPages.push(renderCopybookBookletContent(result, allRows.slice(index, index + rowsPerPage), Math.floor(index / rowsPerPage) + 1));
+    }
+    while (rawPages.length % 4 !== 2 && rawPages.length % 4 !== 0) rawPages.push(renderCopybookBookletBlank(config));
+    while (rawPages.length % 4 !== 0) rawPages.push(renderCopybookBookletBlank(config));
+  }
+  return imposeBookletPages(rawPages, config.bookletDuplex === "single" ? "single" : "double");
+}
+
 function renderChineseSheets(result, config) {
   const totalPages = result.pages.length;
   const scale = getFontScale(config);
@@ -1203,6 +1323,7 @@ function renderTemplateSheets(result, config) {
 
 function renderSheets(category, result, config) {
   if (category === "math") return renderMathSheets(result, config);
+  if (category === "chinese" && config.printLayout === "booklet32") return renderChineseBookletSheets(result, config);
   if (category === "chinese") return result.kind === "pictureWriting" ? renderPictureWritingSheets(result, config) : renderChineseSheets(result, config);
   if (category === "english") return renderEnglishSheets(result, config);
   return renderTemplateSheets(result, config);
@@ -1213,10 +1334,24 @@ function currentCategory() {
   return route.name === "studio" ? route.category : null;
 }
 
+function setPrintPageStyle(category = null, config = null) {
+  let style = document.querySelector("#dynamic-print-page");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "dynamic-print-page";
+    document.head.appendChild(style);
+  }
+  const landscapeBooklet = category === "chinese" && config?.printLayout === "booklet32";
+  style.textContent = landscapeBooklet
+    ? "@page { size: A4 landscape; margin: 0; } @media print { html, body { width: 297mm !important; } }"
+    : "@page { size: A4 portrait; margin: 0; } @media print { html, body { width: 210mm !important; } }";
+}
+
 function updatePreview() {
   const category = currentCategory();
   if (!category) return;
   const config = state.configs[category];
+  setPrintPageStyle(category, config);
   const result = generateWorksheet(category, config);
   state.results[category] = result;
   const html = renderSheets(category, result, config);
@@ -1234,6 +1369,7 @@ function updatePreview() {
     else if (category === "chinese") detail = `共 ${result.total} 个练习项 · ${result.pages.length} 页 A4`;
     else if (category === "english") detail = `共 ${result.total} 项内容 · ${result.pages.length} 页 A4`;
     else detail = `${result.kindName} · ${result.pageCount} 页 A4`;
+    if (category === "chinese" && config.printLayout === "booklet32") detail += " · 32开小册子拼版";
     metaNode.textContent = detail;
   }
 }
