@@ -2311,7 +2311,7 @@ svg {
 .booklet-page-footer {
   position: absolute;
   right: 7mm;
-  bottom: 4mm;
+  bottom: 5.5mm;
   left: 7mm;
   display: flex;
   align-items: center;
@@ -2338,7 +2338,7 @@ svg {
 .booklet-page-number-below {
   position: absolute;
   right: 0;
-  bottom: 1.1mm;
+  bottom: 3.4mm;
   left: 0;
   z-index: 2;
   color: var(--green-dark);
