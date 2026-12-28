@@ -1164,25 +1164,35 @@ function renderBookletPageFrame(content, className = "", fontStyle = "") {
   return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer></article>`;
 }
 
-function renderBookletCover(title, symbol, fontStyle = "") {
+function renderBookletPageHeader(title, pageIndex, showMeta = true) {
+  return `
+    <header class="booklet-page-header${showMeta ? " with-meta" : ""}">
+      <h2>${escapeHtml(title)}</h2>
+      ${showMeta ? `<div class="booklet-page-meta"><span>姓名<i></i></span><span>日期<i></i></span></div>` : ""}
+      <span class="booklet-page-number">${String(pageIndex).padStart(2, "0")}</span>
+    </header>
+  `;
+}
+
+function renderBookletCover(title, symbol, fontStyle = "", showMeta = true) {
   return `
     <article class="booklet-page booklet-cover"${fontStyle ? ` style="${fontStyle}"` : ""}>
       <div class="booklet-cover-brand">小印练习</div>
       <div class="booklet-cover-symbol">${escapeHtml(symbol)}</div>
       <h1>${escapeHtml(title)}</h1>
       <p>32开练习本 · 130 × 185 mm</p>
-      <div class="booklet-cover-fields"><span>姓名</span><i></i><span>班级</span><i></i><span>日期</span><i></i></div>
+      ${showMeta ? `<div class="booklet-cover-fields"><span>姓名</span><i></i><span>班级</span><i></i><span>日期</span><i></i></div>` : ""}
       <div class="booklet-cover-note">认真书写 · 每天进步</div>
     </article>
   `;
 }
 
-function renderCopybookBookletContent(result, rows, pageIndex, fontStyle = "") {
+function renderCopybookBookletContent(result, rows, pageIndex, fontStyle = "", showMeta = true) {
   const cells = Math.min(result.cellsPerRow, 6);
   const cellSize = Math.min(17, (116 - 18 - Math.max(0, cells - 1) * 0.8) / cells);
   const rowGap = rows.length > 1 ? Math.max(0.7, Math.min(24, (132 - cellSize * rows.length) / (rows.length - 1))) : 2;
   return renderBookletPageFrame(`
-    <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(pageIndex).padStart(2, "0")}</span></header>
+    ${renderBookletPageHeader(result.title, pageIndex, showMeta)}
     <div class="booklet-char-list" style="--booklet-row-gap:${rowGap.toFixed(2)}mm">
       ${rows.map((item) => `
         <div class="char-row chinese-row ${result.gridStyle}" style="--char-cells:${cells};--cell-size:${cellSize.toFixed(2)}mm;--trace-font:${charFontSize(item.char)}px;--model-font:${charFontSize(item.char, true)}px">
@@ -1240,7 +1250,7 @@ function imposeBookletPages(rawPages, duplex = "double") {
 function renderChineseBookletSheets(result, config) {
   const coverSymbol = result.kind === "pictureWriting" ? "图" : "字";
   const fontStyle = `--font-scale:${getFontScale(config)};--content-weight:${getFontWeight(config)}`;
-  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol, fontStyle)] : [];
+  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol, fontStyle, config.showMeta !== false)] : [];
 
   if (result.kind === "pictureWriting") {
     const source = document.createElement("div");
@@ -1264,7 +1274,7 @@ function renderChineseBookletSheets(result, config) {
         lineGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingLines));
       }
       rawPages.push(renderBookletPageFrame(`
-        <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(index + 1).padStart(2, "0")}</span></header>
+        ${renderBookletPageHeader(result.title, index + 1, config.showMeta !== false)}
         ${body.outerHTML}
       `, "booklet-picture-page picture-mode-" + result.pictureMode, fontStyle));
     });
@@ -1283,7 +1293,7 @@ function renderChineseBookletSheets(result, config) {
     let cursor = 0;
     for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
       const count = baseRows + (pageIndex < extraRows ? 1 : 0);
-      rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1, fontStyle));
+      rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1, fontStyle, config.showMeta !== false));
       cursor += count;
     }
   }

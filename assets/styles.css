@@ -2333,16 +2333,48 @@ svg {
 }
 
 .booklet-page-header h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   margin: 0;
   font-size: calc(14px * var(--font-scale, 1));
   font-weight: var(--content-weight, 700);
   line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.booklet-page-header span {
+.booklet-page-number {
+  flex: 0 0 auto;
+  margin-left: 2mm;
   color: var(--green-dark);
   font-size: calc(9px * var(--font-scale, 1));
   font-weight: 800;
+}
+
+.booklet-page-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: end;
+  gap: 2.5mm;
+  margin-left: 2mm;
+  color: #64716a;
+  font-size: 6.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.booklet-page-meta span {
+  display: inline-flex;
+  align-items: end;
+  gap: 1mm;
+}
+
+.booklet-page-meta i {
+  display: inline-block;
+  width: 11mm;
+  height: 3.2mm;
+  border-bottom: 0.6px solid #6f8077;
 }
 
 .booklet-cover {
