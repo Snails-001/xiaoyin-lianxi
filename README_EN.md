@@ -99,4 +99,10 @@ Note: the public pages of `dayin.page` do not provide a verifiable source-code l
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
+This project is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE), and **commercial use is prohibited**.
+
+- Personal study, research, experimentation, education, charitable work, and other noncommercial purposes are permitted.
+- Changes and distribution are permitted for noncommercial purposes, provided the license and `Required Notice` are retained.
+- Use in commercial products, paid services, for-profit distribution, or any other commercial activity is not permitted.
+
+This is a source-available license, not an OSI-approved open-source license. Rights already granted to recipients of older copies under the previous MIT License are not automatically revoked by this change; the current and future versions are governed by PolyForm Noncommercial 1.0.0.

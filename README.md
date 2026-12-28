@@ -99,4 +99,10 @@ start.cmd                  Windows 一键启动脚本
 
 ## 许可证
 
-本项目采用 [MIT License](LICENSE) 开源。
+本项目采用 [PolyForm Noncommercial License 1.0.0](LICENSE)，**禁止商业用途**。
+
+- 允许个人学习、研究、实验、教学、公益及其他非商业用途。
+- 允许为非商业目的修改和分发，但必须保留许可证及 `Required Notice`。
+- 不允许将本项目或修改版本用于商业产品、收费服务、营利性分发或其他商业用途。
+
+该许可证属于“源码可用（source-available）”，不属于 OSI 定义的开源许可证。此前已经依据旧 MIT 许可证获得副本的人，其对旧版本的权利不会因本次变更而自动撤销；当前版本及后续版本适用 PolyForm Noncommercial 1.0.0。
