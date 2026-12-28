@@ -103,6 +103,7 @@ function defaultConfig(category, subjectType = null) {
       showAnswers: false,
       showMeta: true,
       fontScale: 100,
+      fontWeight: "regular",
       seed: Date.now()
     };
   }
@@ -127,7 +128,8 @@ function defaultConfig(category, subjectType = null) {
       printLayout: "standard",
       bookletDuplex: "double",
       bookletCover: true,
-      fontScale: 100
+      fontScale: 100,
+      fontWeight: "regular"
     };
   }
   if (category === "english") {
@@ -141,7 +143,8 @@ function defaultConfig(category, subjectType = null) {
       rowsPerPage: 9,
       showHint: true,
       showMeta: true,
-      fontScale: 100
+      fontScale: 100,
+      fontWeight: "regular"
     };
   }
   return {
@@ -149,41 +152,45 @@ function defaultConfig(category, subjectType = null) {
     kind: "tianzige",
     pageCount: 1,
     showHeader: true,
-    fontScale: 100
+    fontScale: 100,
+    fontWeight: "regular"
   };
+}
+
+function normalizeFontFields(merged) {
+  const numericScale = Number(merged.fontScale);
+  merged.fontScale = Number.isFinite(numericScale) ? Math.min(200, Math.max(60, numericScale)) : 100;
+  merged.fontWeight = ["regular", "medium", "bold"].includes(merged.fontWeight) ? merged.fontWeight : "regular";
+  return merged;
 }
 
 function normalizeConfig(category, value = {}, subjectType = null) {
   if (category === "math") {
     const type = resolveMathType(subjectType || value.mathType || value.operations?.[0]);
     const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, operations: [type.operation] };
-    const numericScale = Number(merged.fontScale);
-    merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
-    return merged;
+    return normalizeFontFields(merged);
   }
   if (category === "chinese") {
     const type = resolveChineseType(subjectType || value.topicType || value.preset);
     const merged = { ...defaultConfig("chinese", type), ...value, topicType: type.slug, preset: type.preset };
-    const numericScale = Number(merged.fontScale);
-    merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
-    return merged;
+    return normalizeFontFields(merged);
   }
   if (category === "english") {
     const type = resolveEnglishType(subjectType || value.topicType || value.preset);
     const merged = { ...defaultConfig("english", type), ...value, topicType: type.slug, preset: type.preset };
-    const numericScale = Number(merged.fontScale);
-    merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
-    return merged;
+    return normalizeFontFields(merged);
   }
   const merged = { ...defaultConfig(category), ...value };
-  const numericScale = Number(merged.fontScale);
-  merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
-  return merged;
+  return normalizeFontFields(merged);
 }
 
 function getFontScale(config) {
   const numericScale = Number(config.fontScale);
-  return (Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100) / 100;
+  return (Number.isFinite(numericScale) ? Math.min(200, Math.max(60, numericScale)) : 100) / 100;
+}
+
+function getFontWeight(config) {
+  return { regular: 400, medium: 500, bold: 700 }[config.fontWeight] || 400;
 }
 
 function getBookletPictureTarget(config) {
@@ -591,10 +598,10 @@ function renderConfigPanel(category, config, typeSpec = null) {
 
 function renderFontScaleConfig(category, config) {
   const descriptions = {
-    math: "同时调整练习标题和口算题目字号。",
-    chinese: "同时调整例字、描红字、拼音和例词字号。",
-    english: "同时调整范例、描红字母和中文提示字号。",
-    template: "调整模板标题和分区提示文字字号。"
+    math: "同时调整练习标题和题目的字号与粗细。",
+    chinese: "同时调整例字、描红字、拼音和例词的字号与粗细。",
+    english: "同时调整范例、描红字母和中文提示的字号与粗细。",
+    template: "调整模板标题和分区提示文字的字号与粗细。"
   };
   const value = Math.round(Number(config.fontScale) || 100);
   return `
@@ -602,9 +609,10 @@ function renderFontScaleConfig(category, config) {
       <h2>字体设置</h2>
       <label class="field">
         <span class="field-label">字体大小 <output class="font-output" data-font-output>${value}%</output></span>
-        <input class="range" type="range" min="80" max="140" step="10" value="${value}" data-config="fontScale" data-type="number" aria-label="字体大小" />
-        <span class="range-scale" aria-hidden="true"><span>较小 80%</span><span>标准 100%</span><span>较大 140%</span></span>
+        <input class="range" type="range" min="60" max="200" step="10" value="${value}" data-config="fontScale" data-type="number" aria-label="字体大小" />
+        <span class="range-scale" aria-hidden="true"><span>较小 60%</span><span>标准 100%</span><span>较大 200%</span></span>
       </label>
+      <label class="field"><span class="field-label">字体粗细</span><select class="select" data-config="fontWeight"><option value="regular" ${config.fontWeight !== "medium" && config.fontWeight !== "bold" ? "selected" : ""}>常规（400）</option><option value="medium" ${config.fontWeight === "medium" ? "selected" : ""}>中等（500）</option><option value="bold" ${config.fontWeight === "bold" ? "selected" : ""}>加粗（700）</option></select></label>
       <p class="input-help">${descriptions[category]}屏幕预览与打印结果会同步变化。</p>
     </section>
   `;
@@ -825,6 +833,7 @@ function renderMathSheets(result, config) {
   const totalPages = result.pages.length;
   const rowHeight = Math.max(8, Math.min(23, 232 / result.rows));
   const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
   const answerAdjustment = config.showAnswers && result.columns >= 7 ? 0.8 : config.showAnswers && result.columns === 6 ? 0.5 : 0;
   const baseFont = Math.max(8.5, (baseFonts[result.columns] || 17) - answerAdjustment);
@@ -837,7 +846,7 @@ function renderMathSheets(result, config) {
   const kicker = onlyTime ? "时间与钟表练习" : "数学练习";
   const clockSize = Math.max(7, Math.min(19, rowHeight * 0.64));
   return result.pages.map((problems, pageIndex) => `
-    <article class="sheet-page math-sheet" style="--font-scale:${scale}">
+    <article class="sheet-page math-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
       ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在题目中，打印前可关闭“显示参考答案”。</p>` : ""}
       <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
@@ -1056,6 +1065,7 @@ function renderPictureWritingArea(style, rows) {
 
 function renderPictureWritingSheets(result, config) {
   const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
   const totalPages = result.pages.length;
   return result.pages.map((scene, pageIndex) => {
     const mode = result.pictureMode;
@@ -1120,7 +1130,7 @@ function renderPictureWritingSheets(result, config) {
     }
     const modeCopy = { model: "范文学习 · 五要素示范", guided: "一句话启蒙 · 抓要素写句子", independent: "六要素提高 · 起因经过结果" }[mode];
     return `
-      <article class="sheet-page picture-writing-sheet picture-mode-${mode}" style="--font-scale:${scale}">
+      <article class="sheet-page picture-writing-sheet picture-mode-${mode}" style="--font-scale:${scale};--content-weight:${contentWeight}">
         ${renderSheetHeader(result.title, `一年级看图写话 · ${modeCopy}`, config.showMeta, ["姓名", "日期", "用时"])}
         <section class="picture-exercise">
           <div class="picture-exercise-head"><strong>第 ${pageIndex + 1} 题</strong><span>${mode === "model" ? "先找五要素，再读范文，注意积累好词好句。" : mode === "guided" ? "先选一选，再把句子补充完整。" : "先观察两幅图，再按起因、经过、结果写清楚。"}</span></div>
@@ -1132,13 +1142,13 @@ function renderPictureWritingSheets(result, config) {
   }).join("");
 }
 
-function renderBookletPageFrame(content, className = "") {
-  return `<article class="booklet-page ${className}">${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer></article>`;
+function renderBookletPageFrame(content, className = "", fontStyle = "") {
+  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer></article>`;
 }
 
-function renderBookletCover(title, symbol) {
+function renderBookletCover(title, symbol, fontStyle = "") {
   return `
-    <article class="booklet-page booklet-cover">
+    <article class="booklet-page booklet-cover"${fontStyle ? ` style="${fontStyle}"` : ""}>
       <div class="booklet-cover-brand">小印练习</div>
       <div class="booklet-cover-symbol">${escapeHtml(symbol)}</div>
       <h1>${escapeHtml(title)}</h1>
@@ -1149,7 +1159,7 @@ function renderBookletCover(title, symbol) {
   `;
 }
 
-function renderCopybookBookletContent(result, rows, pageIndex) {
+function renderCopybookBookletContent(result, rows, pageIndex, fontStyle = "") {
   const cells = Math.min(result.cellsPerRow, 6);
   const cellSize = Math.min(17, (116 - 18 - Math.max(0, cells - 1) * 0.8) / cells);
   const rowGap = rows.length > 1 ? Math.max(0.7, Math.min(24, (132 - cellSize * rows.length) / (rows.length - 1))) : 2;
@@ -1163,7 +1173,7 @@ function renderCopybookBookletContent(result, rows, pageIndex) {
         </div>
       `).join("")}
     </div>
-  `, "booklet-copy-page");
+  `, "booklet-copy-page", fontStyle);
 }
 
 function renderCopybookBookletBlank(config) {
@@ -1211,7 +1221,8 @@ function imposeBookletPages(rawPages, duplex = "double") {
 
 function renderChineseBookletSheets(result, config) {
   const coverSymbol = result.kind === "pictureWriting" ? "图" : "字";
-  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol)] : [];
+  const fontStyle = `--font-scale:${getFontScale(config)};--content-weight:${getFontWeight(config)}`;
+  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol, fontStyle)] : [];
 
   if (result.kind === "pictureWriting") {
     const source = document.createElement("div");
@@ -1234,7 +1245,7 @@ function renderChineseBookletSheets(result, config) {
       rawPages.push(renderBookletPageFrame(`
         <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(index + 1).padStart(2, "0")}</span></header>
         ${body.outerHTML}
-      `, "booklet-picture-page picture-mode-" + result.pictureMode));
+      `, "booklet-picture-page picture-mode-" + result.pictureMode, fontStyle));
     });
   } else {
     const allRows = result.pages.flat();
@@ -1251,7 +1262,7 @@ function renderChineseBookletSheets(result, config) {
     let cursor = 0;
     for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
       const count = baseRows + (pageIndex < extraRows ? 1 : 0);
-      rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1));
+      rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1, fontStyle));
       cursor += count;
     }
   }
@@ -1261,6 +1272,7 @@ function renderChineseBookletSheets(result, config) {
 function renderChineseSheets(result, config) {
   const totalPages = result.pages.length;
   const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
   return result.pages.map((rows, pageIndex) => {
     const count = Math.max(1, rows.length);
     const cells = result.cellsPerRow;
@@ -1269,7 +1281,7 @@ function renderChineseSheets(result, config) {
     rowGap = Math.max(0.8, rowGap);
     if (cellSize * count + rowGap * (count - 1) > 239) cellSize = (239 - rowGap * (count - 1)) / count;
     return `
-    <article class="sheet-page chinese-sheet" style="--font-scale:${scale}">
+    <article class="sheet-page chinese-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, "汉字书写练习", config.showMeta, ["姓名", "日期", "用时"])}
       <div class="char-list" style="--char-gap:${rowGap.toFixed(2)}mm">
         ${rows.map((item) => {
@@ -1299,12 +1311,13 @@ function englishSizes(text) {
 function renderEnglishSheets(result, config) {
   const totalPages = result.pages.length;
   const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
   return result.pages.map((rows, pageIndex) => {
     const count = Math.max(1, rows.length);
     const gap = count > 8 ? 1.2 : 2.2;
     const rowHeight = Math.min(20, (235 - gap * (count - 1)) / count);
     return `
-    <article class="sheet-page english-sheet" style="--font-scale:${scale}">
+    <article class="sheet-page english-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, "英语规范书写", config.showMeta, ["姓名", "班级", "日期"])}
       <div class="english-list" style="--english-gap:${gap}mm">
         ${rows.map((item) => {
@@ -1345,8 +1358,9 @@ function renderTemplateBody(kind) {
 
 function renderTemplateSheets(result, config) {
   const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
   return Array.from({ length: result.pageCount }, (_, pageIndex) => `
-    <article class="sheet-page template-sheet template-${result.kind}" style="--font-scale:${scale}">
+    <article class="sheet-page template-sheet template-${result.kind}" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${config.showHeader ? renderSheetHeader(result.title, "A4 打印模板", true, result.kind === "composition" ? ["班级", "姓名", "日期"] : ["姓名", "日期", "班级"]) : ""}
       ${renderTemplateBody(result.kind)}
       ${renderSheetFooter(pageIndex + 1, result.pageCount)}
@@ -1438,7 +1452,7 @@ function applyControlValue(control, category) {
   if (category === "math" && (key === "columns" || key === "rows")) config.autoLayout = false;
 
   if (key === "fontScale") {
-    config.fontScale = Math.min(140, Math.max(80, Number(config.fontScale) || 100));
+    config.fontScale = Math.min(200, Math.max(60, Number(config.fontScale) || 100));
     const output = document.querySelector("[data-font-output]");
     if (output) output.textContent = `${config.fontScale}%`;
   }

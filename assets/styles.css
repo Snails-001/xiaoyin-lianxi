@@ -988,6 +988,10 @@ svg {
   margin-bottom: 0;
 }
 
+.font-config .field + .field {
+  margin-top: 12px;
+}
+
 .font-output {
   min-width: 44px;
   padding: 2px 7px;
@@ -1240,7 +1244,7 @@ svg {
 .sheet-title {
   margin: 0;
   font-size: calc(21px * var(--font-scale, 1));
-  font-weight: 800;
+  font-weight: var(--content-weight, 800);
   line-height: 1.25;
 }
 
@@ -1299,7 +1303,7 @@ svg {
   min-height: var(--math-row-height, 19mm);
   font-family: "Times New Roman", serif;
   font-size: var(--math-font, 18px);
-  font-weight: 600;
+  font-weight: var(--content-weight, 600);
   line-height: 1.15;
   border-bottom: 0.5px dotted #dce1de;
 }
@@ -1465,7 +1469,7 @@ svg {
 .model-char {
   font-family: var(--serif);
   font-size: var(--model-font, 25px);
-  font-weight: 700;
+  font-weight: var(--content-weight, 700);
   line-height: 1.12;
 }
 
@@ -1516,7 +1520,7 @@ svg {
   z-index: 1;
   font-family: var(--serif);
   font-size: var(--trace-font, 34px);
-  font-weight: 400;
+  font-weight: var(--content-weight, 400);
   line-height: 1;
   color: #c4cbc7;
   user-select: none;
@@ -1580,6 +1584,7 @@ svg {
   max-width: 100%;
   overflow: hidden;
   font-family: "Comic Sans MS", "Segoe Print", cursive;
+  font-weight: var(--content-weight, 700);
   font-size: var(--english-model-size, 17px);
   line-height: 1.1;
   text-overflow: ellipsis;
@@ -1612,6 +1617,7 @@ svg {
 .english-trace {
   margin-right: 7mm;
   color: #c2cac6;
+  font-weight: var(--content-weight, 400);
   font-family: "Comic Sans MS", "Segoe Print", cursive;
   font-size: var(--english-trace-size, 27px);
   line-height: 1;
@@ -1742,7 +1748,7 @@ svg {
   margin-bottom: 3mm;
   color: #647169;
   font-size: calc(9px * var(--font-scale, 1));
-  font-weight: 800;
+  font-weight: var(--content-weight, 800);
 }
 
 .reading-sheet {
@@ -2006,7 +2012,7 @@ svg {
   color: #27314f;
   font-family: var(--serif);
   font-size: calc(13px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: var(--content-weight, 700);
   line-height: 1.6;
 }
 
@@ -2048,6 +2054,7 @@ svg {
   align-items: center;
   min-height: 8mm;
   font-size: calc(9.5px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
 }
 
 .picture-choice-row > b {
@@ -2094,7 +2101,7 @@ svg {
   margin-top: 2.5mm;
   font-family: var(--serif);
   font-size: calc(13px * var(--font-scale, 1));
-  font-weight: 700;
+  font-weight: var(--content-weight, 700);
 }
 
 .sentence-part {
@@ -2161,6 +2168,7 @@ svg {
   align-items: end;
   gap: 1.8mm;
   font-size: calc(9px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
 }
 
 .six-element-rows b,
@@ -2247,7 +2255,7 @@ svg {
   top: 3.5mm;
   left: 15mm;
   color: #8c9891;
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   font-weight: 600;
 }
 
@@ -2288,7 +2296,7 @@ svg {
   gap: 2mm;
   padding-top: 1.4mm;
   color: #9aa39e;
-  font-size: 6.5px;
+  font-size: calc(6.5px * var(--font-scale, 1));
   line-height: 1.2;
   white-space: nowrap;
   border-top: 0.5px solid #e0e5e2;
@@ -2314,13 +2322,14 @@ svg {
 
 .booklet-page-header h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 700);
   line-height: 1.1;
 }
 
 .booklet-page-header span {
   color: var(--green-dark);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   font-weight: 800;
 }
 
@@ -2337,7 +2346,7 @@ svg {
 .booklet-cover-brand {
   align-self: flex-start;
   color: var(--green-dark);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   font-weight: 800;
   letter-spacing: 0.1em;
 }
@@ -2350,7 +2359,7 @@ svg {
   place-items: center;
   color: var(--green-dark);
   font-family: var(--serif);
-  font-size: 66px;
+  font-size: calc(66px * var(--font-scale, 1));
   font-weight: 700;
   background:
     linear-gradient(to right, transparent 49.4%, #b9d8c7 49.4%, #b9d8c7 50.6%, transparent 50.6%),
@@ -2363,14 +2372,15 @@ svg {
 .booklet-cover h1 {
   max-width: 108mm;
   margin: 0;
-  font-size: 22px;
+  font-size: calc(22px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 700);
   line-height: 1.25;
 }
 
 .booklet-cover p {
   margin: 3mm 0 0;
   color: #6c7972;
-  font-size: 8px;
+  font-size: calc(8px * var(--font-scale, 1));
 }
 
 .booklet-cover-fields {
@@ -2380,7 +2390,7 @@ svg {
   width: 94mm;
   margin-top: 14mm;
   color: #49574f;
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
   text-align: left;
 }
 
@@ -2393,7 +2403,7 @@ svg {
   margin-top: auto;
   padding: 2mm 5mm;
   color: var(--green-dark);
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
   font-weight: 700;
   background: var(--green-soft);
   border-radius: 99px;
@@ -2417,12 +2427,12 @@ svg {
 
 .booklet-page .model-pinyin {
   min-height: 2.8mm;
-  font-size: 6px;
+  font-size: calc(6px * var(--font-scale, 1));
 }
 
 .booklet-page .model-word {
   min-height: 2.5mm;
-  font-size: 5.5px;
+  font-size: calc(5.5px * var(--font-scale, 1));
 }
 
 .booklet-page .grid-cell {
@@ -2452,11 +2462,11 @@ svg {
 
 .booklet-picture-page .picture-exercise-head strong {
   padding: 0.7mm 1.8mm;
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-exercise-head span {
-  font-size: 6.5px;
+  font-size: calc(6.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-scene-frame {
@@ -2471,7 +2481,7 @@ svg {
 
 .booklet-picture-page .model-elements {
   gap: 1mm;
-  font-size: 6.8px;
+  font-size: calc(6.8px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .model-elements span {
@@ -2490,12 +2500,12 @@ svg {
 }
 
 .booklet-picture-page .model-reading-head strong {
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .model-reading-head span,
 .booklet-picture-page .model-reading-pinyin {
-  font-size: 5.5px;
+  font-size: calc(5.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .model-reading-line {
@@ -2503,7 +2513,7 @@ svg {
 }
 
 .booklet-picture-page .model-reading-line p {
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--font-scale, 1));
   line-height: 1.42;
 }
 
@@ -2513,7 +2523,7 @@ svg {
 
 .booklet-picture-page.picture-mode-model .model-elements {
   gap: 1.2mm;
-  font-size: 7.6px;
+  font-size: calc(7.6px * var(--font-scale, 1));
 }
 
 .booklet-picture-page.picture-mode-model .model-elements span {
@@ -2525,11 +2535,11 @@ svg {
 }
 
 .booklet-picture-page.picture-mode-model .model-reading-head strong {
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale, 1));
 }
 
 .booklet-picture-page.picture-mode-model .model-reading-head span {
-  font-size: 6.5px;
+  font-size: calc(6.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page.picture-mode-model .model-reading-line {
@@ -2537,11 +2547,11 @@ svg {
 }
 
 .booklet-picture-page.picture-mode-model .model-reading-pinyin {
-  font-size: 6.5px;
+  font-size: calc(6.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page.picture-mode-model .model-reading-line p {
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--font-scale, 1));
   line-height: 1.58;
 }
 
@@ -2551,11 +2561,11 @@ svg {
 
 .booklet-picture-page .picture-section-caption b {
   padding: 0.8mm 1.8mm;
-  font-size: 8px;
+  font-size: calc(8px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-section-caption span {
-  font-size: 7px;
+  font-size: calc(7px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-choice-list {
@@ -2565,7 +2575,7 @@ svg {
 .booklet-picture-page .picture-choice-row {
   grid-template-columns: 4.5mm 25mm minmax(0, 1fr);
   min-height: 6mm;
-  font-size: 7px;
+  font-size: calc(7px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .choice-options {
@@ -2589,7 +2599,7 @@ svg {
 .booklet-picture-page .sentence-template {
   gap: 0.8mm;
   margin-top: 1.3mm;
-  font-size: 8px;
+  font-size: calc(8px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .sentence-part {
@@ -2602,15 +2612,15 @@ svg {
 }
 
 .booklet-picture-page .sentence-part small {
-  font-size: 5px;
+  font-size: calc(5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-writing-heading {
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-writing-heading span {
-  font-size: 5.5px;
+  font-size: calc(5.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .picture-writing-squares {
@@ -2642,7 +2652,7 @@ svg {
   top: 1.5mm;
   left: 1.5mm;
   padding: 0.5mm 1.3mm;
-  font-size: 5.8px;
+  font-size: calc(5.8px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .storyboard-panel .picture-scene-svg {
@@ -2656,7 +2666,7 @@ svg {
 .booklet-picture-page .six-element-rows > div,
 .booklet-picture-page .detail-rows > div {
   gap: 1mm;
-  font-size: 7.2px;
+  font-size: calc(7.2px * var(--font-scale, 1));
   line-height: 1.25;
 }
 
@@ -2669,7 +2679,7 @@ svg {
 }
 
 .booklet-picture-page .detail-rows small {
-  font-size: 5.5px;
+  font-size: calc(5.5px * var(--font-scale, 1));
 }
 
 .booklet-picture-page .detail-rows i {
@@ -2706,7 +2716,7 @@ svg {
   align-items: end;
   gap: 2mm;
   margin: 4mm 0 3mm;
-  font-size: 9px;
+  font-size: calc(9px * var(--font-scale, 1));
 }
 
 .booklet-writing-title i {
@@ -2732,7 +2742,7 @@ svg {
   place-items: center;
   color: #d4ddd8;
   font-family: var(--serif);
-  font-size: 28px;
+  font-size: calc(28px * var(--font-scale, 1));
 }
 
 /* Math practice hub */

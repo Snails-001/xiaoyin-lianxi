@@ -118,9 +118,10 @@ try {
   await waitFor("document.querySelectorAll('#preview-sheets .answer').length === 50");
   await evaluate(`(() => { const node = document.querySelector('[data-config="title"]'); node.value = '浏览器冒烟测试'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
-  await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await waitFor("document.querySelector('[data-font-output]').textContent === '140%'");
-  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 20");
+  await evaluate(`(() => { const size = document.querySelector('[data-config="fontScale"]'); size.value = '180'; size.dispatchEvent(new Event('input', { bubbles: true })); const weight = document.querySelector('[data-config="fontWeight"]'); weight.value = 'bold'; weight.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('[data-font-output]').textContent === '180%'");
+  assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').min === '60' && document.querySelector('[data-config=\"fontScale\"]').max === '200'"), "Font size control should offer 60 to 200 percent range");
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 25 && getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontWeight === '700'");
   await evaluate("document.querySelector('[data-action=\"save\"]').click()");
   const savedCount = await evaluate("JSON.parse(localStorage.getItem('xiaoyin-practice-history-v1')).length");
   assert(savedCount === 1, "Saving a worksheet should create one history item");
@@ -132,7 +133,8 @@ try {
   await waitFor("document.querySelector('#preview-title') && document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
   assert(await evaluate("location.hash === '#/create/math/chain-add'"), "Restoring math history should reopen its dedicated type page");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length") === 50, "Restored configuration should reproduce 50 problems");
-  assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '140'"), "Restored configuration should keep the 140% font scale");
+  assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '180' && document.querySelector('[data-config=\"fontWeight\"]').value === 'bold'"), "Restored configuration should keep the 180% font scale and bold weight");
+  assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 25 && getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontWeight === '700'"), "Restored preview should keep enlarged bold text");
   await evaluate(`(() => { for (const [key, value] of [['columns', '8'], ['rows', '20'], ['count', '160']]) { const node = document.querySelector('[data-config="' + key + '"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 160");
   assert(await evaluate("document.querySelector('#preview-sheets .math-grid').scrollWidth <= document.querySelector('#preview-sheets .math-grid').clientWidth + 2"), "High-density math columns should stay inside the A4 page");

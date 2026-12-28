@@ -18,7 +18,7 @@
 - **英语书写生成器**：大写字母、小写字母、高频词、颜色词、日常短句和自定义内容共 6 个独立页面，使用标准四线三格并支持多遍描红。
 - **打印模板**：田字格纸、方格作文纸、英语四线三格、康奈尔笔记、错题整理本、读书笔记。
 - **A4 实时预览**：自动按 A4 纵向分页，可直接打印，或在浏览器打印窗口中另存为 PDF。
-- **字体大小调节**：每个生成器的设置面板均提供 80%–140% 字号滑块，屏幕预览、打印内容和历史恢复会保持相同字号。
+- **字体大小与粗细调节**：每个生成器均提供 60%–200% 字号滑块，以及常规、中等、加粗三种字重；屏幕预览、打印内容、小册子和历史恢复会保持相同设置。
 - **本地记录**：最近 30 份配置保存在浏览器 `localStorage`，可恢复或删除，不需要账号。
 - **响应式界面**：桌面端为参数面板加纸张预览，手机端自动改为纵向布局。
 
@@ -182,7 +182,7 @@ This is an independent implementation. It does not use the reference website's s
 - **English handwriting generator**: six independent pages for uppercase letters, lowercase letters, high-frequency words, color words, daily sentences, and custom content, laid out on standard four-line handwriting guides with multiple tracing repetitions.
 - **Printable templates**: Tianzi practice paper, square composition paper, English four-line paper, Cornell notes, mistake review sheets, and reading notes.
 - **Live A4 preview**: automatically paginates in portrait A4 format and supports direct printing or saving as PDF through the browser print dialog.
-- **Font size control**: every generator includes an 80%–140% font-size slider. Screen previews, printed output, and restored history entries keep the same scale.
+- **Font size and weight controls**: every generator includes a 60%–200% font-size slider and regular, medium, and bold weight options. Screen previews, printed pages, booklets, and restored history entries keep the same settings.
 - **Local history**: the 30 most recent configurations are stored in browser `localStorage` and can be restored or deleted without an account.
 - **Responsive interface**: the desktop layout combines a settings panel with a paper preview, while mobile devices switch to a vertical layout.
 
