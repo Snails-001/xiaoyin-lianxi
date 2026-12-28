@@ -613,7 +613,7 @@ function renderMathSheets(result, config) {
   const baseFont = Math.max(8.5, (baseFonts[result.columns] || 17) - answerAdjustment);
   const font = baseFont * scale;
   const conversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.94 : 0.88));
-  const compoundConversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.68 : 0.62));
+  const compoundConversionFont = Math.max(7.5, font * (result.columns <= 3 ? 0.68 : result.columns === 4 ? 0.54 : 0.5));
   const columnGap = result.columns >= 8 ? 3 : result.columns === 7 ? 3.5 : result.columns === 6 ? 4.5 : 7;
   const denseClass = result.columns >= 6 ? `dense columns-${result.columns}` : "";
   const onlyTime = result.operations.every((item) => item === "timeConvert" || item === "clockRead");

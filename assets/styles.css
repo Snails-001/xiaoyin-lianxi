@@ -1344,14 +1344,30 @@ svg {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.12em;
+  width: 100%;
 }
 
 .conversion-problem {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 1mm;
   font-size: var(--conversion-font, var(--math-font, 17px));
+}
+
+.conversion-problem .problem-number {
+  width: auto;
+  min-width: 4mm;
+  align-self: center;
 }
 
 .compound-conversion {
   font-size: var(--compound-conversion-font, var(--conversion-font, var(--math-font, 17px)));
+}
+
+.math-grid.dense .conversion-problem {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .conversion-expression > span {
