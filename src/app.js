@@ -186,6 +186,14 @@ function getFontScale(config) {
   return (Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100) / 100;
 }
 
+function getBookletPictureTarget(config) {
+  if (config.printLayout !== "booklet32") return null;
+  const doubleSided = config.bookletDuplex !== "single";
+  const hasCover = config.bookletCover !== false;
+  if (doubleSided) return hasCover ? 3 : 4;
+  return hasCover ? 1 : 2;
+}
+
 function applyAutoMathLayout(config) {
   const layout = getAutoMathLayout(config.count, config.operations);
   config.columns = layout.columns;
@@ -708,7 +716,7 @@ function renderChinesePrintLayoutConfig(config) {
       <label class="field"><span class="field-label">页面规格</span><select class="select" data-config="printLayout"><option value="standard" ${config.printLayout !== "booklet32" ? "selected" : ""}>A4 标准练习纸（210×297mm）</option><option value="booklet32" ${config.printLayout === "booklet32" ? "selected" : ""}>32 开练习本小册子（130×185mm）</option></select></label>
       <label class="field"><span class="field-label">小册子打印方式</span><select class="select" data-config="bookletDuplex"><option value="double" ${config.bookletDuplex !== "single" ? "selected" : ""}>双面打印（正面／反面拼版）</option><option value="single" ${config.bookletDuplex === "single" ? "selected" : ""}>单面打印（连续两页拼版）</option></select></label>
       ${toggleRow("bookletCover", "生成小册子封面", "关闭后直接从第一个有内容的练习页开始", config.bookletCover !== false)}
-      <p class="input-help">小册子模式只显示封面和有内容的页面，不再显示空白练习页；关闭封面时会自动生成两道看图写话，或把字帖内容均分为两页，让一张单面 A4 正好排满。双面装订需要时仅在拼版中加入不可见空白位置；双面方式按“短边翻转”打印后对折装订，单面方式按顺序每张打印两页，沿中线裁开后叠放装订。</p>
+      <p class="input-help">小册子只显示真实内容页。单面关闭封面自动排 2 页，开启封面排“封面＋1 页”；双面关闭封面自动排 4 页，开启封面排“封面＋3 页”，让 A4 正反面充分利用。看图写话自动生成对应数量的随机题，字帖自动平均分配行数；双面按“短边翻转”打印对折，单面沿中线裁开后叠放装订。</p>
     </section>
   `;
 }
@@ -1231,7 +1239,12 @@ function renderChineseBookletSheets(result, config) {
     const allRows = result.pages.flat();
     const rowsPerPage = 8;
     let contentPageCount = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
-    if (config.bookletCover === false && contentPageCount === 1 && allRows.length >= 2) contentPageCount = 2;
+    if (config.printLayout === "booklet32" && allRows.length > 1) {
+      const doubleSided = config.bookletDuplex !== "single";
+      const hasCover = config.bookletCover !== false;
+      const targetPages = doubleSided ? (hasCover ? 3 : 4) : hasCover ? 1 : 2;
+      contentPageCount = Math.max(contentPageCount, Math.min(targetPages, allRows.length));
+    }
     const baseRows = Math.floor(allRows.length / contentPageCount);
     const extraRows = allRows.length % contentPageCount;
     let cursor = 0;
@@ -1434,10 +1447,14 @@ function applyControlValue(control, category) {
     applyAutoMathLayout(config);
   }
 
-  if (category === "chinese" && config.preset === "picture-writing" && config.printLayout === "booklet32" && config.bookletCover === false && Number(config.pictureCount) < 2) {
-    config.pictureCount = 2;
-    const pictureCountControl = document.querySelector('[data-config="pictureCount"]');
-    if (pictureCountControl) pictureCountControl.value = "2";
+  if (category === "chinese" && config.preset === "picture-writing") {
+    const targetCount = getBookletPictureTarget(config);
+    const modeChanged = ["bookletDuplex", "bookletCover", "printLayout"].includes(key);
+    if (targetCount && (modeChanged || Number(config.pictureCount) < targetCount)) {
+      config.pictureCount = targetCount;
+      const pictureCountControl = document.querySelector('[data-config="pictureCount"]');
+      if (pictureCountControl) pictureCountControl.value = String(targetCount);
+    }
   }
 
   if (key === "preset" && control.dataset.presetLanguage && control.dataset.presetLanguage !== category) return;
