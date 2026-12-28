@@ -1162,7 +1162,7 @@ function renderPictureWritingSheets(result, config) {
 }
 
 function renderBookletPageFrame(content, className = "", fontStyle = "") {
-  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer><div class="booklet-page-number-below">{{PAGE_PAD}}</div></article>`;
+  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习 · 可自由打印使用</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer><div class="booklet-page-number-below">{{PAGE_PAD}}</div></article>`;
 }
 
 function renderBookletPageHeader(title, pageIndex, showMeta = true) {

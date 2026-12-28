@@ -2311,7 +2311,7 @@ svg {
 .booklet-page-footer {
   position: absolute;
   right: 7mm;
-  bottom: 5.5mm;
+  bottom: 7mm;
   left: 7mm;
   display: flex;
   align-items: center;
@@ -2319,16 +2319,12 @@ svg {
   gap: 2mm;
   padding-top: 1.4mm;
   color: #9aa39e;
-  font-size: 6.5px;
+  font-size: 7px;
   line-height: 1.2;
   white-space: nowrap;
   background: #fff;
   z-index: 2;
   border-top: 0.5px solid #e0e5e2;
-}
-
-.booklet-page-footer span:nth-child(2) {
-  text-align: center;
 }
 
 .booklet-page-footer span:last-child {
@@ -2338,7 +2334,7 @@ svg {
 .booklet-page-number-below {
   position: absolute;
   right: 0;
-  bottom: 3.4mm;
+  bottom: 2mm;
   left: 0;
   z-index: 2;
   color: var(--green-dark);
