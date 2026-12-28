@@ -126,6 +126,7 @@ function defaultConfig(category, subjectType = null) {
       seed: Date.now(),
       printLayout: "standard",
       bookletDuplex: "double",
+      bookletCover: true,
       fontScale: 100
     };
   }
@@ -706,6 +707,7 @@ function renderChinesePrintLayoutConfig(config) {
       <h2>打印版式</h2>
       <label class="field"><span class="field-label">页面规格</span><select class="select" data-config="printLayout"><option value="standard" ${config.printLayout !== "booklet32" ? "selected" : ""}>A4 标准练习纸（210×297mm）</option><option value="booklet32" ${config.printLayout === "booklet32" ? "selected" : ""}>32 开练习本小册子（130×185mm）</option></select></label>
       <label class="field"><span class="field-label">小册子打印方式</span><select class="select" data-config="bookletDuplex"><option value="double" ${config.bookletDuplex !== "single" ? "selected" : ""}>双面打印（正面／反面拼版）</option><option value="single" ${config.bookletDuplex === "single" ? "selected" : ""}>单面打印（连续两页拼版）</option></select></label>
+      ${toggleRow("bookletCover", "生成小册子封面", "关闭后直接从第一个有内容的练习页开始", config.bookletCover !== false)}
       <p class="input-help">小册子模式只显示封面和有内容的页面，不再显示空白练习页；双面装订需要时仅在拼版中加入不可见空白位置。双面方式按“短边翻转”打印后对折装订；单面方式按顺序每张打印两页，沿中线裁开后叠放装订。单页均为接近田格本、方格本、拼音本的 32 开尺寸。</p>
     </section>
   `;
@@ -1201,7 +1203,7 @@ function imposeBookletPages(rawPages, duplex = "double") {
 
 function renderChineseBookletSheets(result, config) {
   const coverSymbol = result.kind === "pictureWriting" ? "图" : "字";
-  const rawPages = [renderBookletCover(result.title, coverSymbol)];
+  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol)] : [];
 
   if (result.kind === "pictureWriting") {
     const source = document.createElement("div");

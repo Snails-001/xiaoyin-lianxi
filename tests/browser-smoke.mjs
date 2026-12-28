@@ -184,6 +184,9 @@ try {
   await evaluate(`(() => { const node = document.querySelector('[data-config="bookletDuplex"]'); node.value = 'single'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-spread-sheet.single-sided').length === 1");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-spread-caption')].every((node) => node.textContent.includes('单面')) && document.querySelectorAll('#preview-sheets .booklet-page:not(.booklet-blank-slot)').length === 2 && document.querySelectorAll('#preview-sheets .booklet-blank-slot').length === 0"), "Single-sided booklet should display only the two real pages without filler pages");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="bookletCover"]'); node.checked = false; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .booklet-cover').length === 0");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .booklet-page:not(.booklet-blank-slot)').length === 1 && document.querySelectorAll('#preview-sheets .booklet-copy-page').length === 1 && document.querySelectorAll('#preview-sheets .booklet-blank-slot').length === 1"), "Booklet cover should be optional and removing it should start directly from real practice content");
   await evaluate(`(() => { const node = document.querySelector('[data-config="printLayout"]'); node.value = 'standard'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .sheet-page').length === 2");
 
