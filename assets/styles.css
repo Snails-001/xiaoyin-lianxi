@@ -2267,6 +2267,11 @@ svg {
   font-family: var(--sans);
 }
 
+.booklet-blank-slot {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .booklet-page-footer {
   position: absolute;
   right: 7mm;

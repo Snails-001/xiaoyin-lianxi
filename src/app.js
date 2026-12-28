@@ -706,7 +706,7 @@ function renderChinesePrintLayoutConfig(config) {
       <h2>打印版式</h2>
       <label class="field"><span class="field-label">页面规格</span><select class="select" data-config="printLayout"><option value="standard" ${config.printLayout !== "booklet32" ? "selected" : ""}>A4 标准练习纸（210×297mm）</option><option value="booklet32" ${config.printLayout === "booklet32" ? "selected" : ""}>32 开练习本小册子（130×185mm）</option></select></label>
       <label class="field"><span class="field-label">小册子打印方式</span><select class="select" data-config="bookletDuplex"><option value="double" ${config.bookletDuplex !== "single" ? "selected" : ""}>双面打印（正面／反面拼版）</option><option value="single" ${config.bookletDuplex === "single" ? "selected" : ""}>单面打印（连续两页拼版）</option></select></label>
-      <p class="input-help">小册子模式会添加封面、空白练习页并补足到 4 的倍数。双面方式按“短边翻转”打印后对折装订；单面方式按顺序每张打印两页，沿中线裁开后叠放装订。单页均为接近田格本、方格本、拼音本的 32 开尺寸。</p>
+      <p class="input-help">小册子模式只显示封面和有内容的页面，不再显示空白练习页；双面装订需要时仅在拼版中加入不可见空白位置。双面方式按“短边翻转”打印后对折装订；单面方式按顺序每张打印两页，沿中线裁开后叠放装订。单页均为接近田格本、方格本、拼音本的 32 开尺寸。</p>
     </section>
   `;
 }
@@ -1174,23 +1174,25 @@ function renderBookletPictureBlank(result) {
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
-  while (rawPages.length % 4 !== 0) rawPages.push("__BLANK__");
-  const total = rawPages.length;
-  const pages = rawPages.map((page, index) => page === "__BLANK__" ? renderBookletPageFrame(`<header class="booklet-page-header"><h2>空白练习页</h2><span>${index + 1}</span></header><div class="booklet-empty-page"><span>小印练习</span></div>`, "booklet-empty") : page);
-  const numbered = pages.map((page, index) => page.replaceAll("{{PAGE}}", String(index + 1)).replaceAll("{{TOTAL}}", String(total)));
+  const logicalTotal = rawPages.length;
+  const numbered = rawPages.map((page, index) => page.replaceAll("{{PAGE}}", String(index + 1)).replaceAll("{{TOTAL}}", String(logicalTotal)));
+  const blankSlot = '<div class="booklet-page booklet-blank-slot" aria-hidden="true"></div>';
   const sheets = [];
   if (duplex === "single") {
-    for (let sheetIndex = 0; sheetIndex < total / 2; sheetIndex += 1) {
+    for (let sheetIndex = 0; sheetIndex < Math.ceil(numbered.length / 2); sheetIndex += 1) {
       const first = numbered[sheetIndex * 2];
-      const second = numbered[sheetIndex * 2 + 1];
+      const second = numbered[sheetIndex * 2 + 1] || blankSlot;
       sheets.push(`<article class="booklet-spread-sheet single-sided"><div class="booklet-spread-caption">第 ${sheetIndex + 1} 张 · 单面（沿中线裁开，按页码叠放）</div><div class="booklet-spread-pages">${first}${second}</div></article>`);
     }
     return sheets.join("");
   }
-  const sheetCount = total / 4;
+  const slots = [...numbered];
+  while (slots.length % 4 !== 0) slots.push(blankSlot);
+  const physicalTotal = slots.length;
+  const sheetCount = physicalTotal / 4;
   for (let sheetIndex = 0; sheetIndex < sheetCount; sheetIndex += 1) {
-    const front = [numbered[total - 1 - sheetIndex * 2], numbered[sheetIndex * 2]];
-    const back = [numbered[1 + sheetIndex * 2], numbered[total - 2 - sheetIndex * 2]];
+    const front = [slots[physicalTotal - 1 - sheetIndex * 2], slots[sheetIndex * 2]];
+    const back = [slots[1 + sheetIndex * 2], slots[physicalTotal - 2 - sheetIndex * 2]];
     sheets.push(`<article class="booklet-spread-sheet"><div class="booklet-spread-caption">第 ${sheetIndex + 1} 张 · 正面（外侧）</div><div class="booklet-spread-pages">${front.join("")}</div></article>`);
     sheets.push(`<article class="booklet-spread-sheet"><div class="booklet-spread-caption">第 ${sheetIndex + 1} 张 · 反面（内侧）</div><div class="booklet-spread-pages">${back.join("")}</div></article>`);
   }
@@ -1223,8 +1225,6 @@ function renderChineseBookletSheets(result, config) {
         ${body.outerHTML}
       `, "booklet-picture-page picture-mode-" + result.pictureMode));
     });
-    const minimumPages = rawPages.length <= 2 ? 4 : 8;
-    while (rawPages.length < minimumPages) rawPages.push(renderBookletPictureBlank(result));
   } else {
     const allRows = result.pages.flat();
     const rowsPerPage = 8;
@@ -1237,8 +1237,6 @@ function renderChineseBookletSheets(result, config) {
       rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1));
       cursor += count;
     }
-    while (rawPages.length % 4 !== 2 && rawPages.length % 4 !== 0) rawPages.push(renderCopybookBookletBlank(config));
-    while (rawPages.length % 4 !== 0) rawPages.push(renderCopybookBookletBlank(config));
   }
   return imposeBookletPages(rawPages, config.bookletDuplex === "single" ? "single" : "double");
 }
