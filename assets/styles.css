@@ -2233,6 +2233,11 @@ svg {
   pointer-events: none;
 }
 
+.booklet-spread-sheet:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
 .booklet-spread-sheet.single-sided::after {
   border-left-color: #d19a70;
 }
