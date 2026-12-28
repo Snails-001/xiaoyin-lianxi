@@ -1763,6 +1763,183 @@ svg {
   min-height: 70mm;
 }
 
+/* Grade 1 picture-based writing */
+.picture-exercise {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+}
+
+.picture-exercise-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8mm;
+}
+
+.picture-exercise-head strong {
+  padding: 1mm 2.5mm;
+  color: #fff;
+  font-size: calc(10px * var(--font-scale, 1));
+  background: var(--green);
+  border-radius: 1.2mm;
+}
+
+.picture-exercise-head span {
+  color: #6c7771;
+  font-size: calc(9px * var(--font-scale, 1));
+}
+
+.picture-scene-frame {
+  padding: 2.5mm;
+  background: #f9fcfa;
+  border: 0.8px solid #aab9b0;
+  border-radius: 3mm;
+}
+
+.picture-scene-svg {
+  display: block;
+  width: 100%;
+  height: 64mm;
+  background: #eaf7ff;
+  border-radius: 1.8mm;
+}
+
+.picture-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2mm;
+}
+
+.picture-guide-grid > div {
+  display: flex;
+  align-items: end;
+  gap: 1.5mm;
+  min-height: 12mm;
+  padding: 2mm;
+  border: 0.6px solid #94a69b;
+  border-radius: 1.6mm;
+}
+
+.picture-guide-grid b {
+  flex: 0 0 auto;
+  color: var(--green-dark);
+  font-size: calc(9px * var(--font-scale, 1));
+}
+
+.picture-guide-grid i {
+  flex: 1 1 auto;
+  height: 3.5mm;
+  border-bottom: 0.7px solid #7e8e85;
+}
+
+.picture-word-bank,
+.picture-starter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.8mm;
+  padding: 2mm 2.5mm;
+  font-size: calc(9px * var(--font-scale, 1));
+  background: #f4faf6;
+  border: 0.6px solid #c7dbcf;
+  border-radius: 1.6mm;
+}
+
+.picture-word-bank > b,
+.picture-starter > b {
+  color: var(--green-dark);
+  margin-right: 1mm;
+}
+
+.picture-word-bank span {
+  padding: 0.7mm 1.8mm;
+  color: #4f5b54;
+  background: #fff;
+  border: 0.5px solid #cbd9d1;
+  border-radius: 99px;
+}
+
+.picture-starter span {
+  color: #53615a;
+}
+
+.picture-independent-tip {
+  margin: 0;
+  padding: 2.3mm 3mm;
+  color: #4f5d56;
+  font-size: calc(10px * var(--font-scale, 1));
+  line-height: 1.6;
+  background: #f4faf6;
+  border: 0.6px solid #c7dbcf;
+  border-radius: 1.6mm;
+}
+
+.picture-title-line {
+  display: flex;
+  align-items: end;
+  gap: 2mm;
+  padding: 1mm 0.5mm;
+  font-size: calc(10px * var(--font-scale, 1));
+}
+
+.picture-title-line b {
+  flex: 0 0 auto;
+  color: #34463c;
+}
+
+.picture-title-line i {
+  flex: 1 1 auto;
+  height: 5mm;
+  border-bottom: 0.8px solid #718279;
+}
+
+.picture-writing-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: calc(10px * var(--font-scale, 1));
+}
+
+.picture-writing-heading b {
+  color: var(--green-dark);
+}
+
+.picture-writing-heading span {
+  color: #858f89;
+  font-size: calc(8px * var(--font-scale, 1));
+}
+
+.picture-writing-squares {
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  overflow: hidden;
+  border-top: 0.7px solid #84958b;
+  border-left: 0.7px solid #84958b;
+  border-radius: 1mm;
+}
+
+.picture-writing-squares span {
+  aspect-ratio: 1;
+  min-height: 8mm;
+  border-right: 0.55px solid #b2c0b8;
+  border-bottom: 0.55px solid #b2c0b8;
+}
+
+.picture-writing-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.picture-writing-lines span {
+  height: 9mm;
+  border-bottom: 0.7px solid #8a9a91;
+}
+
+.picture-writing-lines span:first-child {
+  border-top: 0.55px dotted #c5d0ca;
+}
+
 /* Math practice hub */
 .math-hub-shell {
   padding-top: 46px;

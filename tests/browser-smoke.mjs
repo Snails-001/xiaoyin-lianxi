@@ -165,8 +165,8 @@ try {
   assert(await evaluate("Math.max(...[...document.querySelectorAll('#preview-sheets .conversion-expression')].map((node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node.closest('.math-problem')).fontSize))) <= 1.7"), "Manually selected 4-column conversion layout should keep expressions on one line");
 
   await evaluate("location.hash = '#/create/chinese'");
-  await waitFor("document.querySelectorAll('.math-type-card').length === 5");
-  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,自定义字帖'"), "Chinese hub should list five independent worksheet pages");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 6");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,看图写话（一年级）,自定义字帖'"), "Chinese hub should list six independent worksheet pages including picture writing");
   await evaluate("location.hash = '#/create/chinese/nature'");
   await waitFor("document.querySelectorAll('#preview-sheets .char-row').length === 8");
   assert(await evaluate("document.querySelector('#preview-title').textContent === '自然与季节字帖' && document.querySelector('[data-config=\"content\"]').value.includes('春')"), "Nature page should load its own default Chinese content");
@@ -174,6 +174,15 @@ try {
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cell-char')).fontSize) > 45");
   await evaluate(`(() => { const node = document.querySelector('input[name="gridStyle"][value="mi"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .chinese-row.mi').length === 8");
+
+  await evaluate("location.hash = '#/create/chinese/picture-writing'");
+  await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");
+  assert(await evaluate("document.querySelector('#preview-title').textContent === '一年级看图写话专项训练' && document.querySelectorAll('#preview-sheets .picture-scene-svg').length === 1 && document.querySelectorAll('#preview-sheets .picture-guide-grid > div').length === 4 && document.querySelectorAll('#preview-sheets .picture-writing-squares span').length === 80"), "Picture writing page should render a guided scene, four elements, and a square writing grid");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .picture-scene-frame[data-scene-id]').length === 1"), "Picture writing scene should expose a randomized scene identifier");
+  await evaluate(`(() => { const count = document.querySelector('[data-config="pictureCount"]'); count.value = '3'; count.dispatchEvent(new Event('change', { bubbles: true })); const mode = document.querySelector('[data-config="pictureMode"]'); mode.value = 'independent'; mode.dispatchEvent(new Event('change', { bubbles: true })); const style = document.querySelector('[data-config="writingStyle"]'); style.value = 'lines'; style.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 3");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .picture-scene-svg').length === 3 && document.querySelectorAll('#preview-sheets .picture-writing-lines').length === 3 && document.querySelectorAll('#preview-sheets .picture-guide-grid').length === 0"), "Independent three-page picture writing should use three scenes and line writing areas");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .picture-sheet, #preview-sheets .picture-writing-sheet')].every((sheet) => sheet.scrollHeight <= sheet.clientHeight + 2)"), "Picture writing sheets should stay inside the A4 page");
 
   await evaluate("location.hash = '#/create/english'");
   await waitFor("document.querySelectorAll('.math-type-card').length === 6");

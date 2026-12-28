@@ -117,6 +117,69 @@ export const englishPresets = {
   }
 };
 
+export const pictureWritingScenes = [
+  {
+    id: "spring-planting",
+    title: "春天植树",
+    time: "春天",
+    place: "公园里",
+    people: "小明和小红",
+    event: "一起种树",
+    words: ["阳光明媚", "碧空如洗", "兴致勃勃", "满头大汗"],
+    starter: "春天来了，……"
+  },
+  {
+    id: "classroom-cleaning",
+    title: "打扫教室",
+    time: "放学后",
+    place: "教室里",
+    people: "同学们",
+    event: "分工打扫卫生",
+    words: ["干干净净", "分工合作", "认真", "整洁"],
+    starter: "放学后，同学们留在教室里，……"
+  },
+  {
+    id: "park-kite",
+    title: "公园放风筝",
+    time: "星期天",
+    place: "公园草地上",
+    people: "我和妹妹",
+    event: "一起放风筝",
+    words: ["春风拂面", "五颜六色", "越飞越高", "兴高采烈"],
+    starter: "星期天，我和妹妹来到公园，……"
+  },
+  {
+    id: "helping-home",
+    title: "帮妈妈做家务",
+    time: "晚饭后",
+    place: "家里",
+    people: "小红和妈妈",
+    event: "一起洗碗",
+    words: ["主动", "亮晶晶", "干干净净", "开心"],
+    starter: "晚饭后，小红看见妈妈正在洗碗，……"
+  },
+  {
+    id: "rainy-umbrella",
+    title: "雨中共伞",
+    time: "放学时",
+    place: "学校门口",
+    people: "小刚和小花",
+    event: "共撑一把伞回家",
+    words: ["倾盆大雨", "急忙", "互相帮助", "暖暖的"],
+    starter: "放学时，天空突然下起了大雨，……"
+  },
+  {
+    id: "library-reading",
+    title: "图书馆阅读",
+    time: "周末",
+    place: "图书馆里",
+    people: "同学们",
+    event: "安静地看书",
+    words: ["安静", "津津有味", "整整齐齐", "收获"],
+    starter: "周末，同学们来到图书馆，……"
+  }
+];
+
 export const templateList = [
   { id: "tianzige", name: "田字格练习纸", description: "规范汉字占位，适合低年级练字。" },
   { id: "composition", name: "方格作文纸", description: "20×15 方格，附字数提示。" },
@@ -517,9 +580,29 @@ export function generateEnglish(config = {}) {
   };
 }
 
+export function generatePictureWriting(config = {}) {
+  const count = Math.min(4, Math.max(1, Number(config.pictureCount) || 1));
+  const random = makeRandom(config.seed ?? DEFAULT_SEED);
+  const shuffled = [...pictureWritingScenes];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomInt(random, 0, index);
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  const pages = Array.from({ length: count }, (_, index) => shuffled[index % shuffled.length]);
+  return {
+    category: "chinese",
+    kind: "pictureWriting",
+    title: String(config.title || "").trim() || "一年级看图写话专项训练",
+    pictureMode: config.pictureMode === "independent" ? "independent" : "guided",
+    writingStyle: config.writingStyle === "lines" ? "lines" : "square",
+    pages,
+    total: pages.length
+  };
+}
+
 export function generateWorksheet(category, config = {}) {
   if (category === "math") return generateMath(config);
-  if (category === "chinese") return generateChinese(config);
+  if (category === "chinese") return config.preset === "picture-writing" ? generatePictureWriting(config) : generateChinese(config);
   if (category === "english") return generateEnglish(config);
   if (category === "template") {
     const found = templateList.find((item) => item.id === config.kind) || templateList[0];

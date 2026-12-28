@@ -6,9 +6,11 @@ import {
   generateChinese,
   generateEnglish,
   generateMath,
+  generatePictureWriting,
   generateWorksheet,
   getAutoMathLayout,
   mathOptions,
+  pictureWritingScenes,
   templateList
 } from "../src/generators.js";
 
@@ -226,6 +228,31 @@ test("汉字字帖解析预设、拼音与自定义词语", () => {
   assert.equal(items[1].pinyin, "dì");
   assert.equal(items[2].char, "朋友");
   assert.equal(custom.traceCount, 0);
+});
+
+test("一年级看图写话随机分配原创场景并支持引导与横线模式", () => {
+  assert.equal(pictureWritingScenes.length, 6);
+  for (const scene of pictureWritingScenes) {
+    assert.ok(scene.id && scene.title && scene.time && scene.place && scene.people && scene.event);
+    assert.ok(scene.words.length >= 4 && scene.starter);
+  }
+
+  const guided = generatePictureWriting({ pictureCount: 3, pictureMode: "guided", writingStyle: "square", seed: 77 });
+  assert.equal(guided.kind, "pictureWriting");
+  assert.equal(guided.title, "一年级看图写话专项训练");
+  assert.equal(guided.total, 3);
+  assert.equal(new Set(guided.pages.map((scene) => scene.id)).size, 3);
+  assert.equal(guided.pictureMode, "guided");
+  assert.equal(guided.writingStyle, "square");
+  const anotherSeed = generatePictureWriting({ pictureCount: 6, seed: 78 });
+  assert.notDeepEqual(guided.pages.map((scene) => scene.id), anotherSeed.pages.slice(0, 3).map((scene) => scene.id));
+
+  const independent = generateWorksheet("chinese", { preset: "picture-writing", pictureCount: 8, pictureMode: "independent", writingStyle: "lines", title: "周末写话", seed: 88 });
+  assert.equal(independent.kind, "pictureWriting");
+  assert.equal(independent.title, "周末写话");
+  assert.equal(independent.total, 4);
+  assert.equal(independent.pictureMode, "independent");
+  assert.equal(independent.writingStyle, "lines");
 });
 
 test("英语书写支持字母、自定义内容和分页", () => {

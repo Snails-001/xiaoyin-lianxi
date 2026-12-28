@@ -43,6 +43,7 @@ const CHINESE_TYPES = [
   { slug: "nature", preset: "nature", name: "自然与季节字帖", symbol: "春", description: "春夏秋冬、风雨花草等自然主题汉字。" },
   { slug: "numbers", preset: "numbers", name: "数字与方位字帖", symbol: "数", description: "一到三、上下左右中等数字与方位字。" },
   { slug: "words", preset: "words", name: "常用双字词字帖", symbol: "词", description: "朋友、学校、老师、阅读等常用双字词。" },
+  { slug: "picture-writing", preset: "picture-writing", name: "看图写话（一年级）", symbol: "图", description: "原创生活场景配四要素引导、词语宝库和写话方格。" },
   { slug: "custom", preset: "custom", name: "自定义字帖", symbol: "写", description: "自行输入汉字、词语、拼音和组词，适合姓名与听写练习。" }
 ];
 const ENGLISH_TYPES = [
@@ -118,6 +119,10 @@ function defaultConfig(category, subjectType = null) {
       showPinyin: true,
       showWord: true,
       showMeta: true,
+      pictureMode: "guided",
+      writingStyle: "square",
+      pictureCount: 1,
+      seed: Date.now(),
       fontScale: 100
     };
   }
@@ -462,7 +467,7 @@ function renderFooter() {
 function renderSubjectHub(category) {
   const info = {
     math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "九种题型分别使用独立页面和独立设置，打开后即可调整题量、版式、字号并打印 A4 练习纸。", facts: [["9", "种数学题型"], ["A4", "自动排版"], ["随机", "重新出题"]] },
-    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "五种字帖分别使用独立页面和独立设置，包含拼音、例词、描红数量和分页排版。", facts: [["5", "种语文类型"], ["3", "种格线"], ["自定义", "内容"]] },
+    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "六种语文练习分别使用独立页面，包含字帖、描红、拼音例词和一年级看图写话。", facts: [["6", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
     english: { label: "英语书写练习", title: "选择一种书写内容", intro: "六种英语练习分别使用独立页面，统一采用四线三格并支持多遍描红和自定义内容。", facts: [["6", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
   }[category];
   const types = SUBJECT_TYPES[category];
@@ -563,7 +568,7 @@ function toggleRow(name, title, help, checked) {
 function renderConfigPanel(category, config, typeSpec = null) {
   let panel = renderTemplateConfig(config);
   if (category === "math") panel = renderMathConfig(config, typeSpec);
-  else if (category === "chinese") panel = renderChineseConfig(config, typeSpec);
+  else if (category === "chinese") panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : renderChineseConfig(config, typeSpec);
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
   return `${panel}${renderFontScaleConfig(category, config)}`;
 }
@@ -665,6 +670,25 @@ function renderChineseConfig(config, typeSpec) {
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rowsPerPage" data-type="number">${[6, 7, 8, 9].map((value) => `<option value="${value}" ${config.rowsPerPage === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
       ${toggleRow("showPinyin", "显示拼音", "在例字上方显示拼音", config.showPinyin)}
       ${toggleRow("showWord", "显示例词", "在例字下方显示组词", config.showWord)}
+    </section>
+  `;
+}
+
+function renderPictureWritingConfig(config) {
+  return `
+    <section class="config-section">
+      <h2>写话页信息</h2>
+      ${titleField(config, "例如：周末看图写话")}
+      ${toggleRow("showMeta", "打印姓名栏", "显示姓名、日期和用时横线", config.showMeta)}
+    </section>
+    <section class="config-section">
+      <h2>一年级专项设置</h2>
+      <label class="field"><span class="field-label">训练模式</span><select class="select" data-config="pictureMode"><option value="guided" ${config.pictureMode === "guided" ? "selected" : ""}>四要素引导（适合起步）</option><option value="independent" ${config.pictureMode === "independent" ? "selected" : ""}>独立观察（适合提高）</option></select></label>
+      <div class="two-fields">
+        <label class="field"><span class="field-label">写话格式</span><select class="select" data-config="writingStyle"><option value="square" ${config.writingStyle === "square" ? "selected" : ""}>写话方格</option><option value="lines" ${config.writingStyle === "lines" ? "selected" : ""}>横线</option></select></label>
+        <label class="field"><span class="field-label">训练题数</span><select class="select" data-config="pictureCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${Number(config.pictureCount) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
+      </div>
+      <p class="input-help">每页一道看图写话，场景会随机分配；点击“重新生成一套”可更换题目。四要素引导包含时间、地点、人物、事情提示和词语宝库。</p>
     </section>
   `;
 }
@@ -802,6 +826,128 @@ function charFontSize(text, model = false) {
   return length > 3 ? 16 : length === 3 ? 21 : length === 2 ? 27 : 35;
 }
 
+function pictureChild(x, groundY, shirt, pants = "#425b76", hair = "#3a2a22") {
+  return `
+    <g transform="translate(${x} ${groundY})">
+      <ellipse cx="0" cy="1" rx="25" ry="6" fill="rgba(45,79,57,.14)"/>
+      <line x1="-7" y1="-29" x2="-9" y2="-3" stroke="${pants}" stroke-width="8" stroke-linecap="round"/>
+      <line x1="7" y1="-29" x2="9" y2="-3" stroke="${pants}" stroke-width="8" stroke-linecap="round"/>
+      <line x1="-14" y1="-56" x2="-28" y2="-39" stroke="#f0bd98" stroke-width="6" stroke-linecap="round"/>
+      <line x1="14" y1="-56" x2="28" y2="-39" stroke="#f0bd98" stroke-width="6" stroke-linecap="round"/>
+      <rect x="-17" y="-68" width="34" height="42" rx="12" fill="${shirt}"/>
+      <circle cx="0" cy="-84" r="17" fill="#f3c6a5"/>
+      <path d="M-17-87c2-17 31-19 35 0-9-5-23-6-35 0Z" fill="${hair}"/>
+      <circle cx="-6" cy="-84" r="1.8" fill="#3b332e"/><circle cx="6" cy="-84" r="1.8" fill="#3b332e"/>
+      <path d="M-5-77c4 4 8 4 11 0" fill="none" stroke="#b9685f" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+  `;
+}
+
+function renderPictureScene(sceneId) {
+  const commonSky = `
+    <rect width="480" height="260" fill="#eaf7ff"/>
+    <circle cx="414" cy="46" r="25" fill="#ffd76a"/>
+    <g fill="#fff" opacity=".95"><ellipse cx="86" cy="48" rx="37" ry="17"/><ellipse cx="112" cy="42" rx="29" ry="21"/><ellipse cx="62" cy="53" rx="25" ry="13"/></g>
+  `;
+  let scene = "";
+
+  if (sceneId === "spring-planting") {
+    scene = `
+      ${commonSky}
+      <path d="M0 185c92-24 173-21 265-4 86-17 145-13 215 3v76H0Z" fill="#cfe9bd"/>
+      <circle cx="60" cy="110" r="43" fill="#78c77a"/><circle cx="31" cy="128" r="29" fill="#5fb96b"/><circle cx="88" cy="131" r="32" fill="#8bd184"/>
+      <rect x="54" y="145" width="13" height="63" rx="5" fill="#9a6b45"/>
+      <rect x="242" y="163" width="8" height="43" rx="3" fill="#9a6b45"/>
+      <path d="M246 165c-23-14-29-32-18-43 16 8 21 25 18 43Z" fill="#59b568"/><path d="M246 174c20-17 32-19 40-8-10 14-24 18-40 8Z" fill="#75c77b"/>
+      ${pictureChild(155, 222, "#ff9c61")}${pictureChild(332, 222, "#6eb5e8")}
+      <path d="M181 186h30l-4 22h-22l-4-12h10Z" fill="#60a8dd"/><path d="M211 191l20-10" stroke="#60a8dd" stroke-width="7" stroke-linecap="round"/>
+      <path d="M349 184l32 37M371 179l13 10" stroke="#8b6b4c" stroke-width="6" stroke-linecap="round"/>
+    `;
+  } else if (sceneId === "classroom-cleaning") {
+    scene = `
+      <rect width="480" height="260" fill="#fff8e9"/><rect y="182" width="480" height="78" fill="#e7d7bd"/>
+      <rect x="284" y="34" width="160" height="90" rx="4" fill="#3f665c"/><rect x="293" y="43" width="142" height="72" rx="2" fill="#6c9284"/>
+      <path d="M310 62h104M310 78h80M310 94h92" stroke="#d6ece3" stroke-width="4" stroke-linecap="round"/>
+      <rect x="35" y="52" width="108" height="24" rx="4" fill="#fff"/><rect x="49" y="84" width="78" height="18" rx="3" fill="#fff"/>
+      <rect x="45" y="166" width="130" height="12" rx="4" fill="#c68f5d"/><rect x="58" y="178" width="9" height="44" fill="#9a6b45"/><rect x="151" y="178" width="9" height="44" fill="#9a6b45"/>
+      ${pictureChild(155, 219, "#ff9d7b")}${pictureChild(322, 219, "#7e94e6", "#4b527d")}
+      <path d="M184 129l17 78" stroke="#b0794c" stroke-width="6" stroke-linecap="round"/><path d="M184 207h31l-6 15h-25Z" fill="#d6a259"/>
+      <rect x="346" y="148" width="42" height="28" rx="4" fill="#8cc8db"/><path d="M350 154h34" stroke="#fff" stroke-width="3"/>
+      <circle cx="438" cy="216" r="13" fill="#9ed8e8" opacity=".55"/><circle cx="459" cy="229" r="9" fill="#9ed8e8" opacity=".5"/>
+    `;
+  } else if (sceneId === "park-kite") {
+    scene = `
+      ${commonSky}
+      <path d="M0 190c97-23 183-22 269-5 77-15 145-10 211 5v70H0Z" fill="#bfe4ad"/>
+      <circle cx="64" cy="116" r="41" fill="#78c77a"/><circle cx="35" cy="132" r="29" fill="#61ba6f"/><circle cx="92" cy="135" r="30" fill="#91d58b"/><rect x="58" y="145" width="12" height="62" rx="5" fill="#996a46"/>
+      ${pictureChild(190, 220, "#ffa45f")}${pictureChild(265, 221, "#ec7e9d", "#76547b")}
+      <path d="M212 142c15-44 58-67 103-61" fill="none" stroke="#7c857c" stroke-width="2"/>
+      <path d="M315 80l31 15-13 34-35 8-13-32Z" fill="#f25f5c"/><path d="M315 80l-17 25 35 24M298 105l-35-10M333 129l-5 32M333 129l22 17" stroke="#ffd166" stroke-width="2.5" fill="none"/>
+    `;
+  } else if (sceneId === "helping-home") {
+    scene = `
+      <rect width="480" height="260" fill="#fff3e5"/><rect y="190" width="480" height="70" fill="#e7cfb4"/>
+      <rect x="278" y="34" width="146" height="92" rx="5" fill="#b8e1f0"/><path d="M351 34v92M278 80h146" stroke="#fff" stroke-width="4"/>
+      <rect x="42" y="148" width="248" height="16" rx="5" fill="#c99261"/><rect x="58" y="164" width="13" height="64" fill="#9f6e49"/><rect x="252" y="164" width="13" height="64" fill="#9f6e49"/>
+      <path d="M96 113h92l-12 39H108Z" fill="#8fc9dd"/><path d="M119 112v-26h46v26" fill="none" stroke="#8b9fa8" stroke-width="8"/>
+      ${pictureChild(335, 222, "#d98fb0", "#79566e")}${pictureChild(184, 222, "#79b8e8")}
+      <circle cx="120" cy="116" r="9" fill="#fff" opacity=".85"/><circle cx="145" cy="106" r="7" fill="#fff" opacity=".85"/><circle cx="165" cy="120" r="5" fill="#fff" opacity=".85"/>
+      <ellipse cx="137" cy="140" rx="23" ry="8" fill="#fff"/><ellipse cx="137" cy="137" rx="15" ry="5" fill="#c6e8f2"/>
+    `;
+  } else if (sceneId === "rainy-umbrella") {
+    const drops = [[35,68],[70,88],[101,62],[136,96],[178,67],[225,90],[276,65],[319,91],[365,68],[414,88],[453,60]].map(([x,y]) => `<line x1="${x}" y1="${y}" x2="${x-7}" y2="${y+20}" stroke="#84b9db" stroke-width="3" stroke-linecap="round"/>`).join("");
+    scene = `
+      <rect width="480" height="260" fill="#dcebf3"/>
+      <g fill="#a9b8c1"><ellipse cx="100" cy="42" rx="70" ry="26"/><ellipse cx="158" cy="48" rx="55" ry="23"/><ellipse cx="365" cy="38" rx="74" ry="27"/><ellipse cx="311" cy="49" rx="48" ry="20"/></g>
+      ${drops}<rect y="206" width="480" height="54" fill="#b6d5bf"/>
+      ${pictureChild(193, 215, "#6fb2e6")}${pictureChild(284, 215, "#f49b86", "#78556a")}
+      <path d="M101 123c29-68 168-78 205 0Z" fill="#f05f5f"/><path d="M101 123c16-22 43-22 55 0 17-23 46-23 62 0 18-22 51-22 68 0 6-9 13-12 20 0" fill="none" stroke="#ffd0c7" stroke-width="5"/>
+      <path d="M203 123v79c0 14-22 14-22 2" fill="none" stroke="#594c48" stroke-width="4" stroke-linecap="round"/>
+    `;
+  } else {
+    scene = `
+      <rect width="480" height="260" fill="#fff8ed"/><rect y="195" width="480" height="65" fill="#e4d4bd"/>
+      <g fill="#bd8a5e"><rect x="28" y="34" width="116" height="150" rx="5"/><rect x="344" y="34" width="108" height="150" rx="5"/></g>
+      <g fill="#fff"><rect x="39" y="47" width="23" height="32"/><rect x="68" y="47" width="23" height="32" fill="#f7c873"/><rect x="97" y="47" width="23" height="32" fill="#9dd2e4"/><rect x="39" y="86" width="23" height="32" fill="#ed9a92"/><rect x="68" y="86" width="23" height="32"/><rect x="97" y="86" width="23" height="32" fill="#b5d99c"/><rect x="354" y="47" width="22" height="32" fill="#f5c36f"/><rect x="382" y="47" width="22" height="32"/><rect x="410" y="47" width="22" height="32" fill="#a8d5e3"/><rect x="354" y="86" width="22" height="32"/><rect x="382" y="86" width="22" height="32" fill="#ec9b8f"/><rect x="410" y="86" width="22" height="32"/></g>
+      <rect x="130" y="170" width="220" height="14" rx="5" fill="#bf895c"/><rect x="146" y="184" width="12" height="46" fill="#966845"/><rect x="322" y="184" width="12" height="46" fill="#966845"/>
+      ${pictureChild(188, 210, "#79b6e6")}${pictureChild(294, 210, "#e995a8", "#73546f")}
+      <path d="M160 150l20-9 20 9-20 9Z" fill="#f1c75b"/><path d="M220 150l20-9 20 9-20 9Z" fill="#8fc6dd"/>
+    `;
+  }
+  return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`;
+}
+
+function renderPictureWritingArea(style, rows) {
+  if (style === "lines") return `<div class="picture-writing-lines">${Array.from({ length: rows }, () => "<span></span>").join("")}</div>`;
+  return `<div class="picture-writing-squares">${Array.from({ length: rows * 16 }, () => "<span></span>").join("")}</div>`;
+}
+
+function renderPictureWritingSheets(result, config) {
+  const scale = getFontScale(config);
+  const guided = result.pictureMode === "guided";
+  const totalPages = result.pages.length;
+  return result.pages.map((scene, pageIndex) => `
+    <article class="sheet-page picture-writing-sheet" style="--font-scale:${scale}">
+      ${renderSheetHeader(result.title, "一年级看图写话专项训练", config.showMeta, ["姓名", "日期", "用时"])}
+      <section class="picture-exercise">
+        <div class="picture-exercise-head"><strong>第 ${pageIndex + 1} 题</strong><span>${guided ? "先看四要素，再动笔写几句话。" : "仔细观察图画，先说一说，再写下来。"}</span></div>
+        <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id)}</div>
+        ${guided ? `
+          <div class="picture-guide-grid">
+            <div><b>时间</b><i></i></div><div><b>地点</b><i></i></div><div><b>人物</b><i></i></div><div><b>事情</b><i></i></div>
+          </div>
+          <div class="picture-word-bank"><b>词语宝库</b>${scene.words.map((word) => `<span>${escapeHtml(word)}</span>`).join("")}</div>
+          <div class="picture-starter"><b>开头提示</b><span>${escapeHtml(scene.starter)}</span></div>
+        ` : `<p class="picture-independent-tip">想一想：什么时候？谁？在哪里？做什么？结果怎么样？</p>`}
+        <div class="picture-title-line"><b>题目</b><i></i></div>
+        <div class="picture-writing-heading"><b>${guided ? "写一写" : "我的写话"}</b><span>不会写的字可以用拼音代替</span></div>
+        ${renderPictureWritingArea(result.writingStyle, guided ? 5 : 7)}
+      </section>
+      ${renderSheetFooter(pageIndex + 1, totalPages)}
+    </article>
+  `).join("");
+}
+
 function renderChineseSheets(result, config) {
   const totalPages = result.pages.length;
   const scale = getFontScale(config);
@@ -900,7 +1046,7 @@ function renderTemplateSheets(result, config) {
 
 function renderSheets(category, result, config) {
   if (category === "math") return renderMathSheets(result, config);
-  if (category === "chinese") return renderChineseSheets(result, config);
+  if (category === "chinese") return result.kind === "pictureWriting" ? renderPictureWritingSheets(result, config) : renderChineseSheets(result, config);
   if (category === "english") return renderEnglishSheets(result, config);
   return renderTemplateSheets(result, config);
 }
@@ -927,6 +1073,7 @@ function updatePreview() {
   if (metaNode) {
     let detail = "";
     if (category === "math") detail = `共 ${result.total} 题 · ${result.pages.length} 页 A4`;
+    else if (category === "chinese" && result.kind === "pictureWriting") detail = `共 ${result.total} 道看图写话 · ${result.pages.length} 页 A4`;
     else if (category === "chinese") detail = `共 ${result.total} 个练习项 · ${result.pages.length} 页 A4`;
     else if (category === "english") detail = `共 ${result.total} 项内容 · ${result.pages.length} 页 A4`;
     else detail = `${result.kindName} · ${result.pageCount} 页 A4`;
