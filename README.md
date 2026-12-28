@@ -19,6 +19,7 @@
 - **打印模板**：田字格纸、方格作文纸、英语四线三格、康奈尔笔记、错题整理本、读书笔记。
 - **A4 实时预览**：自动按 A4 纵向分页，可直接打印，或在浏览器打印窗口中另存为 PDF。
 - **字体大小与粗细调节**：每个生成器均提供 60%–200% 字号滑块，以及常规、中等、加粗三种字重；屏幕预览、打印内容、小册子和历史恢复会保持相同设置。
+- **插图标签同步调节**：看图写话图片内的人物姓名、时间、地点、天气和事件标签会跟随字号与字重设置，标签卡片自动缩放并保持图文不重叠。
 - **本地记录**：最近 30 份配置保存在浏览器 `localStorage`，可恢复或删除，不需要账号。
 - **响应式界面**：桌面端为参数面板加纸张预览，手机端自动改为纵向布局。
 
@@ -183,6 +184,7 @@ This is an independent implementation. It does not use the reference website's s
 - **Printable templates**: Tianzi practice paper, square composition paper, English four-line paper, Cornell notes, mistake review sheets, and reading notes.
 - **Live A4 preview**: automatically paginates in portrait A4 format and supports direct printing or saving as PDF through the browser print dialog.
 - **Font size and weight controls**: every generator includes a 60%–200% font-size slider and regular, medium, and bold weight options. Screen previews, printed pages, booklets, and restored history entries keep the same settings.
+- **Scalable in-picture labels**: character names, time, place, weather, and event labels inside picture-writing scenes follow the selected font size and weight, with pill cards resizing and repositioning automatically.
 - **Local history**: the 30 most recent configurations are stored in browser `localStorage` and can be restored or deleted without an account.
 - **Responsive interface**: the desktop layout combines a settings panel with a paper preview, while mobile devices switch to a vertical layout.
 
