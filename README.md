@@ -39,6 +39,52 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Port 8090
 
 项目仍保留一个可选的 Node.js 静态服务器。安装了 Node.js 20 或更高版本时，也可以运行 `node server.js` 启动，主要用于跨平台开发和自动化测试。
 
+### 使用 Docker 容器运行
+
+Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.com/products/docker-desktop/)；Linux 需要安装 Docker Engine 和 Compose 插件。
+
+在项目目录运行：
+
+```powershell
+docker compose up -d --build
+```
+
+然后访问 <http://localhost:8080>。查看日志和停止容器：
+
+```powershell
+docker compose logs -f
+docker compose down
+```
+
+如果不使用 Compose，也可以直接构建并运行：
+
+```powershell
+docker build -t xiaoyin-practice .
+docker run -d --name xiaoyin-practice --restart unless-stopped -p 8080:80 xiaoyin-practice
+```
+
+停止并删除该容器：
+
+```powershell
+docker rm -f xiaoyin-practice
+```
+
+如果 `8080` 端口已被本机启动脚本占用，可以改用其他端口：
+
+```powershell
+$env:XIAOYIN_PORT=8090
+docker compose up -d --build
+```
+
+更新代码后重新构建并替换容器：
+
+```powershell
+git pull
+docker compose up -d --build
+```
+
+容器只提供静态文件，不保存用户数据；练习记录仍保存在访问者自己的浏览器 `localStorage` 中。
+
 也可以把 `index.html`、`assets/` 和 `src/` 上传到任意静态托管平台（如 GitHub Pages、Cloudflare Pages、Netlify）。页面使用 Hash 路由，静态托管不需要额外的重写规则。
 
 ## 使用说明
@@ -76,6 +122,9 @@ src/generators.js          数学、语文、英语与模板数据生成逻辑
 src/app.js                 路由、界面渲染、实时预览、打印与本地历史
 server.js                  零依赖静态文件服务器
 server.ps1                 Windows 自带 PowerShell 本地静态服务器
+Dockerfile / compose.yaml  容器镜像与一键启动配置
+nginx.conf                 Nginx 静态服务、压缩与安全响应头配置
+.dockerignore              容器构建时排除测试和开发文件
 tests/generators.test.mjs  生成逻辑单元测试
 tests/browser-smoke.mjs    无头 Edge 端到端冒烟测试
 start.cmd                  Windows 一键启动脚本
@@ -151,6 +200,52 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Port 8090
 
 An optional Node.js static server is also included. If Node.js 20 or newer is installed, run `node server.js`; this is mainly intended for cross-platform development and automated testing.
 
+### Run with Docker
+
+On Windows and macOS, install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) first. On Linux, install Docker Engine and the Compose plugin.
+
+From the project directory, run:
+
+```powershell
+docker compose up -d --build
+```
+
+Then open <http://localhost:8080>. View logs or stop the container with:
+
+```powershell
+docker compose logs -f
+docker compose down
+```
+
+You can also run the container without Compose:
+
+```powershell
+docker build -t xiaoyin-practice .
+docker run -d --name xiaoyin-practice --restart unless-stopped -p 8080:80 xiaoyin-practice
+```
+
+Stop and remove that container with:
+
+```powershell
+docker rm -f xiaoyin-practice
+```
+
+If port `8080` is already used by the local launcher, choose another port:
+
+```powershell
+$env:XIAOYIN_PORT=8090
+docker compose up -d --build
+```
+
+After updating the source code, rebuild and replace the container:
+
+```powershell
+git pull
+docker compose up -d --build
+```
+
+The container serves static files only and does not store user data. Worksheet history remains in each visitor's browser `localStorage`.
+
 The static files `index.html`, `assets/`, and `src/` can also be deployed to any static hosting service, including GitHub Pages, Cloudflare Pages, and Netlify. The application uses hash-based routing, so no additional rewrite rules are required.
 
 ## Usage
@@ -188,6 +283,9 @@ src/generators.js          Math, Chinese, English, and template data generation
 src/app.js                 Routing, rendering, live preview, printing, and local history
 server.js                  Zero-dependency static file server for Node.js
 server.ps1                 Local static server powered by built-in Windows PowerShell
+Dockerfile / compose.yaml  Container image and one-command launch configuration
+nginx.conf                 Nginx static serving, compression, and security headers
+.dockerignore              Files excluded from the container build context
 tests/generators.test.mjs  Generator unit tests
 tests/browser-smoke.mjs    End-to-end smoke test using headless Edge
 start.cmd                  One-click Windows launcher
