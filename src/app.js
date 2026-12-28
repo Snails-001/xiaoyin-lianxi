@@ -4,6 +4,7 @@ import {
   generateWorksheet,
   getAutoMathLayout,
   mathOptions,
+  pictureWritingScenes,
   templateList
 } from "./generators.js";
 
@@ -891,6 +892,25 @@ function renderPictureOutcomeDetails(sceneId) {
   return `<g><rect x="22" y="36" width="92" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M68 37v65M23 69h90" stroke="#fff" stroke-width="4"/></g><g transform="translate(61 194)"><rect x="0" y="17" width="31" height="22" rx="6" fill="#c97d62"/><path d="M15 17V0c-12-9-20 4-13 11 5 5 10 3 13-4Zm0 0c12-9 20 4 13 11-5 5-10 3-13-4Z" fill="#63b572"/></g><g transform="translate(390 196)"><rect width="29" height="9" rx="2" fill="#eaa965"/><rect x="3" y="-9" width="25" height="9" rx="2" fill="#86bdd7"/><rect x="7" y="-18" width="20" height="9" rx="2" fill="#ea8d8d"/></g>${pictureSparkle(221, 144, "#f0b955", .8)}${pictureSparkle(317, 154, "#6fc29a", .7)}`;
 }
 
+function renderPictureLabelPill(text, x, y, align = "start") {
+  const width = Array.from(text).length * 11.5 + 15;
+  const left = align === "center" ? x - width / 2 : align === "end" ? x - width : x;
+  return `<g><rect x="${left.toFixed(1)}" y="${y}" width="${width.toFixed(1)}" height="22" rx="11" fill="#ffffff" fill-opacity=".9" stroke="#82ad92" stroke-width="1"/><text x="${(left + width / 2).toFixed(1)}" y="${y + 15.2}" text-anchor="middle" fill="#2d4437" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" font-weight="700">${escapeHtml(text)}</text></g>`;
+}
+
+function renderPictureLabels(sceneId, { includePersonTags = true, includeGroupTag = false } = {}) {
+  const scene = pictureWritingScenes.find((item) => item.id === sceneId) || pictureWritingScenes[0];
+  const fixedLabels = [
+    renderPictureLabelPill(`时间：${scene.time}`, 12, 10, "start"),
+    renderPictureLabelPill(`天气：${scene.weather}`, 468, 10, "end"),
+    renderPictureLabelPill(`地点：${scene.place}`, 12, 228, "start"),
+    renderPictureLabelPill(`事件：${scene.event}`, 468, 228, "end"),
+    ...(includeGroupTag ? [renderPictureLabelPill(`人物：${scene.people}`, 240, 10, "center")] : []),
+    ...(includePersonTags ? scene.personTags.map((tag) => renderPictureLabelPill(tag.text, tag.x, tag.y - 18, "center")) : [])
+  ];
+  return `<g class="picture-readable-labels">${fixedLabels.join("")}</g>`;
+}
+
 function appendPictureDetails(svg, details) {
   return svg.replace("</svg>", `${details}</svg>`);
 }
@@ -966,7 +986,7 @@ function renderPictureScene(sceneId) {
       <path d="M160 150l20-9 20 9-20 9Z" fill="#f1c75b"/><path d="M220 150l20-9 20 9-20 9Z" fill="#8fc6dd"/>
     `;
   }
-  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, renderPictureSceneDetails(sceneId));
+  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, `${renderPictureSceneDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: true })}`);
 }
 
 function highlightPictureWords(text, words = []) {
@@ -999,7 +1019,7 @@ function renderPictureOutcomeBase(sceneId) {
 }
 
 function renderPictureOutcome(sceneId) {
-  return appendPictureDetails(renderPictureOutcomeBase(sceneId), renderPictureOutcomeDetails(sceneId));
+  return appendPictureDetails(renderPictureOutcomeBase(sceneId), `${renderPictureOutcomeDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: false, includeGroupTag: true })}`);
 }
 
 function renderPictureWritingArea(style, rows) {

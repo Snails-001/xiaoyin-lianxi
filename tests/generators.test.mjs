@@ -241,6 +241,7 @@ test("一年级看图写话随机分配原创场景并支持引导与横线模�
     assert.ok(scene.sentence && scene.modelLines.length >= 4);
     assert.ok(scene.modelLines.every((line) => line.text && line.pinyin));
     assert.ok(scene.story.cause && scene.story.process && scene.story.result);
+    assert.ok(scene.weather && scene.personTags.length === 2);
   }
 
   const guided = generatePictureWriting({ pictureCount: 3, pictureMode: "guided", writingStyle: "square", seed: 77 });
