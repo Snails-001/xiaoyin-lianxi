@@ -2094,8 +2094,9 @@ svg {
 }
 
 .sentence-template {
+  --sentence-line-height: 6mm;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   flex-wrap: wrap;
   gap: 1.2mm;
   margin-top: 2.5mm;
@@ -2114,8 +2115,17 @@ svg {
 
 .sentence-part i {
   width: 100%;
-  height: 6mm;
+  height: var(--sentence-line-height);
   border-bottom: 0.8px solid #718279;
+}
+
+.sentence-template > span:not(.sentence-part),
+.sentence-template > b {
+  display: inline-flex;
+  align-items: flex-end;
+  height: var(--sentence-line-height);
+  padding-bottom: 0.3mm;
+  line-height: 1;
 }
 
 .sentence-part small {
@@ -2597,6 +2607,7 @@ svg {
 }
 
 .booklet-picture-page .sentence-template {
+  --sentence-line-height: 4mm;
   gap: 0.8mm;
   margin-top: 1.3mm;
   font-size: calc(8px * var(--font-scale, 1));
@@ -2608,7 +2619,7 @@ svg {
 }
 
 .booklet-picture-page .sentence-part i {
-  height: 4mm;
+  height: var(--sentence-line-height);
 }
 
 .booklet-picture-page .sentence-part small {
@@ -2624,15 +2635,27 @@ svg {
 }
 
 .booklet-picture-page .picture-writing-squares {
-  grid-template-columns: repeat(11, 10mm);
-  justify-content: center;
+  grid-template-columns: repeat(11, 8mm);
+  justify-content: start;
+  width: 88mm;
+  margin-right: auto;
+  margin-left: auto;
+  border: 0;
 }
 
 .booklet-picture-page .picture-writing-squares span {
   min-height: 0;
-  width: 10mm;
-  height: 10mm;
+  width: 8mm;
+  height: 8mm;
   aspect-ratio: auto;
+}
+
+.booklet-picture-page .picture-writing-squares span:nth-child(11n + 1) {
+  border-left: 0.55px solid #b2c0b8;
+}
+
+.booklet-picture-page .picture-writing-squares span:nth-child(-n + 11) {
+  border-top: 0.55px solid #b2c0b8;
 }
 
 .booklet-picture-page .picture-writing-lines span {
@@ -2687,8 +2710,8 @@ svg {
 }
 
 .booklet-picture-page.picture-mode-independent .picture-writing-squares span {
-  width: 10mm;
-  height: 10mm;
+  width: 8mm;
+  height: 8mm;
 }
 
 .booklet-picture-page.picture-mode-independent .picture-writing-lines span {
@@ -2727,8 +2750,8 @@ svg {
 
 .booklet-page .picture-writing-squares span {
   min-height: 0;
-  width: 10mm;
-  height: 10mm;
+  width: 8mm;
+  height: 8mm;
   aspect-ratio: auto;
 }
 
