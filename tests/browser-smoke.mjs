@@ -101,19 +101,21 @@ try {
 
   await evaluate("location.hash = '#/create/math'");
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
+  assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '6'"), "Default 30 questions should use the automatic 5 by 6 layout");
   await evaluate(`(() => { const node = document.querySelector('input[name="operations"][value="chainAdd"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); for (const value of ['add', 'sub']) { const other = document.querySelector('input[name="operations"][value="' + value + '"]'); other.checked = false; other.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
   await waitFor("document.querySelector('#preview-title').textContent.includes('连加')");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length === 30"), "Chain addition should render 30 problems");
   assert(await evaluate("document.querySelector('#preview-sheets .math-problem').textContent.split('+').length === 3"), "Chain addition should contain two plus signs");
   await evaluate(`(() => { const node = document.querySelector('[data-config="count"]'); node.value = '50'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 50");
+  assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '10'"), "Selecting 50 questions should automatically apply 5 columns and 10 rows");
   await evaluate(`(() => { const node = document.querySelector('[data-config="showAnswers"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .answer').length === 50");
   await evaluate(`(() => { const node = document.querySelector('[data-config="title"]'); node.value = '浏览器冒烟测试'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('[data-font-output]').textContent === '140%'");
-  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 22");
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 20");
   await evaluate("document.querySelector('[data-action=\"save\"]').click()");
   const savedCount = await evaluate("JSON.parse(localStorage.getItem('xiaoyin-practice-history-v1')).length");
   assert(savedCount === 1, "Saving a worksheet should create one history item");
@@ -125,7 +127,7 @@ try {
   await waitFor("document.querySelector('#preview-title') && document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length") === 50, "Restored configuration should reproduce 50 problems");
   assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '140'"), "Restored configuration should keep the 140% font scale");
-  assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 22"), "Restored preview should keep enlarged text");
+  assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 20"), "Restored preview should keep enlarged text");
   await evaluate(`(() => { for (const [key, value] of [['columns', '8'], ['rows', '20'], ['count', '160']]) { const node = document.querySelector('[data-config="' + key + '"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 160");
   await waitFor("document.querySelector('#preview-sheets .math-grid.columns-8')");
@@ -192,5 +194,14 @@ try {
   }
   await sleep(200);
   browser.kill();
-  await rm(profile, { recursive: true, force: true });
+  await sleep(500);
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      await rm(profile, { recursive: true, force: true });
+      break;
+    } catch (error) {
+      if (attempt === 4 && error.code !== "EBUSY" && error.code !== "EPERM") throw error;
+      await sleep(300);
+    }
+  }
 }

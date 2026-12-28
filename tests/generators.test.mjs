@@ -7,6 +7,7 @@ import {
   generateEnglish,
   generateMath,
   generateWorksheet,
+  getAutoMathLayout,
   mathOptions,
   templateList
 } from "../src/generators.js";
@@ -77,6 +78,17 @@ test("数学练习支持扩展后的列数、行数和题量选项", () => {
   const clamped = generateMath({ operations: ["sub"], range: 20, count: 20, columns: 99, rows: 99, seed: 66 });
   assert.equal(clamped.columns, 8);
   assert.equal(clamped.rows, 20);
+});
+
+test("选择题量时自动分配平衡的列数与行数", () => {
+  assert.deepEqual(getAutoMathLayout(20), { columns: 4, rows: 5 });
+  assert.deepEqual(getAutoMathLayout(30), { columns: 5, rows: 6 });
+  assert.deepEqual(getAutoMathLayout(50), { columns: 5, rows: 10 });
+  assert.deepEqual(getAutoMathLayout(80), { columns: 5, rows: 16 });
+  assert.deepEqual(getAutoMathLayout(100), { columns: 5, rows: 20 });
+  assert.deepEqual(getAutoMathLayout(120), { columns: 6, rows: 20 });
+  assert.deepEqual(getAutoMathLayout(160), { columns: 8, rows: 20 });
+  assert.deepEqual(getAutoMathLayout(200), { columns: 8, rows: 20 });
 });
 
 test("连加、连减和加减混合题库包含三项运算并给出正确答案", () => {

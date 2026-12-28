@@ -32,6 +32,24 @@ export const mathOptions = {
   ]
 };
 
+const autoLayoutRanges = [
+  { max: 20, columns: 4, rows: 5 },
+  { max: 30, columns: 5, rows: 6 },
+  { max: 40, columns: 5, rows: 8 },
+  { max: 50, columns: 5, rows: 10 },
+  { max: 60, columns: 5, rows: 12 },
+  { max: 80, columns: 5, rows: 16 },
+  { max: 100, columns: 5, rows: 20 },
+  { max: 120, columns: 6, rows: 20 },
+  { max: 160, columns: 8, rows: 20 }
+];
+
+export function getAutoMathLayout(count) {
+  const normalized = Math.max(5, Math.min(200, Number(count) || 30));
+  const matched = autoLayoutRanges.find((item) => normalized <= item.max) || autoLayoutRanges[autoLayoutRanges.length - 1];
+  return { columns: matched.columns, rows: matched.rows };
+}
+
 export const chinesePresets = {
   basic: {
     label: "一年级基础字",

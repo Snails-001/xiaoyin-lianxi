@@ -2,6 +2,7 @@ import {
   chinesePresets,
   englishPresets,
   generateWorksheet,
+  getAutoMathLayout,
   mathOptions,
   templateList
 } from "./generators.js";
@@ -30,8 +31,8 @@ function defaultConfig(category) {
       operations: ["add", "sub"],
       range: 20,
       count: 30,
-      columns: 4,
-      rows: 8,
+      columns: 5,
+      rows: 6,
       carryMode: "mixed",
       factorMax: 9,
       timeLevel: "basic",
@@ -459,6 +460,7 @@ function renderMathConfig(config) {
         <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${mathOptions.columns.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
       </div>
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rows" data-type="number">${mathOptions.rows.map((value) => `<option value="${value}" ${config.rows === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
+      <p class="input-help">切换题目数量时会自动设置合适的列数和行数，自动分配后仍可手动调整。</p>
       ${toggleRow("showAnswers", "显示参考答案", "在题目或钟面下方直接标出答案", config.showAnswers)}
     </section>
   `;
@@ -784,6 +786,16 @@ function applyControlValue(control, category) {
     config.fontScale = Math.min(140, Math.max(80, Number(config.fontScale) || 100));
     const output = document.querySelector("[data-font-output]");
     if (output) output.textContent = `${config.fontScale}%`;
+  }
+
+  if (key === "count" && category === "math") {
+    const layout = getAutoMathLayout(config.count);
+    config.columns = layout.columns;
+    config.rows = layout.rows;
+    const columnsControl = document.querySelector('[data-config="columns"]');
+    const rowsControl = document.querySelector('[data-config="rows"]');
+    if (columnsControl) columnsControl.value = String(layout.columns);
+    if (rowsControl) rowsControl.value = String(layout.rows);
   }
 
   if (key === "preset" && control.dataset.presetLanguage && control.dataset.presetLanguage !== category) return;
