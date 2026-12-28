@@ -1161,7 +1161,7 @@ function renderPictureWritingSheets(result, config) {
 }
 
 function renderBookletPageFrame(content, className = "", fontStyle = "") {
-  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer></article>`;
+  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer><div class="booklet-page-number-below">{{PAGE_PAD}}</div></article>`;
 }
 
 function renderBookletPageHeader(title, pageIndex, showMeta = true) {
@@ -1169,7 +1169,6 @@ function renderBookletPageHeader(title, pageIndex, showMeta = true) {
     <header class="booklet-page-header${showMeta ? " with-meta" : ""}">
       <h2>${escapeHtml(title)}</h2>
       ${showMeta ? `<div class="booklet-page-meta"><span>姓名<i></i></span><span>日期<i></i></span></div>` : ""}
-      <span class="booklet-page-number">${String(pageIndex).padStart(2, "0")}</span>
     </header>
   `;
 }
@@ -1223,7 +1222,7 @@ function renderBookletPictureBlank(result) {
 
 function imposeBookletPages(rawPages, duplex = "double") {
   const logicalTotal = rawPages.length;
-  const numbered = rawPages.map((page, index) => page.replaceAll("{{PAGE}}", String(index + 1)).replaceAll("{{TOTAL}}", String(logicalTotal)));
+  const numbered = rawPages.map((page, index) => page.replaceAll("{{PAGE}}", String(index + 1)).replaceAll("{{TOTAL}}", String(logicalTotal)).replaceAll("{{PAGE_PAD}}", String(index + 1).padStart(2, "0")));
   const blankSlot = '<div class="booklet-page booklet-blank-slot" aria-hidden="true"></div>';
   const sheets = [];
   if (duplex === "single") {
