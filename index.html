@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="小印练习：免费、可离线使用的数学口算、汉字字帖、英语书写练习纸与常用打印模板生成器。"
+    />
+    <meta name="theme-color" content="#2fb36d" />
+    <title>小印练习 - 免费生成并打印小学练习纸</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#app">跳到主要内容</a>
+
+    <header class="site-header" id="site-header">
+      <div class="nav-wrap">
+        <a class="brand" href="#/" aria-label="小印练习首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" role="img">
+              <path d="M7 9c11 1 20 7 25 17-8-5-16-7-25-7V9Z" fill="#ffffff" />
+              <path d="M7 22c12 0 22 5 29 15-9-4-18-5-29-4V22Z" fill="#dff6e9" />
+              <path d="M7 35c10-1 18 1 25 7H7v-7Z" fill="#ffffff" />
+            </svg>
+          </span>
+          <span class="brand-name">小印<span>.练习</span></span>
+        </a>
+
+        <button class="mobile-menu-btn" id="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="primary-nav">
+          <span></span><span></span><span></span><span class="sr-only">打开导航</span>
+        </button>
+
+        <nav class="primary-nav" id="primary-nav" aria-label="主导航">
+          <a href="#/" data-nav="home">首页</a>
+          <a href="#/create/math" data-nav="math">数学</a>
+          <a href="#/create/chinese" data-nav="chinese">语文</a>
+          <a href="#/create/english" data-nav="english">英语</a>
+          <a href="#/create/template" data-nav="template">模板</a>
+          <a href="#/history" data-nav="history">我的记录</a>
+        </nav>
+
+        <a class="nav-status" href="#/create/math">
+          <span class="status-dot"></span>
+          免费使用 · 本地保存
+        </a>
+      </div>
+    </header>
+
+    <main id="app" tabindex="-1"></main>
+    <div id="print-root" class="print-root" aria-hidden="true"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

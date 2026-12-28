@@ -1,0 +1,14 @@
+{
+  "name": "xiaoyin-practice-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "面向小学阶段的数学、语文、英语练习纸与打印模板生成器",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

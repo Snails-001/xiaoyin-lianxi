@@ -1,0 +1,186 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import process from "node:process";
+
+const edgePath = process.env.EDGE_PATH || "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const baseUrl = process.env.TEST_URL || "http://127.0.0.1:8080";
+const port = 9333;
+const profile = await mkdtemp(path.join(os.tmpdir(), "xiaoyin-edge-"));
+const browser = spawn(edgePath, [
+  "--headless=new",
+  "--disable-gpu",
+  "--no-first-run",
+  "--remote-allow-origins=*",
+  `--remote-debugging-port=${port}`,
+  `--user-data-dir=${profile}`,
+  "--window-size=1440,1000",
+  `${baseUrl}/#/`
+], { stdio: "ignore" });
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitForJson(url, timeout = 10000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) return response.json();
+    } catch {
+      // Browser is still starting.
+    }
+    await sleep(150);
+  }
+  throw new Error(`Timed out waiting for ${url}`);
+}
+
+let socket;
+let sequence = 0;
+const pending = new Map();
+const browserErrors = [];
+
+async function connect(url) {
+  socket = new WebSocket(url);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener("open", resolve, { once: true });
+    socket.addEventListener("error", reject, { once: true });
+  });
+  socket.addEventListener("message", (event) => {
+    const message = JSON.parse(event.data);
+    if (message.id) {
+      const request = pending.get(message.id);
+      if (!request) return;
+      pending.delete(message.id);
+      if (message.error) request.reject(new Error(message.error.message));
+      else request.resolve(message.result);
+      return;
+    }
+    if (message.method === "Runtime.exceptionThrown") browserErrors.push(message.params.exceptionDetails.text);
+    if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") browserErrors.push("console.error");
+    if (message.method === "Log.entryAdded" && message.params.entry.level === "error") browserErrors.push(message.params.entry.text);
+  });
+}
+
+function send(method, params = {}) {
+  const id = ++sequence;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+}
+
+async function evaluate(expression) {
+  const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  return result.result.value;
+}
+
+async function waitFor(expression, timeout = 5000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    if (await evaluate(`Boolean(${expression})`)) return;
+    await sleep(60);
+  }
+  throw new Error(`Timed out waiting for: ${expression}`);
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+try {
+  const targets = await waitForJson(`http://127.0.0.1:${port}/json/list`);
+  const page = targets.find((target) => target.type === "page");
+  if (!page) throw new Error("No browser page target found");
+  await connect(page.webSocketDebuggerUrl);
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("Log.enable");
+  await waitFor("document.querySelector('.hero')");
+
+  await evaluate("location.hash = '#/create/math'");
+  await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
+  await evaluate(`(() => { const node = document.querySelector('input[name="operations"][value="chainAdd"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); for (const value of ['add', 'sub']) { const other = document.querySelector('input[name="operations"][value="' + value + '"]'); other.checked = false; other.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+  await waitFor("document.querySelector('#preview-title').textContent.includes('连加')");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length === 30"), "Chain addition should render 30 problems");
+  assert(await evaluate("document.querySelector('#preview-sheets .math-problem').textContent.split('+').length === 3"), "Chain addition should contain two plus signs");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="count"]'); node.value = '50'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 50");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="showAnswers"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .answer').length === 50");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="title"]'); node.value = '浏览器冒烟测试'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('[data-font-output]').textContent === '140%'");
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 22");
+  await evaluate("document.querySelector('[data-action=\"save\"]').click()");
+  const savedCount = await evaluate("JSON.parse(localStorage.getItem('xiaoyin-practice-history-v1')).length");
+  assert(savedCount === 1, "Saving a worksheet should create one history item");
+
+  await evaluate("location.hash = '#/history'");
+  await waitFor("document.querySelector('.history-card')");
+  assert(await evaluate("document.querySelectorAll('.history-card').length") === 1, "History page should render the saved item");
+  await evaluate("document.querySelector('[data-action=\"restore-history\"]').click()");
+  await waitFor("document.querySelector('#preview-title') && document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length") === 50, "Restored configuration should reproduce 50 problems");
+  assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '140'"), "Restored configuration should keep the 140% font scale");
+  assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 22"), "Restored preview should keep enlarged text");
+  await evaluate(`(() => { for (const [key, value] of [['columns', '8'], ['rows', '20'], ['count', '160']]) { const node = document.querySelector('[data-config="' + key + '"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 160");
+  await waitFor("document.querySelector('#preview-sheets .math-grid.columns-8')");
+  assert(await evaluate("document.querySelector('#preview-sheets .math-grid').scrollWidth <= document.querySelector('#preview-sheets .math-grid').clientWidth + 2"), "High-density math columns should stay inside the A4 page");
+  assert(await evaluate("document.querySelector('#preview-sheets .math-sheet').scrollHeight <= document.querySelector('#preview-sheets .math-sheet').clientHeight + 2"), "High-density math rows should stay inside the A4 page");
+
+  await evaluate("location.hash = '#/create/chinese'");
+  await waitFor("document.querySelectorAll('#preview-sheets .char-row').length === 8");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cell-char')).fontSize) > 45");
+  await evaluate(`(() => { const node = document.querySelector('input[name="gridStyle"][value="mi"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .chinese-row.mi').length === 8");
+
+  await evaluate("location.hash = '#/create/english'");
+  await waitFor("document.querySelectorAll('#preview-sheets .english-row').length === 26");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .english-trace')).fontSize) > 35");
+
+  await evaluate("location.hash = '#/create/template'");
+  await waitFor("document.querySelector('#preview-sheets .tianzi-sheet')");
+  await evaluate(`(() => { const node = document.querySelector('input[name="kind"][value="cornell"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-sheets .cornell-sheet')");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cornell-label')).fontSize) > 12");
+
+  await evaluate("location.hash = '#/create/math'");
+  await waitFor("document.querySelectorAll('#print-root .sheet-page').length === 1");
+  const printed = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
+  const pdf = Buffer.from(printed.data, "base64");
+  assert(pdf.length > 10000 && pdf.subarray(0, 4).toString() === "%PDF", "Print output should be a non-empty PDF");
+  await writeFile(path.resolve("verification-print.pdf"), pdf);
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate("location.hash = '#/'");
+  await waitFor("document.querySelector('.hero')");
+  await sleep(100);
+  const layout = await evaluate(`(() => ({ innerWidth: window.innerWidth, scrollWidth: document.documentElement.scrollWidth, heroRight: document.querySelector('.hero-copy').getBoundingClientRect().right, boardLeft: document.querySelector('.hero-board').getBoundingClientRect().left }))()`);
+  assert(layout.innerWidth === 390, `Mobile viewport should be 390px, got ${layout.innerWidth}`);
+  assert(layout.scrollWidth <= 390, `Mobile page should not overflow horizontally, got ${layout.scrollWidth}px`);
+  assert(layout.heroRight <= 390, `Mobile hero copy should fit, got right=${layout.heroRight}`);
+  const mobileShot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  await writeFile(path.resolve("verification-mobile.png"), Buffer.from(mobileShot.data, "base64"));
+
+  assert(browserErrors.length === 0, `Browser errors: ${browserErrors.join("; ")}`);
+  console.log("浏览器冒烟测试通过：导航、参数联动、保存恢复、模板、PDF 打印和 390px 手机布局均正常。");
+} finally {
+  try {
+    if (socket?.readyState === WebSocket.OPEN) {
+      await send("Browser.close");
+      socket.close();
+    }
+  } catch {
+    // The process is terminated below as a fallback.
+  }
+  await sleep(200);
+  browser.kill();
+  await rm(profile, { recursive: true, force: true });
+}

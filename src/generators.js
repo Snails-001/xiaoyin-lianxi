@@ -1,0 +1,376 @@
+const DEFAULT_SEED = 20260901;
+
+export const mathOptions = {
+  operations: [
+    { value: "add", label: "加法" },
+    { value: "sub", label: "减法" },
+    { value: "chainAdd", label: "连加" },
+    { value: "chainSub", label: "连减" },
+    { value: "chainMixed", label: "加减混合" },
+    { value: "mul", label: "乘法" },
+    { value: "div", label: "除法" }
+  ],
+  ranges: [10, 20, 50, 100],
+  counts: [20, 30, 40, 50, 60, 80, 100, 120, 150, 160, 200],
+  columns: [2, 3, 4, 5, 6, 7, 8],
+  rows: [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20],
+  carryModes: [
+    { value: "mixed", label: "综合出题" },
+    { value: "with", label: "需要进位／退位" },
+    { value: "without", label: "无需进位／退位" }
+  ]
+};
+
+export const chinesePresets = {
+  basic: {
+    label: "一年级基础字",
+    content: "天|tiān|天空\n地|dì|大地\n人|rén|人们\n日|rì|日出\n月|yuè|月亮\n水|shuǐ|水果\n火|huǒ|火车\n山|shān|高山"
+  },
+  nature: {
+    label: "自然与季节",
+    content: "春|chūn|春天\n夏|xià|夏日\n秋|qiū|秋风\n冬|dōng|冬雪\n风|fēng|微风\n雨|yǔ|雨滴\n花|huā|花朵\n草|cǎo|小草"
+  },
+  numbers: {
+    label: "数字与方位",
+    content: "一|yī|一个\n二|èr|二月\n三|sān|三天\n上|shàng|上下\n下|xià|下雨\n左|zuǒ|左手\n右|yòu|右手\n中|zhōng|中心"
+  },
+  words: {
+    label: "常用双字词",
+    content: "朋友|péng you|好朋友\n学校|xué xiào|去学校\n老师|lǎo shī|老师好\n阅读|yuè dú|爱阅读\n认真|rèn zhēn|认真学习\n快乐|kuài lè|快乐成长"
+  }
+};
+
+const commonPinyin = {
+  天: "tiān", 地: "dì", 人: "rén", 日: "rì", 月: "yuè", 水: "shuǐ", 火: "huǒ", 山: "shān",
+  春: "chūn", 夏: "xià", 秋: "qiū", 冬: "dōng", 风: "fēng", 雨: "yǔ", 花: "huā", 草: "cǎo",
+  一: "yī", 二: "èr", 三: "sān", 上: "shàng", 下: "xià", 左: "zuǒ", 右: "yòu", 中: "zhōng",
+  口: "kǒu", 耳: "ěr", 目: "mù", 手: "shǒu", 足: "zú", 大: "dà", 小: "xiǎo", 多: "duō", 少: "shǎo",
+  牛: "niú", 羊: "yáng", 鸟: "niǎo", 虫: "chóng", 云: "yún", 木: "mù", 禾: "hé", 竹: "zhú",
+  我: "wǒ", 你: "nǐ", 他: "tā", 她: "tā", 它: "tā", 们: "men", 好: "hǎo", 学: "xué", 习: "xí"
+};
+
+export const englishPresets = {
+  upper: {
+    label: "大写字母 A–Z",
+    content: Array.from({ length: 26 }, (_, index) => String.fromCharCode(65 + index)).join("\n")
+  },
+  lower: {
+    label: "小写字母 a–z",
+    content: Array.from({ length: 26 }, (_, index) => String.fromCharCode(97 + index)).join("\n")
+  },
+  words: {
+    label: "高频基础词",
+    content: "the|这个\nand|和\nlook|看\ngood|好的\ncome|来\nlike|喜欢\nplay|玩\nread|阅读"
+  },
+  colors: {
+    label: "颜色单词",
+    content: "red|红色\nblue|蓝色\ngreen|绿色\nyellow|黄色\nblack|黑色\nwhite|白色\norange|橙色\npurple|紫色"
+  },
+  sentences: {
+    label: "日常短句",
+    content: "Good morning.\nHow are you?\nI like reading.\nLet us learn.\nHave a nice day."
+  }
+};
+
+export const templateList = [
+  { id: "tianzige", name: "田字格练习纸", description: "规范汉字占位，适合低年级练字。" },
+  { id: "composition", name: "方格作文纸", description: "20×15 方格，附字数提示。" },
+  { id: "fourline", name: "英语四线三格", description: "标准四线三格英语书写纸。" },
+  { id: "cornell", name: "康奈尔笔记", description: "线索栏、笔记栏与总结区。" },
+  { id: "mistake", name: "错题整理本", description: "题目、错因、正解与复盘分区。" },
+  { id: "reading", name: "读书笔记", description: "摘要、好词好句与读后感受。" }
+];
+
+function hashString(value) {
+  let hash = 2166136261;
+  for (const char of String(value)) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function makeRandom(seed) {
+  let value = typeof seed === "number" ? seed >>> 0 : hashString(seed);
+  return () => {
+    value += 0x6d2b79f5;
+    let result = value;
+    result = Math.imul(result ^ (result >>> 15), result | 1);
+    result ^= result + Math.imul(result ^ (result >>> 7), result | 61);
+    return ((result ^ (result >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randomInt(random, min, max) {
+  return Math.floor(random() * (max - min + 1)) + min;
+}
+
+function pick(random, list) {
+  return list[randomInt(random, 0, list.length - 1)];
+}
+
+function carries(a, b) {
+  return (a % 10) + (b % 10) >= 10;
+}
+
+function borrows(a, b) {
+  return (a % 10) < (b % 10);
+}
+
+function matchCarryMode(isCarry, mode) {
+  if (mode === "with") return isCarry;
+  if (mode === "without") return !isCarry;
+  return true;
+}
+
+function chainAddCarries(a, b, c) {
+  return carries(a, b) || carries(a + b, c);
+}
+
+function chainSubBorrows(a, b, c) {
+  return borrows(a, b) || borrows(a - b, c);
+}
+
+function createArithmeticProblem(random, operation, config) {
+  const range = Math.max(10, Number(config.range) || 20);
+  const mode = config.carryMode || "mixed";
+
+  if (operation === "add") {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      const a = randomInt(random, 1, range - 1);
+      const b = randomInt(random, 1, range - a);
+      if (matchCarryMode(carries(a, b), mode)) return { expression: `${a} + ${b} =`, answer: a + b };
+    }
+    return { expression: `1 + 1 =`, answer: 2 };
+  }
+
+  if (operation === "sub") {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      const a = randomInt(random, 2, range);
+      const b = randomInt(random, 1, a);
+      if (matchCarryMode(borrows(a, b), mode)) return { expression: `${a} − ${b} =`, answer: a - b };
+    }
+    return { expression: `2 − 1 =`, answer: 1 };
+  }
+
+  if (operation === "chainAdd") {
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      const a = randomInt(random, 1, range - 2);
+      const b = randomInt(random, 1, range - a - 1);
+      const c = randomInt(random, 1, range - a - b);
+      if (matchCarryMode(chainAddCarries(a, b, c), mode)) {
+        return { expression: `${a} + ${b} + ${c} =`, answer: a + b + c };
+      }
+    }
+    return mode === "with" ? { expression: "4 + 3 + 3 =", answer: 10 } : { expression: "1 + 1 + 1 =", answer: 3 };
+  }
+
+  if (operation === "chainSub") {
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      const a = randomInt(random, 3, range);
+      const b = randomInt(random, 1, a - 2);
+      const c = randomInt(random, 1, a - b);
+      if (matchCarryMode(chainSubBorrows(a, b, c), mode)) {
+        return { expression: `${a} − ${b} − ${c} =`, answer: a - b - c };
+      }
+    }
+    return mode === "with" ? { expression: "10 − 2 − 1 =", answer: 7 } : { expression: "3 − 1 − 1 =", answer: 1 };
+  }
+
+  if (operation === "chainMixed") {
+    for (let attempt = 0; attempt < 180; attempt += 1) {
+      if (random() < 0.5) {
+        const a = randomInt(random, 1, range - 2);
+        const b = randomInt(random, 1, range - a - 1);
+        const c = randomInt(random, 1, a + b);
+        if (matchCarryMode(carries(a, b), mode)) {
+          return { expression: `${a} + ${b} − ${c} =`, answer: a + b - c };
+        }
+      } else {
+        const a = randomInt(random, 3, range);
+        const b = randomInt(random, 1, a - 2);
+        const c = randomInt(random, 1, range - a + b);
+        if (matchCarryMode(borrows(a, b), mode)) {
+          return { expression: `${a} − ${b} + ${c} =`, answer: a - b + c };
+        }
+      }
+    }
+    return mode === "with" ? { expression: "8 + 3 − 1 =", answer: 10 } : { expression: "3 − 1 + 1 =", answer: 3 };
+  }
+
+  if (operation === "mul") {
+    const factorMax = Math.min(9, Math.max(2, Number(config.factorMax) || 9));
+    const a = randomInt(random, 2, factorMax);
+    const b = randomInt(random, 2, factorMax);
+    return { expression: `${a} × ${b} =`, answer: a * b };
+  }
+
+  const factorMax = Math.min(9, Math.max(2, Number(config.factorMax) || 9));
+  const divisor = randomInt(random, 2, factorMax);
+  const quotient = randomInt(random, 2, factorMax);
+  return { expression: `${divisor * quotient} ÷ ${divisor} =`, answer: quotient };
+}
+
+function mathTitle(config) {
+  const names = {
+    add: "加法",
+    sub: "减法",
+    chainAdd: "连加",
+    chainSub: "连减",
+    chainMixed: "加减混合",
+    mul: "乘法",
+    div: "表内除法"
+  };
+  const operations = (config.operations || []).filter((item) => names[item]);
+  if (config.title && config.title.trim()) return config.title.trim();
+  const range = config.range || 20;
+  if (operations.length === 1) {
+    const operation = operations[0];
+    if (operation === "chainMixed") return `${range}以内加减混合运算练习`;
+    if (operation === "mul" || operation === "div") return `${names[operation]}口算练习`;
+    return `${range}以内${names[operation]}口算练习`;
+  }
+  const onlyAdditionAndSubtraction = operations.every((item) => item === "add" || item === "sub");
+  const onlyChains = operations.every((item) => item === "chainAdd" || item === "chainSub" || item === "chainMixed");
+  if (onlyAdditionAndSubtraction) return `${range}以内加减混合口算练习`;
+  if (onlyChains) {
+    const topic = operations.includes("chainMixed") ? "连加连减与加减混合" : "连加连减";
+    return `${range}以内${topic}练习`;
+  }
+  return `${range}以内综合运算练习`;
+}
+
+export function generateMath(config = {}) {
+  const validOperations = mathOptions.operations.map((item) => item.value);
+  const operations = (config.operations || ["add", "sub"]).filter((item) => validOperations.includes(item));
+  const safeOperations = operations.length ? operations : ["add"];
+  const count = Math.min(200, Math.max(5, Number(config.count) || 30));
+  const columns = Math.min(8, Math.max(2, Number(config.columns) || 4));
+  const rows = Math.min(20, Math.max(4, Number(config.rows) || 8));
+  const random = makeRandom(config.seed ?? DEFAULT_SEED);
+  const problems = [];
+  const seen = new Set();
+  let guard = 0;
+
+  while (problems.length < count && guard < count * 150) {
+    guard += 1;
+    const operation = pick(random, safeOperations);
+    const problem = createArithmeticProblem(random, operation, config);
+    const previous = problems[problems.length - 1]?.expression;
+    const allowRepeat = guard > count * 45 && previous !== problem.expression;
+    if (!seen.has(problem.expression) || allowRepeat) {
+      seen.add(problem.expression);
+      problems.push(problem);
+    }
+  }
+
+  const perPage = columns * rows;
+  const pages = [];
+  for (let index = 0; index < problems.length; index += perPage) {
+    pages.push(problems.slice(index, index + perPage));
+  }
+
+  return {
+    category: "math",
+    title: mathTitle({ ...config, operations: safeOperations }),
+    columns,
+    rows,
+    perPage,
+    pages,
+    total: problems.length
+  };
+}
+
+function parseChineseContent(content = "") {
+  const items = [];
+  for (const rawLine of String(content).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (line.includes("|")) {
+      const [char = "", pinyin = "", word = ""] = line.split("|").map((item) => item.trim());
+      if (char) items.push({ char, pinyin, word });
+      continue;
+    }
+    const compact = line.replace(/\s+/g, "");
+    for (const char of Array.from(compact)) {
+      if (/[\u3400-\u9fff]/u.test(char)) items.push({ char, pinyin: commonPinyin[char] || "", word: "" });
+    }
+  }
+  return items;
+}
+
+export function generateChinese(config = {}) {
+  const preset = chinesePresets[config.preset];
+  const content = String(config.content ?? preset?.content ?? chinesePresets.basic.content);
+  const items = parseChineseContent(content);
+  const cells = Math.min(12, Math.max(5, Number(config.cellsPerRow) || 8));
+  const traceCount = Math.min(cells, Math.max(0, Number(config.traceCount ?? 2)));
+  const rowsPerPage = Math.min(9, Math.max(4, Number(config.rowsPerPage) || 7));
+  const lines = (items.length ? items : [{ char: "天", pinyin: "tiān", word: "天空" }]);
+  const pages = [];
+  for (let index = 0; index < lines.length; index += rowsPerPage) {
+    pages.push(lines.slice(index, index + rowsPerPage));
+  }
+  return {
+    category: "chinese",
+    title: String(config.title || "").trim() || "汉字书写练习",
+    gridStyle: ["tian", "mi", "square"].includes(config.gridStyle) ? config.gridStyle : "tian",
+    cellsPerRow: cells,
+    traceCount,
+    rowsPerPage,
+    showPinyin: config.showPinyin !== false,
+    showWord: config.showWord !== false,
+    pages,
+    total: lines.length
+  };
+}
+
+function parseEnglishContent(content = "") {
+  const items = [];
+  for (const rawLine of String(content).split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const [text = "", hint = ""] = line.split("|").map((item) => item.trim());
+    if (text) items.push({ text, hint });
+  }
+  return items;
+}
+
+export function generateEnglish(config = {}) {
+  const preset = englishPresets[config.preset];
+  const parsed = parseEnglishContent(config.content ?? preset?.content ?? englishPresets.upper.content);
+  const items = parsed.length ? parsed : [{ text: "Aa", hint: "" }];
+  const traceCount = Math.min(8, Math.max(0, Number(config.traceCount ?? 3)));
+  const rowsPerPage = Math.min(12, Math.max(5, Number(config.rowsPerPage) || 9));
+  const pages = [];
+  for (let index = 0; index < items.length; index += rowsPerPage) {
+    pages.push(items.slice(index, index + rowsPerPage));
+  }
+  return {
+    category: "english",
+    title: String(config.title || "").trim() || "英语书写练习",
+    traceCount,
+    rowsPerPage,
+    showHint: config.showHint !== false,
+    pages,
+    total: items.length
+  };
+}
+
+export function generateWorksheet(category, config = {}) {
+  if (category === "math") return generateMath(config);
+  if (category === "chinese") return generateChinese(config);
+  if (category === "english") return generateEnglish(config);
+  if (category === "template") {
+    const found = templateList.find((item) => item.id === config.kind) || templateList[0];
+    return {
+      category: "template",
+      title: String(config.title || "").trim() || found.name,
+      kind: found.id,
+      kindName: found.name,
+      showHeader: config.showHeader !== false,
+      pageCount: Math.min(4, Math.max(1, Number(config.pageCount) || 1))
+    };
+  }
+  throw new Error(`Unsupported category: ${category}`);
+}

@@ -1,0 +1,163 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  chinesePresets,
+  englishPresets,
+  generateChinese,
+  generateEnglish,
+  generateMath,
+  generateWorksheet,
+  mathOptions,
+  templateList
+} from "../src/generators.js";
+
+function evaluate(expression) {
+  const tokens = expression.replace("=", "").trim().split(/\s+/);
+  let value = Number(tokens[0]);
+  for (let index = 1; index < tokens.length; index += 2) {
+    const operator = tokens[index];
+    const operand = Number(tokens[index + 1]);
+    if (operator === "+") value += operand;
+    else if (operator === "−") value -= operand;
+    else if (operator === "×") value *= operand;
+    else if (operator === "÷") value /= operand;
+    else throw new Error(`Unexpected operator: ${operator}`);
+  }
+  return value;
+}
+
+test("数学口算支持四则运算并生成正确、完整的题目", () => {
+  for (const operation of ["add", "sub", "mul", "div"]) {
+    const result = generateMath({ operations: [operation], range: 20, count: 50, columns: 4, rows: 8, seed: 42 });
+    const problems = result.pages.flat();
+    assert.equal(problems.length, 50);
+    assert.equal(problems.length, result.total);
+    assert.equal(problems.length, result.pages.reduce((sum, page) => sum + page.length, 0));
+    for (const problem of problems) {
+      assert.equal(problem.answer, evaluate(problem.expression), problem.expression);
+      if (operation === "div") assert.ok(Number.isInteger(problem.answer));
+      if (operation === "sub") assert.ok(problem.answer >= 0);
+    }
+  }
+});
+
+test("数学口算严格遵守不进位与必须进位规则", () => {
+  const noCarry = generateMath({ operations: ["add"], range: 20, carryMode: "without", count: 30, seed: 7 }).pages.flat();
+  for (const problem of noCarry) {
+    const [a, , b] = problem.expression.split(" ");
+    assert.ok((Number(a) % 10) + (Number(b) % 10) < 10, problem.expression);
+  }
+
+  const withCarry = generateMath({ operations: ["add"], range: 20, carryMode: "with", count: 30, seed: 7 }).pages.flat();
+  assert.equal(withCarry.length, 30);
+  for (const problem of withCarry) {
+    const [a, , b] = problem.expression.split(" ");
+    assert.ok((Number(a) % 10) + (Number(b) % 10) >= 10, problem.expression);
+  }
+});
+
+test("数学口算在窄约束下仍会补足题量，且同页遵循行列分页", () => {
+  const result = generateMath({ operations: ["add", "sub"], range: 10, carryMode: "with", count: 40, columns: 4, rows: 5, seed: 9 });
+  assert.equal(result.total, 40);
+  assert.equal(result.perPage, 20);
+  assert.deepEqual(result.pages.map((page) => page.length), [20, 20]);
+  assert.equal(mathOptions.operations.length, 7);
+});
+
+test("数学练习支持扩展后的列数、行数和题量选项", () => {
+  assert.deepEqual(mathOptions.columns, [2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(mathOptions.rows, [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20]);
+  assert.ok(mathOptions.counts.includes(120) && mathOptions.counts.includes(200));
+
+  const highDensity = generateMath({ operations: ["add"], range: 20, count: 160, columns: 8, rows: 20, seed: 66 });
+  assert.equal(highDensity.total, 160);
+  assert.equal(highDensity.perPage, 160);
+  assert.equal(highDensity.pages.length, 1);
+
+  const clamped = generateMath({ operations: ["sub"], range: 20, count: 20, columns: 99, rows: 99, seed: 66 });
+  assert.equal(clamped.columns, 8);
+  assert.equal(clamped.rows, 20);
+});
+
+test("连加、连减和加减混合题库包含三项运算并给出正确答案", () => {
+  for (const operation of ["chainAdd", "chainSub", "chainMixed"]) {
+    const result = generateMath({ operations: [operation], range: 20, count: 40, carryMode: "mixed", seed: 88 });
+    const problems = result.pages.flat();
+    assert.equal(problems.length, 40);
+    for (const problem of problems) {
+      const tokens = problem.expression.replace("=", "").trim().split(/\s+/);
+      assert.equal(tokens.length, 5, problem.expression);
+      assert.equal(problem.answer, evaluate(problem.expression), problem.expression);
+      assert.ok(problem.answer >= 0 && problem.answer <= 20, problem.expression);
+    }
+  }
+
+  assert.equal(generateMath({ operations: ["chainAdd"], range: 20 }).title, "20以内连加口算练习");
+  assert.equal(generateMath({ operations: ["chainSub"], range: 20 }).title, "20以内连减口算练习");
+  assert.equal(generateMath({ operations: ["chainMixed"], range: 20 }).title, "20以内加减混合运算练习");
+  assert.equal(generateMath({ operations: ["chainAdd", "chainSub"], range: 20 }).title, "20以内连加连减练习");
+});
+
+test("连加连减支持需要进位退位与无需进位退位两种规则", () => {
+  const addWithout = generateMath({ operations: ["chainAdd"], range: 20, carryMode: "without", count: 30, seed: 3 }).pages.flat();
+  const addWith = generateMath({ operations: ["chainAdd"], range: 20, carryMode: "with", count: 30, seed: 3 }).pages.flat();
+  for (const problem of addWithout) {
+    const [a, , b, , c] = problem.expression.split(" ");
+    const firstCarry = (Number(a) % 10) + (Number(b) % 10) >= 10;
+    const secondCarry = ((Number(a) + Number(b)) % 10) + (Number(c) % 10) >= 10;
+    assert.ok(!firstCarry && !secondCarry, problem.expression);
+  }
+  for (const problem of addWith) {
+    const [a, , b, , c] = problem.expression.split(" ");
+    const firstCarry = (Number(a) % 10) + (Number(b) % 10) >= 10;
+    const secondCarry = ((Number(a) + Number(b)) % 10) + (Number(c) % 10) >= 10;
+    assert.ok(firstCarry || secondCarry, problem.expression);
+  }
+
+  const subWithout = generateMath({ operations: ["chainSub"], range: 20, carryMode: "without", count: 30, seed: 5 }).pages.flat();
+  const subWith = generateMath({ operations: ["chainSub"], range: 20, carryMode: "with", count: 30, seed: 5 }).pages.flat();
+  for (const problem of subWithout) {
+    const [a, , b, , c] = problem.expression.split(" ");
+    const firstBorrow = (Number(a) % 10) < (Number(b) % 10);
+    const secondBorrow = ((Number(a) - Number(b)) % 10) < (Number(c) % 10);
+    assert.ok(!firstBorrow && !secondBorrow, problem.expression);
+  }
+  for (const problem of subWith) {
+    const [a, , b, , c] = problem.expression.split(" ");
+    const firstBorrow = (Number(a) % 10) < (Number(b) % 10);
+    const secondBorrow = ((Number(a) - Number(b)) % 10) < (Number(c) % 10);
+    assert.ok(firstBorrow || secondBorrow, problem.expression);
+  }
+});
+
+test("汉字字帖解析预设、拼音与自定义词语", () => {
+  const result = generateChinese({ content: chinesePresets.basic.content, cellsPerRow: 8, traceCount: 2, rowsPerPage: 6 });
+  assert.equal(result.total, 8);
+  assert.equal(result.pages.length, 2);
+  assert.deepEqual(result.pages[0][0], { char: "天", pinyin: "tiān", word: "天空" });
+
+  const custom = generateChinese({ content: "天 地\n朋友|péng you|好朋友", cellsPerRow: 6, traceCount: 0, rowsPerPage: 6 });
+  const items = custom.pages.flat();
+  assert.equal(items.length, 3);
+  assert.equal(items[0].pinyin, "tiān");
+  assert.equal(items[1].pinyin, "dì");
+  assert.equal(items[2].char, "朋友");
+  assert.equal(custom.traceCount, 0);
+});
+
+test("英语书写支持字母、自定义内容和分页", () => {
+  const alphabet = generateEnglish({ content: englishPresets.upper.content, traceCount: 3, rowsPerPage: 9 });
+  assert.equal(alphabet.total, 26);
+  assert.deepEqual(alphabet.pages.map((page) => page.length), [9, 9, 8]);
+
+  const custom = generateEnglish({ content: "apple|苹果\nGood morning.", traceCount: 2, rowsPerPage: 9 });
+  assert.deepEqual(custom.pages.flat()[0], { text: "apple", hint: "苹果" });
+  assert.equal(custom.total, 2);
+});
+
+test("打印模板提供六种有效纸面并限制页数范围", () => {
+  assert.equal(templateList.length, 6);
+  assert.equal(generateWorksheet("template", { kind: "cornell", pageCount: 20, showHeader: false }).pageCount, 4);
+  assert.equal(generateWorksheet("template", { kind: "not-exist", pageCount: 0 }).kind, "tianzige");
+  assert.equal(generateWorksheet("template", { kind: "reading", pageCount: 2 }).pageCount, 2);
+});
