@@ -1231,7 +1231,7 @@ function renderChineseBookletSheets(result, config) {
     bodies.forEach((body, index) => {
       const squareGrid = body.querySelector(".picture-writing-squares");
       const lineGrid = body.querySelector(".picture-writing-lines");
-      const targetSquareCells = result.pictureMode === "guided" ? 44 : result.pictureMode === "independent" ? 66 : 0;
+      const targetSquareCells = result.pictureMode === "guided" ? 84 : result.pictureMode === "independent" ? 112 : 0;
       const targetLineRows = result.pictureMode === "guided" ? 9 : result.pictureMode === "independent" ? 9 : 0;
       if (squareGrid && targetSquareCells) {
         while (squareGrid.children.length > targetSquareCells) squareGrid.lastElementChild.remove();

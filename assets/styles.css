@@ -2635,9 +2635,9 @@ svg {
 }
 
 .booklet-picture-page .picture-writing-squares {
-  grid-template-columns: repeat(11, 8mm);
+  grid-template-columns: repeat(14, 8mm);
   justify-content: start;
-  width: 88mm;
+  width: 112mm;
   margin-right: auto;
   margin-left: auto;
   border: 0;
@@ -2650,11 +2650,11 @@ svg {
   aspect-ratio: auto;
 }
 
-.booklet-picture-page .picture-writing-squares span:nth-child(11n + 1) {
+.booklet-picture-page .picture-writing-squares span:nth-child(14n + 1) {
   border-left: 0.55px solid #b2c0b8;
 }
 
-.booklet-picture-page .picture-writing-squares span:nth-child(-n + 11) {
+.booklet-picture-page .picture-writing-squares span:nth-child(-n + 14) {
   border-top: 0.55px solid #b2c0b8;
 }
 
