@@ -1169,7 +1169,7 @@ function renderBookletPictureBlank(result) {
   return renderBookletPageFrame(`
     <header class="booklet-page-header"><h2>${guided ? "一句话练习" : result.pictureMode === "model" ? "好词好句摘抄" : "我的写话练习"}</h2><span>写</span></header>
     <div class="booklet-writing-title"><b>题目</b><i></i></div>
-    ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 9 : 7)}
+    ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 14 : 16)}
   `, "booklet-picture-blank");
 }
 
@@ -1206,6 +1206,18 @@ function renderChineseBookletSheets(result, config) {
     source.innerHTML = renderPictureWritingSheets(result, { ...config, printLayout: "standard" });
     const bodies = [...source.querySelectorAll(".picture-exercise")];
     bodies.forEach((body, index) => {
+      const squareGrid = body.querySelector(".picture-writing-squares");
+      const lineGrid = body.querySelector(".picture-writing-lines");
+      const targetSquareRows = result.pictureMode === "guided" ? 7 : result.pictureMode === "independent" ? 12 : 0;
+      const targetLineRows = result.pictureMode === "guided" ? 9 : result.pictureMode === "independent" ? 10 : 0;
+      if (squareGrid && targetSquareRows) {
+        const missingCells = Math.max(0, targetSquareRows * 16 - squareGrid.children.length);
+        squareGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingCells));
+      }
+      if (lineGrid && targetLineRows) {
+        const missingLines = Math.max(0, targetLineRows - lineGrid.children.length);
+        lineGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingLines));
+      }
       rawPages.push(renderBookletPageFrame(`
         <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(index + 1).padStart(2, "0")}</span></header>
         ${body.outerHTML}

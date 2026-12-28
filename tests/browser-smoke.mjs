@@ -195,6 +195,7 @@ try {
   await evaluate(`(() => { const node = document.querySelector('[data-config="printLayout"]'); node.value = 'booklet32'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-spread-sheet').length === 2");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .booklet-picture-page').length === 1 && document.querySelectorAll('#preview-sheets .booklet-picture-blank').length === 2 && document.querySelectorAll('#preview-sheets .booklet-cover').length === 1"), "Picture-writing booklet should include its exercise, cover, and blank writing pages");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .booklet-picture-page .picture-writing-squares span').length === 112 && document.querySelectorAll('#preview-sheets .booklet-picture-blank .picture-writing-squares span').length === 512"), "Guided picture-writing booklet should expand to seven writing rows and sixteen rows on each blank continuation page");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-page')].every((page) => page.scrollHeight <= page.clientHeight + 2)"), "Every picture-writing booklet page should fit inside the 130 by 185 millimetre frame");
   await evaluate(`(() => { const node = document.querySelector('[data-config="printLayout"]'); node.value = 'standard'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");
