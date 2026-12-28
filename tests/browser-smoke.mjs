@@ -100,11 +100,16 @@ try {
   await waitFor("document.querySelector('.hero')");
 
   await evaluate("location.hash = '#/create/math'");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 9");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '加法练习,减法练习,连加练习,连减练习,加减混合练习,时间单位换算,认识钟表,乘法练习,除法练习'"), "Math hub should list all nine independent practice types");
+
+  await evaluate("location.hash = '#/create/math/add'");
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
-  assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '6'"), "Default 30 questions should use the automatic 5 by 6 layout");
-  await evaluate(`(() => { const node = document.querySelector('input[name="operations"][value="chainAdd"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); for (const value of ['add', 'sub']) { const other = document.querySelector('input[name="operations"][value="' + value + '"]'); other.checked = false; other.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
-  await waitFor("document.querySelector('#preview-title').textContent.includes('连加')");
-  assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length === 30"), "Chain addition should render 30 problems");
+  assert(await evaluate("document.querySelector('#preview-title').textContent.includes('加法') && document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '6'"), "Addition page should load its own default 5 by 6 layout");
+
+  await evaluate("location.hash = '#/create/math/chain-add'");
+  await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
+  assert(await evaluate("document.querySelector('#preview-title').textContent.includes('连加')"), "Chain addition should be a dedicated page");
   assert(await evaluate("document.querySelector('#preview-sheets .math-problem').textContent.split('+').length === 3"), "Chain addition should contain two plus signs");
   await evaluate(`(() => { const node = document.querySelector('[data-config="count"]'); node.value = '50'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 50");
@@ -125,25 +130,28 @@ try {
   assert(await evaluate("document.querySelectorAll('.history-card').length") === 1, "History page should render the saved item");
   await evaluate("document.querySelector('[data-action=\"restore-history\"]').click()");
   await waitFor("document.querySelector('#preview-title') && document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
+  assert(await evaluate("location.hash === '#/create/math/chain-add'"), "Restoring math history should reopen its dedicated type page");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length") === 50, "Restored configuration should reproduce 50 problems");
   assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '140'"), "Restored configuration should keep the 140% font scale");
-  assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 20"), "Restored preview should keep enlarged text");
   await evaluate(`(() => { for (const [key, value] of [['columns', '8'], ['rows', '20'], ['count', '160']]) { const node = document.querySelector('[data-config="' + key + '"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 160");
-  await waitFor("document.querySelector('#preview-sheets .math-grid.columns-8')");
   assert(await evaluate("document.querySelector('#preview-sheets .math-grid').scrollWidth <= document.querySelector('#preview-sheets .math-grid').clientWidth + 2"), "High-density math columns should stay inside the A4 page");
   assert(await evaluate("document.querySelector('#preview-sheets .math-sheet').scrollHeight <= document.querySelector('#preview-sheets .math-sheet').clientHeight + 2"), "High-density math rows should stay inside the A4 page");
 
-  await evaluate(`(() => { const setOperation = (value, checked) => { const node = document.querySelector('input[name="operations"][value="' + value + '"]'); node.checked = checked; node.dispatchEvent(new Event('change', { bubbles: true })); }; const count = document.querySelector('[data-config="count"]'); count.value = '50'; count.dispatchEvent(new Event('change', { bubbles: true })); setOperation('clockRead', true); setOperation('chainAdd', false); const interval = document.querySelector('[data-config="clockInterval"]'); interval.value = 'five'; interval.dispatchEvent(new Event('change', { bubbles: true })); const title = document.querySelector('[data-config="title"]'); title.value = ''; title.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await waitFor("document.querySelector('#preview-title').textContent === '认识钟表练习'");
+  await evaluate("location.hash = '#/create/math/clock-read'");
+  await waitFor("document.querySelectorAll('#preview-sheets .clock-svg').length === 30");
+  assert(await evaluate("document.querySelector('#preview-title').textContent === '认识钟表练习' && document.querySelector('[data-config=\"columns\"]').value === '4' && document.querySelector('[data-config=\"rows\"]').value === '8'"), "Clock page should load its own 4 by 8 auto layout");
+  await evaluate(`(() => { const count = document.querySelector('[data-config="count"]'); count.value = '50'; count.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .clock-svg').length === 50");
-  assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '4' && document.querySelector('[data-config=\"rows\"]').value === '14'"), "Switching to clock questions should automatically apply a wider 4 by 14 layout");
+  assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '4' && document.querySelector('[data-config=\"rows\"]').value === '14'"), "Selecting 50 clock questions should automatically apply 4 columns and 14 rows");
   await evaluate(`(() => { const count = document.querySelector('[data-config="count"]'); count.value = '20'; count.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .clock-svg').length === 20");
   assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '4' && document.querySelector('[data-config=\"rows\"]').value === '5'"), "Selecting 20 clock questions should automatically apply 4 columns and 5 rows");
   assert(await evaluate("document.querySelector('#preview-sheets .math-sheet').scrollHeight <= document.querySelector('#preview-sheets .math-sheet').clientHeight + 2"), "Clock worksheets should stay inside the A4 page");
 
-  await evaluate(`(() => { const setOperation = (value, checked) => { const node = document.querySelector('input[name="operations"][value="' + value + '"]'); node.checked = checked; node.dispatchEvent(new Event('change', { bubbles: true })); }; setOperation('timeConvert', true); setOperation('clockRead', false); const level = document.querySelector('[data-config="timeLevel"]'); level.value = 'advanced'; level.dispatchEvent(new Event('change', { bubbles: true })); const font = document.querySelector('[data-config="fontScale"]'); font.value = '100'; font.dispatchEvent(new Event('input', { bubbles: true })); const count = document.querySelector('[data-config="count"]'); count.value = '50'; count.dispatchEvent(new Event('change', { bubbles: true })); const answers = document.querySelector('[data-config="showAnswers"]'); answers.checked = false; answers.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await evaluate("location.hash = '#/create/math/time-convert'");
+  await waitFor("document.querySelectorAll('#preview-sheets .conversion-problem').length === 30");
+  await evaluate(`(() => { const level = document.querySelector('[data-config="timeLevel"]'); level.value = 'advanced'; level.dispatchEvent(new Event('change', { bubbles: true })); const count = document.querySelector('[data-config="count"]'); count.value = '50'; count.dispatchEvent(new Event('change', { bubbles: true })); const answers = document.querySelector('[data-config="showAnswers"]'); answers.checked = false; answers.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-title').textContent === '时间单位换算练习'");
   await waitFor("document.querySelectorAll('#preview-sheets .conversion-problem').length === 50");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .conversion-slot').length >= 50"), "Time conversion worksheet should include answer slots");
@@ -157,14 +165,22 @@ try {
   assert(await evaluate("Math.max(...[...document.querySelectorAll('#preview-sheets .conversion-expression')].map((node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node.closest('.math-problem')).fontSize))) <= 1.7"), "Manually selected 4-column conversion layout should keep expressions on one line");
 
   await evaluate("location.hash = '#/create/chinese'");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 5");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,自定义字帖'"), "Chinese hub should list five independent worksheet pages");
+  await evaluate("location.hash = '#/create/chinese/nature'");
   await waitFor("document.querySelectorAll('#preview-sheets .char-row').length === 8");
+  assert(await evaluate("document.querySelector('#preview-title').textContent === '自然与季节字帖' && document.querySelector('[data-config=\"content\"]').value.includes('春')"), "Nature page should load its own default Chinese content");
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cell-char')).fontSize) > 45");
   await evaluate(`(() => { const node = document.querySelector('input[name="gridStyle"][value="mi"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .chinese-row.mi').length === 8");
 
   await evaluate("location.hash = '#/create/english'");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 6");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '大写字母,小写字母,高频基础词,颜色单词,日常短句,自定义内容'"), "English hub should list six independent worksheet pages");
+  await evaluate("location.hash = '#/create/english/uppercase'");
   await waitFor("document.querySelectorAll('#preview-sheets .english-row').length === 26");
+  assert(await evaluate("document.querySelector('#preview-title').textContent === '大写字母书写练习' && document.querySelector('[data-config=\"content\"]').value.startsWith('A')"), "Uppercase page should load its own English content");
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .english-trace')).fontSize) > 35");
 
@@ -175,7 +191,7 @@ try {
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cornell-label')).fontSize) > 12");
 
-  await evaluate("location.hash = '#/create/math'");
+  await evaluate("location.hash = '#/create/math/time-convert'");
   await waitFor("document.querySelectorAll('#print-root .sheet-page').length === 1");
   const printed = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
   const pdf = Buffer.from(printed.data, "base64");

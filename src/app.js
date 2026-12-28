@@ -17,22 +17,82 @@ const CATEGORY_NAMES = {
 };
 const PAGE_TITLES = {
   home: "小印练习 - 免费生成并打印小学练习纸",
-  math: "数学练习生成器 - 小印练习",
-  chinese: "汉字字帖生成器 - 小印练习",
-  english: "英语书写生成器 - 小印练习",
+  math: "数学专项练习 - 小印练习",
+  chinese: "语文专项字帖 - 小印练习",
+  english: "英语书写练习 - 小印练习",
   template: "空白打印模板 - 小印练习",
   history: "我的记录 - 小印练习"
 };
 
-function defaultConfig(category) {
+const MATH_TYPES = [
+  { slug: "add", operation: "add", name: "加法练习", symbol: "＋", description: "10／20／50／100 以内加法口算，可设置进退位与题量。" },
+  { slug: "sub", operation: "sub", name: "减法练习", symbol: "−", description: "10／20／50／100 以内减法口算，支持退位规则。" },
+  { slug: "chain-add", operation: "chainAdd", name: "连加练习", symbol: "＋＋", description: "三个数连续相加，训练口算步骤与进位判断。" },
+  { slug: "chain-sub", operation: "chainSub", name: "连减练习", symbol: "−−", description: "三个数连续相减，训练连续退位与计算顺序。" },
+  { slug: "chain-mixed", operation: "chainMixed", name: "加减混合练习", symbol: "±", description: "三个数加减混合运算，包含两种运算顺序。" },
+  { slug: "time-convert", operation: "timeConvert", name: "时间单位换算", symbol: "时", description: "天、时、分、秒基础换算与复合单位改写。" },
+  { slug: "clock-read", operation: "clockRead", name: "认识钟表", symbol: "钟", description: "随机生成模拟钟面，练习整时、半时和几时几分。" },
+  { slug: "mul", operation: "mul", name: "乘法练习", symbol: "×", description: "表内乘法口算，可设置最大因数、题量与版式。" },
+  { slug: "div", operation: "div", name: "除法练习", symbol: "÷", description: "表内除法口算，自动生成能够整除的题目。" }
+];
+const MATH_TYPE_BY_SLUG = Object.fromEntries(MATH_TYPES.map((type) => [type.slug, type]));
+const MATH_TYPE_BY_OPERATION = Object.fromEntries(MATH_TYPES.map((type) => [type.operation, type]));
+
+const CHINESE_TYPES = [
+  { slug: "basic", preset: "basic", name: "基础汉字字帖", symbol: "字", description: "天、地、人、日、月、水、火、山，带拼音和例词。" },
+  { slug: "nature", preset: "nature", name: "自然与季节字帖", symbol: "春", description: "春夏秋冬、风雨花草等自然主题汉字。" },
+  { slug: "numbers", preset: "numbers", name: "数字与方位字帖", symbol: "数", description: "一到三、上下左右中等数字与方位字。" },
+  { slug: "words", preset: "words", name: "常用双字词字帖", symbol: "词", description: "朋友、学校、老师、阅读等常用双字词。" },
+  { slug: "custom", preset: "custom", name: "自定义字帖", symbol: "写", description: "自行输入汉字、词语、拼音和组词，适合姓名与听写练习。" }
+];
+const ENGLISH_TYPES = [
+  { slug: "uppercase", preset: "upper", name: "大写字母", symbol: "A", description: "26 个大写英文字母四线三格书写练习。" },
+  { slug: "lowercase", preset: "lower", name: "小写字母", symbol: "a", description: "26 个小写英文字母描红与独立书写练习。" },
+  { slug: "sight-words", preset: "words", name: "高频基础词", symbol: "W", description: "the、and、look、good 等高频基础词。" },
+  { slug: "colors", preset: "colors", name: "颜色单词", symbol: "C", description: "red、blue、green、yellow 等常用颜色词。" },
+  { slug: "sentences", preset: "sentences", name: "日常短句", symbol: "S", description: "问候和学习相关的常用英语短句。" },
+  { slug: "custom", preset: "custom", name: "自定义内容", symbol: "✎", description: "输入单词或句子，自行制作英语书写练习。" }
+];
+const SUBJECT_TYPES = { math: MATH_TYPES, chinese: CHINESE_TYPES, english: ENGLISH_TYPES };
+const CHINESE_TYPE_BY_SLUG = Object.fromEntries(CHINESE_TYPES.map((type) => [type.slug, type]));
+const CHINESE_TYPE_BY_PRESET = Object.fromEntries(CHINESE_TYPES.map((type) => [type.preset, type]));
+const ENGLISH_TYPE_BY_SLUG = Object.fromEntries(ENGLISH_TYPES.map((type) => [type.slug, type]));
+const ENGLISH_TYPE_BY_PRESET = Object.fromEntries(ENGLISH_TYPES.map((type) => [type.preset, type]));
+
+function resolveMathType(value) {
+  if (value && typeof value === "object") return MATH_TYPE_BY_SLUG[value.slug] || MATH_TYPE_BY_OPERATION[value.operation] || MATH_TYPES[0];
+  return MATH_TYPE_BY_SLUG[value] || MATH_TYPE_BY_OPERATION[value] || MATH_TYPES[0];
+}
+
+function resolveChineseType(value) {
+  if (value && typeof value === "object") return CHINESE_TYPE_BY_SLUG[value.slug] || CHINESE_TYPE_BY_PRESET[value.preset] || CHINESE_TYPES[0];
+  return CHINESE_TYPE_BY_SLUG[value] || CHINESE_TYPE_BY_PRESET[value] || CHINESE_TYPES[0];
+}
+
+function resolveEnglishType(value) {
+  if (value && typeof value === "object") return ENGLISH_TYPE_BY_SLUG[value.slug] || ENGLISH_TYPE_BY_PRESET[value.preset] || ENGLISH_TYPES[0];
+  return ENGLISH_TYPE_BY_SLUG[value] || ENGLISH_TYPE_BY_PRESET[value] || ENGLISH_TYPES[0];
+}
+
+function resolveSubjectType(category, value) {
+  if (category === "math") return resolveMathType(value);
+  if (category === "chinese") return resolveChineseType(value);
+  if (category === "english") return resolveEnglishType(value);
+  return null;
+}
+
+function defaultConfig(category, subjectType = null) {
   if (category === "math") {
+    const type = resolveMathType(subjectType);
+    const layout = getAutoMathLayout(30, [type.operation]);
     return {
       title: "",
-      operations: ["add", "sub"],
+      mathType: type.slug,
+      operations: [type.operation],
       range: 20,
       count: 30,
-      columns: 5,
-      rows: 6,
+      columns: layout.columns,
+      rows: layout.rows,
       carryMode: "mixed",
       factorMax: 9,
       timeLevel: "basic",
@@ -45,10 +105,12 @@ function defaultConfig(category) {
     };
   }
   if (category === "chinese") {
+    const type = resolveChineseType(subjectType);
     return {
       title: "",
-      preset: "basic",
-      content: chinesePresets.basic.content,
+      topicType: type.slug,
+      preset: type.preset,
+      content: type.preset === "custom" ? "" : chinesePresets[type.preset]?.content || "",
       gridStyle: "tian",
       cellsPerRow: 8,
       traceCount: 2,
@@ -60,10 +122,12 @@ function defaultConfig(category) {
     };
   }
   if (category === "english") {
+    const type = resolveEnglishType(subjectType);
     return {
       title: "",
-      preset: "upper",
-      content: englishPresets.upper.content,
+      topicType: type.slug,
+      preset: type.preset,
+      content: type.preset === "custom" ? "" : englishPresets[type.preset]?.content || "",
       traceCount: 3,
       rowsPerPage: 9,
       showHint: true,
@@ -80,7 +144,28 @@ function defaultConfig(category) {
   };
 }
 
-function normalizeConfig(category, value = {}) {
+function normalizeConfig(category, value = {}, subjectType = null) {
+  if (category === "math") {
+    const type = resolveMathType(subjectType || value.mathType || value.operations?.[0]);
+    const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, operations: [type.operation] };
+    const numericScale = Number(merged.fontScale);
+    merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
+    return merged;
+  }
+  if (category === "chinese") {
+    const type = resolveChineseType(subjectType || value.topicType || value.preset);
+    const merged = { ...defaultConfig("chinese", type), ...value, topicType: type.slug, preset: type.preset };
+    const numericScale = Number(merged.fontScale);
+    merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
+    return merged;
+  }
+  if (category === "english") {
+    const type = resolveEnglishType(subjectType || value.topicType || value.preset);
+    const merged = { ...defaultConfig("english", type), ...value, topicType: type.slug, preset: type.preset };
+    const numericScale = Number(merged.fontScale);
+    merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
+    return merged;
+  }
   const merged = { ...defaultConfig(category), ...value };
   const numericScale = Number(merged.fontScale);
   merged.fontScale = Number.isFinite(numericScale) ? Math.min(140, Math.max(80, numericScale)) : 100;
@@ -102,8 +187,19 @@ function applyAutoMathLayout(config) {
   if (rowsControl) rowsControl.value = String(layout.rows);
 }
 
+const initialConfigs = Object.fromEntries(CATEGORIES.map((category) => [category, normalizeConfig(category)]));
+const subjectConfigs = {
+  math: Object.fromEntries(MATH_TYPES.map((type) => [type.slug, normalizeConfig("math", {}, type)])),
+  chinese: Object.fromEntries(CHINESE_TYPES.map((type) => [type.slug, normalizeConfig("chinese", {}, type)])),
+  english: Object.fromEntries(ENGLISH_TYPES.map((type) => [type.slug, normalizeConfig("english", {}, type)]))
+};
+initialConfigs.math = subjectConfigs.math.add;
+initialConfigs.chinese = subjectConfigs.chinese.basic;
+initialConfigs.english = subjectConfigs.english.uppercase;
+
 const state = {
-  configs: Object.fromEntries(CATEGORIES.map((category) => [category, normalizeConfig(category)])),
+  configs: initialConfigs,
+  subjectConfigs,
   results: {},
   history: loadHistory(),
   previewTimer: null
@@ -153,8 +249,14 @@ function parseRoute() {
   const raw = window.location.hash.replace(/^#\/?/, "").replace(/\/$/, "");
   if (!raw) return { name: "home" };
   if (raw === "history") return { name: "history" };
-  const createMatch = raw.match(/^create\/(math|chinese|english|template)$/);
-  if (createMatch) return { name: "studio", category: createMatch[1] };
+  const hubMatch = raw.match(/^create\/(math|chinese|english)$/);
+  if (hubMatch) return { name: "subject-hub", category: hubMatch[1] };
+  const topicMatch = raw.match(/^create\/(math|chinese|english)\/([a-z-]+)$/);
+  if (topicMatch) {
+    const type = resolveSubjectType(topicMatch[1], topicMatch[2]);
+    if (type.slug === topicMatch[2]) return { name: "studio", category: topicMatch[1], typeSlug: topicMatch[2] };
+  }
+  if (raw === "create/template") return { name: "studio", category: "template" };
   return { name: "home" };
 }
 
@@ -165,7 +267,7 @@ function navigate(hash) {
 }
 
 function updateActiveNav(route) {
-  const active = route.name === "studio" ? route.category : route.name === "history" ? "history" : "home";
+  const active = route.name === "studio" || route.name === "subject-hub" ? route.category : route.name === "history" ? "history" : "home";
   document.querySelectorAll("[data-nav]").forEach((link) => {
     const isActive = link.dataset.nav === active;
     link.classList.toggle("active", isActive);
@@ -192,9 +294,19 @@ function render() {
     document.title = PAGE_TITLES.history;
     app.innerHTML = renderHistoryPage();
     printRoot.innerHTML = "";
-  } else {
+  } else if (route.name === "subject-hub") {
     document.title = PAGE_TITLES[route.category];
-    app.innerHTML = renderStudio(route.category);
+    app.innerHTML = renderSubjectHub(route.category);
+    printRoot.innerHTML = "";
+  } else {
+    const typeSpec = route.typeSlug ? resolveSubjectType(route.category, route.typeSlug) : null;
+    if (typeSpec) {
+      state.configs[route.category] = state.subjectConfigs[route.category][typeSpec.slug];
+      document.title = `${typeSpec.name} - 小印练习`;
+    } else {
+      document.title = PAGE_TITLES[route.category];
+    }
+    app.innerHTML = renderStudio(route.category, route.typeSlug);
     updatePreview();
   }
 
@@ -347,18 +459,59 @@ function renderFooter() {
   `;
 }
 
-function renderStudio(category) {
+function renderSubjectHub(category) {
+  const info = {
+    math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "九种题型分别使用独立页面和独立设置，打开后即可调整题量、版式、字号并打印 A4 练习纸。", facts: [["9", "种数学题型"], ["A4", "自动排版"], ["随机", "重新出题"]] },
+    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "五种字帖分别使用独立页面和独立设置，包含拼音、例词、描红数量和分页排版。", facts: [["5", "种语文类型"], ["3", "种格线"], ["自定义", "内容"]] },
+    english: { label: "英语书写练习", title: "选择一种书写内容", intro: "六种英语练习分别使用独立页面，统一采用四线三格并支持多遍描红和自定义内容。", facts: [["6", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
+  }[category];
+  const types = SUBJECT_TYPES[category];
+  return `
+    <div class="page-shell math-hub-shell">
+      <div class="math-hub-head">
+        <div>
+          <span class="section-label">${info.label}</span>
+          <h1>${info.title}</h1>
+          <p>${info.intro}</p>
+        </div>
+        <div class="math-hub-facts" aria-label="功能特点">
+          ${info.facts.map(([value, label]) => `<span><b>${value}</b> ${label}</span>`).join("")}
+        </div>
+      </div>
+      <div class="math-type-grid">
+        ${types.map((type, index) => `
+          <a class="math-type-card" href="#/create/${category}/${type.slug}" data-type-slug="${type.slug}">
+            <span class="math-type-number">${String(index + 1).padStart(2, "0")}</span>
+            <span class="math-type-symbol" aria-hidden="true">${type.symbol}</span>
+            <h2>${type.name}</h2>
+            <p>${type.description}</p>
+            <span class="math-type-link">进入练习 <span>→</span></span>
+          </a>
+        `).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderStudio(category, typeSlug = null) {
   const config = state.configs[category];
-  const tabs = CATEGORIES.map((item) => `<a href="#/create/${item}" class="${item === category ? "active" : ""}">${CATEGORY_NAMES[item]}</a>`).join("");
+  const typeSpec = typeSlug ? resolveSubjectType(category, typeSlug) : null;
+  const types = SUBJECT_TYPES[category] || [];
+  const tabs = typeSpec
+    ? types.map((item) => `<a href="#/create/${category}/${item.slug}" class="${item.slug === typeSpec.slug ? "active" : ""}">${category === "math" ? item.name.replace("练习", "") : category === "chinese" ? item.name.replace("字帖", "") : item.name}</a>`).join("")
+    : CATEGORIES.map((item) => `<a href="#/create/${item}" class="${item === category ? "active" : ""}">${CATEGORY_NAMES[item]}</a>`).join("");
   return `
     <div class="studio">
-      <div class="studio-topbar">
-        <div class="studio-heading"><h1>${CATEGORY_NAMES[category]}生成器</h1><span>修改参数后右侧实时预览</span></div>
-        <nav class="studio-tabs" aria-label="练习类型">${tabs}</nav>
+      <div class="studio-topbar ${typeSpec ? "math-studio-topbar" : ""}">
+        <div class="studio-heading">
+          ${typeSpec ? `<a class="studio-back-link" href="#/create/${category}">← ${{ math: "全部数学题型", chinese: "全部语文类型", english: "全部英语类型" }[category]}</a>` : ""}
+          <h1>${typeSpec ? typeSpec.name : `${CATEGORY_NAMES[category]}生成器`}</h1><span>${typeSpec ? typeSpec.description : "修改参数后右侧实时预览"}</span>
+        </div>
+        <nav class="studio-tabs ${typeSpec ? "math-type-tabs" : ""}" aria-label="练习类型">${tabs}</nav>
       </div>
       <div class="studio-layout">
         <aside class="config-panel" aria-label="生成配置">
-          ${renderConfigPanel(category, config)}
+          ${renderConfigPanel(category, config, typeSpec)}
           <div class="config-actions">
             ${category === "template" ? "" : `<button class="btn btn-primary" type="button" data-action="regenerate">重新生成一套</button>`}
             <button class="btn btn-outline" type="button" data-action="save">保存到我的记录</button>
@@ -380,11 +533,11 @@ function renderStudio(category) {
   `;
 }
 
-function titleField(config) {
+function titleField(config, placeholder = "例如：周一数学口算") {
   return `
     <label class="field">
       <span class="field-label">练习标题 <small>留空使用默认标题</small></span>
-      <input class="input" type="text" maxlength="36" value="${escapeHtml(config.title || "")}" data-config="title" placeholder="例如：周一数学口算" />
+      <input class="input" type="text" maxlength="36" value="${escapeHtml(config.title || "")}" data-config="title" placeholder="${placeholder}" />
     </label>
   `;
 }
@@ -407,11 +560,11 @@ function toggleRow(name, title, help, checked) {
   `;
 }
 
-function renderConfigPanel(category, config) {
+function renderConfigPanel(category, config, typeSpec = null) {
   let panel = renderTemplateConfig(config);
-  if (category === "math") panel = renderMathConfig(config);
-  else if (category === "chinese") panel = renderChineseConfig(config);
-  else if (category === "english") panel = renderEnglishConfig(config);
+  if (category === "math") panel = renderMathConfig(config, typeSpec);
+  else if (category === "chinese") panel = renderChineseConfig(config, typeSpec);
+  else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
   return `${panel}${renderFontScaleConfig(category, config)}`;
 }
 
@@ -436,7 +589,38 @@ function renderFontScaleConfig(category, config) {
   `;
 }
 
-function renderMathConfig(config) {
+function renderMathConfig(config, mathSpec) {
+  const operation = mathSpec.operation;
+  const basicArithmetic = operation === "add" || operation === "sub";
+  const chainArithmetic = operation === "chainAdd" || operation === "chainSub" || operation === "chainMixed";
+  const multiplyOrDivide = operation === "mul" || operation === "div";
+  let topicSettings = "";
+
+  if (basicArithmetic || chainArithmetic) {
+    topicSettings = `
+      <div class="two-fields">
+        <label class="field"><span class="field-label">数值范围</span><select class="select" data-config="range" data-type="number">${mathOptions.ranges.map((value) => `<option value="${value}" ${config.range === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
+        <label class="field"><span class="field-label">进位规则</span><select class="select" data-config="carryMode">${mathOptions.carryModes.map((item) => `<option value="${item.value}" ${config.carryMode === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+      </div>
+      <p class="input-help">${operation === "sub" || operation === "chainSub" ? "“需要进位／退位”会优先出需要退位的题目。" : chainArithmetic ? "连加、连减和加减混合按先后顺序逐步计算。" : "加减法结果不会超过所选数值范围。"}</p>
+    `;
+  } else if (multiplyOrDivide) {
+    topicSettings = `
+      <label class="field"><span class="field-label">最大因数</span><select class="select" data-config="factorMax" data-type="number">${[5, 6, 7, 8, 9].map((value) => `<option value="${value}" ${config.factorMax === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
+      <p class="input-help">${operation === "div" ? "生成能够整除的表内除法题，除数和商均不超过所选最大因数。" : "两个因数均不超过所选最大因数。"}</p>
+    `;
+  } else if (operation === "timeConvert") {
+    topicSettings = `
+      <label class="field"><span class="field-label">换算难度</span><select class="select" data-config="timeLevel">${mathOptions.timeLevels.map((item) => `<option value="${item.value}" ${config.timeLevel === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+      <p class="input-help">基础模式练习天、时、分、秒之间的直接换算；进阶模式会加入“1时20分＝（ ）分”和“124分＝（ ）时（ ）分”等复合单位题。</p>
+    `;
+  } else {
+    topicSettings = `
+      <label class="field"><span class="field-label">钟面刻度</span><select class="select" data-config="clockInterval">${mathOptions.clockIntervals.map((item) => `<option value="${item.value}" ${config.clockInterval === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+      <p class="input-help">钟面会按所选刻度随机生成，点击“重新生成一套”可换一批时间。</p>
+    `;
+  }
+
   return `
     <section class="config-section">
       <h2>试卷信息</h2>
@@ -444,25 +628,8 @@ function renderMathConfig(config) {
       ${toggleRow("showMeta", "打印姓名栏", "显示姓名、日期和用时横线", config.showMeta)}
     </section>
     <section class="config-section">
-      <h2>运算类型</h2>
-      <div class="field">
-        <div class="chip-group">
-          ${mathOptions.operations.map((item) => choiceChip({ name: "operations", value: item.value, label: item.label, checked: config.operations.includes(item.value), multi: true })).join("")}
-        </div>
-      </div>
-      <div class="two-fields">
-        <label class="field"><span class="field-label">数值范围</span><select class="select" data-config="range" data-type="number">${mathOptions.ranges.map((value) => `<option value="${value}" ${config.range === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
-        <label class="field"><span class="field-label">进位规则</span><select class="select" data-config="carryMode">${mathOptions.carryModes.map((item) => `<option value="${item.value}" ${config.carryMode === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
-      </div>
-      <label class="field"><span class="field-label">乘除最大因数</span><select class="select" data-config="factorMax" data-type="number">${[5, 6, 7, 8, 9].map((value) => `<option value="${value}" ${config.factorMax === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
-    </section>
-    <section class="config-section">
-      <h2>时间专项设置</h2>
-      <div class="two-fields">
-        <label class="field"><span class="field-label">换算难度</span><select class="select" data-config="timeLevel">${mathOptions.timeLevels.map((item) => `<option value="${item.value}" ${config.timeLevel === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
-        <label class="field"><span class="field-label">钟面刻度</span><select class="select" data-config="clockInterval">${mathOptions.clockIntervals.map((item) => `<option value="${item.value}" ${config.clockInterval === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
-      </div>
-      <p class="input-help">选择“时间换算”或“认识钟表”时生效。进阶换算包含复合单位；钟面会按所选刻度随机生成，点击“重新生成一套”可换一批时间。</p>
+      <h2>${mathSpec.name}设置</h2>
+      ${topicSettings}
     </section>
     <section class="config-section">
       <h2>题量与版式</h2>
@@ -471,23 +638,22 @@ function renderMathConfig(config) {
         <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${mathOptions.columns.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
       </div>
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rows" data-type="number">${mathOptions.rows.map((value) => `<option value="${value}" ${config.rows === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
-      <p class="input-help">切换题目数量或运算类型时会自动设置合适的列数和行数，自动分配后仍可手动调整。</p>
+      <p class="input-help">选择题量时会自动设置合适的列数和行数，自动分配后仍可手动调整。</p>
       ${toggleRow("showAnswers", "显示参考答案", "在题目或钟面下方直接标出答案", config.showAnswers)}
     </section>
   `;
 }
 
-function renderChineseConfig(config) {
+function renderChineseConfig(config, typeSpec) {
   return `
     <section class="config-section">
       <h2>字帖信息</h2>
-      ${titleField(config)}
+      ${titleField(config, typeSpec.slug === "custom" ? "例如：我的姓名练习" : "例如：周一语文生字")}
       ${toggleRow("showMeta", "打印姓名栏", "显示姓名、日期和用时横线", config.showMeta)}
     </section>
     <section class="config-section">
       <h2>练习内容</h2>
-      <label class="field"><span class="field-label">选择字库</span><select class="select" data-config="preset" data-preset-language="chinese">${Object.entries(chinesePresets).map(([key, preset]) => `<option value="${key}" ${config.preset === key ? "selected" : ""}>${preset.label}</option>`).join("")}</select></label>
-      <label class="field"><span class="field-label">自定义内容 <small>每行一项</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="天|tiān|天空&#10;地|dì|大地">${escapeHtml(config.content)}</textarea><p class="input-help">格式：汉字或词语｜拼音｜组词。只填一列也可以，常用字会自动补拼音。</p></label>
+      <label class="field"><span class="field-label">${typeSpec.slug === "custom" ? "输入练习内容" : "练习内容"} <small>每行一项，可直接修改</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="天|tiān|天空&#10;地|dì|大地">${escapeHtml(config.content)}</textarea><p class="input-help">格式：汉字或词语｜拼音｜组词。只填一列也可以，常用字会自动补拼音。</p></label>
     </section>
     <section class="config-section">
       <h2>格线与描红</h2>
@@ -503,17 +669,16 @@ function renderChineseConfig(config) {
   `;
 }
 
-function renderEnglishConfig(config) {
+function renderEnglishConfig(config, typeSpec) {
   return `
     <section class="config-section">
       <h2>书写页信息</h2>
-      ${titleField(config)}
+      ${titleField(config, typeSpec.slug === "custom" ? "例如：Unit 1 单词" : "例如：周一英语书写")}
       ${toggleRow("showMeta", "打印姓名栏", "显示姓名、日期和班级横线", config.showMeta)}
     </section>
     <section class="config-section">
       <h2>练习内容</h2>
-      <label class="field"><span class="field-label">选择词库</span><select class="select" data-config="preset" data-preset-language="english">${Object.entries(englishPresets).map(([key, preset]) => `<option value="${key}" ${config.preset === key ? "selected" : ""}>${preset.label}</option>`).join("")}</select></label>
-      <label class="field"><span class="field-label">自定义内容 <small>每行一项</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="apple|苹果&#10;good morning">${escapeHtml(config.content)}</textarea><p class="input-help">格式：英文内容｜中文提示。中文提示可省略。</p></label>
+      <label class="field"><span class="field-label">${typeSpec.slug === "custom" ? "输入练习内容" : "练习内容"} <small>每行一项，可直接修改</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="apple|苹果&#10;good morning">${escapeHtml(config.content)}</textarea><p class="input-help">格式：英文内容｜中文提示。中文提示可省略。</p></label>
     </section>
     <section class="config-section">
       <h2>描红与版式</h2>
@@ -538,7 +703,7 @@ function renderTemplateConfig(config) {
     </section>
     <section class="config-section">
       <h2>页面设置</h2>
-      ${titleField(config)}
+      ${titleField(config, "例如：今日作业")}
       <label class="field"><span class="field-label">页数</span><select class="select" data-config="pageCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${config.pageCount === value ? "selected" : ""}>${value} 页</option>`).join("")}</select></label>
       ${toggleRow("showHeader", "显示页面抬头", "包含标题、姓名和日期区域", config.showHeader)}
     </section>
@@ -857,7 +1022,7 @@ function renderHistoryPage() {
       </div>
       ${state.history.length ? `<div class="history-grid">${state.history.map((item) => `
         <article class="history-card">
-          <span class="history-type">${CATEGORY_NAMES[item.category]}</span>
+          <span class="history-type">${state.subjectConfigs[item.category] ? resolveSubjectType(item.category, item.config.topicType || item.config.mathType || item.config.preset || item.config.operations?.[0]).name : CATEGORY_NAMES[item.category]}</span>
           <h3>${escapeHtml(item.title)}</h3>
           <time datetime="${escapeHtml(item.savedAt)}">${formatDate(item.savedAt)}</time>
           <div class="history-actions"><button class="btn btn-primary" type="button" data-action="restore-history" data-id="${escapeHtml(item.id)}">恢复并打开</button><button class="btn btn-outline" type="button" data-action="delete-history" data-id="${escapeHtml(item.id)}">删除</button></div>
@@ -870,10 +1035,13 @@ function renderHistoryPage() {
 }
 
 function resetCurrentConfig() {
-  const category = currentCategory();
-  if (!category) return;
-  state.configs[category] = defaultConfig(category);
-  app.innerHTML = renderStudio(category);
+  const route = parseRoute();
+  if (route.name !== "studio") return;
+  const { category, typeSlug } = route;
+  const fresh = defaultConfig(category, typeSlug);
+  state.configs[category] = fresh;
+  if (typeSlug) state.subjectConfigs[category][typeSlug] = fresh;
+  app.innerHTML = renderStudio(category, typeSlug);
   updatePreview();
   showToast("已恢复默认设置");
 }
@@ -881,8 +1049,16 @@ function resetCurrentConfig() {
 function restoreHistoryItem(id) {
   const item = state.history.find((entry) => entry.id === id);
   if (!item) return;
-  state.configs[item.category] = normalizeConfig(item.category, structuredClone(item.config));
-  navigate(item.category === "template" ? "create/template" : `create/${item.category}`);
+  if (state.subjectConfigs[item.category]) {
+    const type = resolveSubjectType(item.category, item.config.topicType || item.config.mathType || item.config.preset || item.config.operations?.[0]);
+    const restored = normalizeConfig(item.category, structuredClone(item.config), type);
+    state.subjectConfigs[item.category][type.slug] = restored;
+    state.configs[item.category] = restored;
+    navigate(`create/${item.category}/${type.slug}`);
+  } else {
+    state.configs[item.category] = normalizeConfig(item.category, structuredClone(item.config));
+    navigate(item.category === "template" ? "create/template" : `create/${item.category}`);
+  }
   showToast("已恢复这份练习配置");
 }
 

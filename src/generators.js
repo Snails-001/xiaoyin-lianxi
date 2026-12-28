@@ -459,6 +459,7 @@ function parseChineseContent(content = "") {
 
 export function generateChinese(config = {}) {
   const preset = chinesePresets[config.preset];
+  const defaultTitles = { basic: "一年级基础字帖", nature: "自然与季节字帖", numbers: "数字与方位字帖", words: "常用双字词字帖", custom: "自定义汉字字帖" };
   const content = String(config.content ?? preset?.content ?? chinesePresets.basic.content);
   const items = parseChineseContent(content);
   const cells = Math.min(12, Math.max(5, Number(config.cellsPerRow) || 8));
@@ -471,7 +472,7 @@ export function generateChinese(config = {}) {
   }
   return {
     category: "chinese",
-    title: String(config.title || "").trim() || "汉字书写练习",
+    title: String(config.title || "").trim() || defaultTitles[config.preset] || "汉字书写练习",
     gridStyle: ["tian", "mi", "square"].includes(config.gridStyle) ? config.gridStyle : "tian",
     cellsPerRow: cells,
     traceCount,
@@ -496,6 +497,7 @@ function parseEnglishContent(content = "") {
 
 export function generateEnglish(config = {}) {
   const preset = englishPresets[config.preset];
+  const defaultTitles = { upper: "大写字母书写练习", lower: "小写字母书写练习", words: "高频基础词书写练习", colors: "颜色单词书写练习", sentences: "日常短句书写练习", custom: "自定义英语书写练习" };
   const parsed = parseEnglishContent(config.content ?? preset?.content ?? englishPresets.upper.content);
   const items = parsed.length ? parsed : [{ text: "Aa", hint: "" }];
   const traceCount = Math.min(8, Math.max(0, Number(config.traceCount ?? 3)));
@@ -506,7 +508,7 @@ export function generateEnglish(config = {}) {
   }
   return {
     category: "english",
-    title: String(config.title || "").trim() || "英语书写练习",
+    title: String(config.title || "").trim() || defaultTitles[config.preset] || "英语书写练习",
     traceCount,
     rowsPerPage,
     showHint: config.showHint !== false,
