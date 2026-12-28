@@ -1142,7 +1142,7 @@ function renderBookletCover(title, symbol) {
 function renderCopybookBookletContent(result, rows, pageIndex) {
   const cells = Math.min(result.cellsPerRow, 6);
   const cellSize = Math.min(17, (116 - 18 - Math.max(0, cells - 1) * 0.8) / cells);
-  const rowGap = rows.length > 1 ? Math.max(0.7, Math.min(2, (132 - cellSize * rows.length) / (rows.length - 1))) : 2;
+  const rowGap = rows.length > 1 ? Math.max(0.7, Math.min(24, (132 - cellSize * rows.length) / (rows.length - 1))) : 2;
   return renderBookletPageFrame(`
     <header class="booklet-page-header"><h2>${escapeHtml(result.title)}</h2><span>${String(pageIndex).padStart(2, "0")}</span></header>
     <div class="booklet-char-list" style="--booklet-row-gap:${rowGap.toFixed(2)}mm">
@@ -1215,9 +1215,15 @@ function renderChineseBookletSheets(result, config) {
     while (rawPages.length < minimumPages) rawPages.push(renderBookletPictureBlank(result));
   } else {
     const allRows = result.pages.flat();
-    const rowsPerPage = 7;
-    for (let index = 0; index < allRows.length; index += rowsPerPage) {
-      rawPages.push(renderCopybookBookletContent(result, allRows.slice(index, index + rowsPerPage), Math.floor(index / rowsPerPage) + 1));
+    const rowsPerPage = 8;
+    const contentPageCount = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
+    const baseRows = Math.floor(allRows.length / contentPageCount);
+    const extraRows = allRows.length % contentPageCount;
+    let cursor = 0;
+    for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
+      const count = baseRows + (pageIndex < extraRows ? 1 : 0);
+      rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1));
+      cursor += count;
     }
     while (rawPages.length % 4 !== 2 && rawPages.length % 4 !== 0) rawPages.push(renderCopybookBookletBlank(config));
     while (rawPages.length % 4 !== 0) rawPages.push(renderCopybookBookletBlank(config));
