@@ -61,7 +61,7 @@ test("数学口算在窄约束下仍会补足题量，且同页遵循行列分�
   assert.equal(result.total, 40);
   assert.equal(result.perPage, 20);
   assert.deepEqual(result.pages.map((page) => page.length), [20, 20]);
-  assert.equal(mathOptions.operations.length, 7);
+  assert.equal(mathOptions.operations.length, 9);
 });
 
 test("数学练习支持扩展后的列数、行数和题量选项", () => {
@@ -127,6 +127,66 @@ test("连加连减支持需要进位退位与无需进位退位两种规则", ()
     const firstBorrow = (Number(a) % 10) < (Number(b) % 10);
     const secondBorrow = ((Number(a) - Number(b)) % 10) < (Number(c) % 10);
     assert.ok(firstBorrow || secondBorrow, problem.expression);
+  }
+});
+
+function verifyTimeConversion(problem) {
+  const before = problem.before;
+  const after = problem.after;
+  let match;
+
+  if ((match = before.match(/^(\d+)天 =$/)) && after === "时") return Number(problem.answer) === Number(match[1]) * 24;
+  if ((match = before.match(/^(\d+)时 =$/)) && after === "分") return Number(problem.answer) === Number(match[1]) * 60;
+  if ((match = before.match(/^(\d+)分 =$/)) && after === "秒") return Number(problem.answer) === Number(match[1]) * 60;
+  if ((match = before.match(/^(\d+)分 =$/)) && after === "时") return Number(problem.answer) * 60 === Number(match[1]);
+  if ((match = before.match(/^(\d+)秒 =$/)) && after === "分") return Number(problem.answer) * 60 === Number(match[1]);
+  if ((match = before.match(/^(\d+)时 =$/)) && after === "天") return Number(problem.answer) * 24 === Number(match[1]);
+  if ((match = before.match(/^(\d+)时(\d+)分 =$/)) && after === "分") return Number(problem.answer) === Number(match[1]) * 60 + Number(match[2]);
+  if ((match = before.match(/^(\d+)分(\d+)秒 =$/)) && after === "秒") return Number(problem.answer) === Number(match[1]) * 60 + Number(match[2]);
+  if ((match = before.match(/^(\d+)分 =$/)) && after === "") {
+    const parts = problem.answer.match(/^(?:(\d+)时)?(?:(\d+)分)?$/);
+    return Boolean(parts) && Number(match[1]) === Number(parts[1] || 0) * 60 + Number(parts[2] || 0);
+  }
+  if ((match = before.match(/^(\d+)秒 =$/)) && after === "") {
+    const parts = problem.answer.match(/^(?:(\d+)分)?(?:(\d+)秒)?$/);
+    return Boolean(parts) && Number(match[1]) === Number(parts[1] || 0) * 60 + Number(parts[2] || 0);
+  }
+  return false;
+}
+
+test("时间单位换算支持基础与复合单位换算", () => {
+  const basic = generateMath({ operations: ["timeConvert"], timeLevel: "basic", count: 50, seed: 101 });
+  assert.equal(basic.title, "时间单位换算练习");
+  assert.equal(basic.total, 50);
+  for (const problem of basic.pages.flat()) {
+    assert.equal(problem.kind, "conversion");
+    assert.ok(verifyTimeConversion(problem), problem.expression);
+  }
+
+  const advanced = generateMath({ operations: ["timeConvert"], timeLevel: "advanced", count: 60, seed: 102 });
+  const advancedProblems = advanced.pages.flat();
+  assert.equal(advancedProblems.length, 60);
+  assert.ok(advancedProblems.some((problem) => /^\d+时\d+分 =$/.test(problem.before) || /^\d+分\d+秒 =$/.test(problem.before) || problem.after === ""));
+  for (const problem of advancedProblems) assert.ok(verifyTimeConversion(problem), problem.expression);
+  assert.equal(generateMath({ operations: ["timeConvert", "clockRead"] }).title, "时间与钟表练习");
+});
+
+test("认识钟表可生成整时半时、5分钟和任意分钟钟面", () => {
+  const cases = [
+    ["basic", (minute) => minute === 0 || minute === 30],
+    ["five", (minute) => minute % 5 === 0],
+    ["exact", (minute) => minute >= 0 && minute <= 59]
+  ];
+  for (const [clockInterval, accepts] of cases) {
+    const result = generateMath({ operations: ["clockRead"], clockInterval, count: 30, seed: 303 });
+    assert.equal(result.title, "认识钟表练习");
+    assert.equal(result.total, 30);
+    for (const problem of result.pages.flat()) {
+      assert.equal(problem.kind, "clock");
+      assert.ok(problem.clock.hour >= 1 && problem.clock.hour <= 12);
+      assert.ok(accepts(problem.clock.minute), problem.expression);
+      assert.equal(problem.answer, problem.clock.minute === 0 ? `${problem.clock.hour}时` : `${problem.clock.hour}时${problem.clock.minute}分`);
+    }
   }
 });
 

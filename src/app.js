@@ -34,6 +34,8 @@ function defaultConfig(category) {
       rows: 8,
       carryMode: "mixed",
       factorMax: 9,
+      timeLevel: "basic",
+      clockInterval: "five",
       showAnswers: false,
       showMeta: true,
       fontScale: 100,
@@ -189,7 +191,7 @@ function render() {
 
 function renderHome() {
   const features = [
-    ["算", "口算即时生成", "自选加减乘除、连加连减、数值范围、题量与进退位规则，每次点击都能得到一套全新题目。"],
+    ["算", "口算即时生成", "自选加减乘除、连加连减、时间换算与认识钟表，按难度和题量自由组合。"],
     ["格", "中文字帖排版", "支持田字格、米字格和方格，自动生成拼音、例字、描红与留白位置。"],
     ["Aa", "英语书写训练", "字母、高频词、颜色词或自定义短句，标准四线三格支持多遍描红。"],
     ["纸", "常用纸面模板", "作文纸、康奈尔笔记、错题本和读书笔记，打开即可打印。"],
@@ -198,7 +200,7 @@ function renderHome() {
   ];
 
   const categories = [
-    ["01", "数学练习", "口算、连加连减、加减混合与表内乘除，按难度和题量自由组合。", "math", "＋"],
+    ["01", "数学练习", "口算、连加连减、时间单位换算、认识钟表与表内乘除。", "math", "＋"],
     ["02", "语文生字", "拼音、例词、描红与空格完整呈现，适合每日书写练习。", "chinese", "字"],
     ["03", "英语书写", "从 26 个字母到日常短句，练习标准四线三格。", "english", "Aa"],
     ["04", "打印模板", "作文纸、笔记纸、错题本等常用 A4 模板。", "template", "纸"]
@@ -443,13 +445,21 @@ function renderMathConfig(config) {
       <label class="field"><span class="field-label">乘除最大因数</span><select class="select" data-config="factorMax" data-type="number">${[5, 6, 7, 8, 9].map((value) => `<option value="${value}" ${config.factorMax === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
     </section>
     <section class="config-section">
+      <h2>时间专项设置</h2>
+      <div class="two-fields">
+        <label class="field"><span class="field-label">换算难度</span><select class="select" data-config="timeLevel">${mathOptions.timeLevels.map((item) => `<option value="${item.value}" ${config.timeLevel === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+        <label class="field"><span class="field-label">钟面刻度</span><select class="select" data-config="clockInterval">${mathOptions.clockIntervals.map((item) => `<option value="${item.value}" ${config.clockInterval === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+      </div>
+      <p class="input-help">选择“时间换算”或“认识钟表”时生效。进阶换算包含复合单位；钟面会按所选刻度随机生成，点击“重新生成一套”可换一批时间。</p>
+    </section>
+    <section class="config-section">
       <h2>题量与版式</h2>
       <div class="two-fields">
         <label class="field"><span class="field-label">题目数量</span><select class="select" data-config="count" data-type="number">${mathOptions.counts.map((value) => `<option value="${value}" ${config.count === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
         <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${mathOptions.columns.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
       </div>
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rows" data-type="number">${mathOptions.rows.map((value) => `<option value="${value}" ${config.rows === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
-      ${toggleRow("showAnswers", "显示参考答案", "在每题等号后直接标出答案", config.showAnswers)}
+      ${toggleRow("showAnswers", "显示参考答案", "在题目或钟面下方直接标出答案", config.showAnswers)}
     </section>
   `;
 }
@@ -536,6 +546,50 @@ function renderSheetFooter(pageNumber, totalPages) {
   return `<footer class="sheet-footer"><span>小印练习 · 可自由打印使用</span><span>第 ${pageNumber} / ${totalPages} 页</span></footer>`;
 }
 
+function renderClockSvg(clock) {
+  const toPoint = (degrees, radius) => {
+    const radians = (degrees * Math.PI) / 180;
+    return { x: 60 + Math.cos(radians) * radius, y: 60 + Math.sin(radians) * radius };
+  };
+  const ticks = Array.from({ length: 60 }, (_, index) => {
+    const angle = index * 6 - 90;
+    const major = index % 5 === 0;
+    const start = toPoint(angle, major ? 48 : 52);
+    const end = toPoint(angle, 56);
+    return `<line x1="${start.x.toFixed(2)}" y1="${start.y.toFixed(2)}" x2="${end.x.toFixed(2)}" y2="${end.y.toFixed(2)}" stroke="#4f5a54" stroke-width="${major ? 1.5 : 0.65}" stroke-linecap="round"/>`;
+  }).join("");
+  const numbers = Array.from({ length: 12 }, (_, index) => {
+    const value = index + 1;
+    const point = toPoint(value * 30 - 90, 39);
+    return `<text x="${point.x.toFixed(2)}" y="${(point.y + 3.7).toFixed(2)}" text-anchor="middle" fill="#202522" font-family="Arial, sans-serif" font-size="10.5" font-weight="700">${value}</text>`;
+  }).join("");
+  const hourAngle = ((clock.hour % 12) + clock.minute / 60) * 30 - 90;
+  const minuteAngle = clock.minute * 6 - 90;
+  const hourEnd = toPoint(hourAngle, 25);
+  const minuteEnd = toPoint(minuteAngle, 37);
+  return `
+    <svg class="clock-svg" viewBox="0 0 120 120" role="img" aria-label="模拟钟面">
+      <circle cx="60" cy="60" r="56" fill="#fff" stroke="#27312c" stroke-width="1.8"/>
+      ${ticks}${numbers}
+      <line x1="60" y1="60" x2="${hourEnd.x.toFixed(2)}" y2="${hourEnd.y.toFixed(2)}" stroke="#202522" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="60" y1="60" x2="${minuteEnd.x.toFixed(2)}" y2="${minuteEnd.y.toFixed(2)}" stroke="#202522" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="60" cy="60" r="3" fill="#2a9d64"/>
+    </svg>
+  `;
+}
+
+function renderMathProblem(problem, number, showAnswers) {
+  const numberHtml = `<span class="problem-number">${number}.</span>`;
+  if (problem.kind === "conversion") {
+    const slot = showAnswers ? problem.answer : "　　";
+    return `<div class="math-problem conversion-problem">${numberHtml}<span class="math-expression conversion-expression"><span>${escapeHtml(problem.before)}</span><span class="conversion-slot ${showAnswers ? "revealed" : ""}">（${escapeHtml(slot)}）</span>${problem.after ? `<span>${escapeHtml(problem.after)}</span>` : ""}</span></div>`;
+  }
+  if (problem.kind === "clock") {
+    return `<div class="math-problem clock-problem">${numberHtml}<div class="clock-content">${renderClockSvg(problem.clock)}<span class="clock-read ${showAnswers ? "revealed" : ""}">${showAnswers ? escapeHtml(problem.answer) : "（　）时（　）分"}</span></div></div>`;
+  }
+  return `<div class="math-problem">${numberHtml}<span class="math-expression">${escapeHtml(problem.expression)}</span>${showAnswers ? `<span class="answer">${escapeHtml(problem.answer)}</span>` : ""}</div>`;
+}
+
 function renderMathSheets(result, config) {
   const totalPages = result.pages.length;
   const rowHeight = Math.max(8, Math.min(23, 232 / result.rows));
@@ -546,16 +600,15 @@ function renderMathSheets(result, config) {
   const font = baseFont * scale;
   const columnGap = result.columns >= 8 ? 3 : result.columns === 7 ? 3.5 : result.columns === 6 ? 4.5 : 7;
   const denseClass = result.columns >= 6 ? `dense columns-${result.columns}` : "";
-  let counter = 0;
+  const onlyTime = result.operations.every((item) => item === "timeConvert" || item === "clockRead");
+  const kicker = onlyTime ? "时间与钟表练习" : "数学练习";
+  const clockSize = Math.max(7, Math.min(19, rowHeight * 0.64));
   return result.pages.map((problems, pageIndex) => `
     <article class="sheet-page math-sheet" style="--font-scale:${scale}">
-      ${renderSheetHeader(result.title, "数学口算练习", config.showMeta, ["姓名", "日期", "用时"])}
-      ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在等号后，打印前可关闭“显示参考答案”。</p>` : ""}
-      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--math-column-gap:${columnGap}mm">
-        ${problems.map((problem, index) => {
-          counter += 1;
-          return `<div class="math-problem"><span class="problem-number">${pageIndex * result.perPage + index + 1}.</span><span class="math-expression">${escapeHtml(problem.expression)}</span>${config.showAnswers ? `<span class="answer">${problem.answer}</span>` : ""}</div>`;
-        }).join("")}
+      ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
+      ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在题目中，打印前可关闭“显示参考答案”。</p>` : ""}
+      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
+        ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers)).join("")}
       </div>
       ${renderSheetFooter(pageIndex + 1, totalPages)}
     </article>

@@ -7,6 +7,8 @@ export const mathOptions = {
     { value: "chainAdd", label: "连加" },
     { value: "chainSub", label: "连减" },
     { value: "chainMixed", label: "加减混合" },
+    { value: "timeConvert", label: "时间换算" },
+    { value: "clockRead", label: "认识钟表" },
     { value: "mul", label: "乘法" },
     { value: "div", label: "除法" }
   ],
@@ -18,6 +20,15 @@ export const mathOptions = {
     { value: "mixed", label: "综合出题" },
     { value: "with", label: "需要进位／退位" },
     { value: "without", label: "无需进位／退位" }
+  ],
+  timeLevels: [
+    { value: "basic", label: "基础换算（天／时／分／秒）" },
+    { value: "advanced", label: "进阶换算（含复合单位）" }
+  ],
+  clockIntervals: [
+    { value: "basic", label: "整时与半时" },
+    { value: "five", label: "5 分钟间隔" },
+    { value: "exact", label: "任意分钟" }
   ]
 };
 
@@ -131,6 +142,91 @@ function chainSubBorrows(a, b, c) {
   return borrows(a, b) || borrows(a - b, c);
 }
 
+function makeConversionProblem(before, answer, after) {
+  return {
+    kind: "conversion",
+    expression: `${before}（ ）${after}`,
+    before,
+    after,
+    answer: String(answer)
+  };
+}
+
+function createTimeConversionProblem(random, config) {
+  const basicFactories = [
+    () => {
+      const days = randomInt(random, 1, 5);
+      return makeConversionProblem(`${days}天 =`, days * 24, "时");
+    },
+    () => {
+      const hours = randomInt(random, 1, 8);
+      return makeConversionProblem(`${hours}时 =`, hours * 60, "分");
+    },
+    () => {
+      const minutes = randomInt(random, 1, 8);
+      return makeConversionProblem(`${minutes}分 =`, minutes * 60, "秒");
+    },
+    () => {
+      const hours = randomInt(random, 2, 8);
+      return makeConversionProblem(`${hours * 60}分 =`, hours, "时");
+    },
+    () => {
+      const minutes = randomInt(random, 2, 8);
+      return makeConversionProblem(`${minutes * 60}秒 =`, minutes, "分");
+    },
+    () => {
+      const days = randomInt(random, 1, 4);
+      return makeConversionProblem(`${days * 24}时 =`, days, "天");
+    }
+  ];
+
+  const advancedFactories = [
+    () => {
+      const hours = randomInt(random, 1, 4);
+      const minutes = randomInt(random, 1, 11) * 5;
+      return makeConversionProblem(`${hours}时${minutes}分 =`, hours * 60 + minutes, "分");
+    },
+    () => {
+      const minutes = randomInt(random, 1, 5);
+      const seconds = randomInt(random, 1, 11) * 5;
+      return makeConversionProblem(`${minutes}分${seconds}秒 =`, minutes * 60 + seconds, "秒");
+    },
+    () => {
+      const totalMinutes = randomInt(random, 65, 180);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      const answer = minutes ? `${hours}时${minutes}分` : `${hours}时`;
+      return makeConversionProblem(`${totalMinutes}分 =`, answer, "");
+    },
+    () => {
+      const totalSeconds = randomInt(random, 65, 180);
+      const minutes = Math.floor(totalSeconds / 60);
+      const seconds = totalSeconds % 60;
+      const answer = seconds ? `${minutes}分${seconds}秒` : `${minutes}分`;
+      return makeConversionProblem(`${totalSeconds}秒 =`, answer, "");
+    }
+  ];
+
+  const useAdvanced = config.timeLevel === "advanced" && random() < 0.72;
+  return pick(random, useAdvanced ? advancedFactories : basicFactories)();
+}
+
+function createClockProblem(random, config) {
+  const interval = ["basic", "five", "exact"].includes(config.clockInterval) ? config.clockInterval : "five";
+  let minute;
+  if (interval === "basic") minute = random() < 0.5 ? 0 : 30;
+  else if (interval === "five") minute = randomInt(random, 0, 11) * 5;
+  else minute = randomInt(random, 0, 59);
+  const hour = randomInt(random, 1, 12);
+  const answer = minute === 0 ? `${hour}时` : `${hour}时${minute}分`;
+  return {
+    kind: "clock",
+    expression: `钟面 ${hour}:${String(minute).padStart(2, "0")}`,
+    clock: { hour, minute },
+    answer
+  };
+}
+
 function createArithmeticProblem(random, operation, config) {
   const range = Math.max(10, Number(config.range) || 20);
   const mode = config.carryMode || "mixed";
@@ -198,6 +294,9 @@ function createArithmeticProblem(random, operation, config) {
     return mode === "with" ? { expression: "8 + 3 − 1 =", answer: 10 } : { expression: "3 − 1 + 1 =", answer: 3 };
   }
 
+  if (operation === "timeConvert") return createTimeConversionProblem(random, config);
+  if (operation === "clockRead") return createClockProblem(random, config);
+
   if (operation === "mul") {
     const factorMax = Math.min(9, Math.max(2, Number(config.factorMax) || 9));
     const a = randomInt(random, 2, factorMax);
@@ -218,6 +317,8 @@ function mathTitle(config) {
     chainAdd: "连加",
     chainSub: "连减",
     chainMixed: "加减混合",
+    timeConvert: "时间换算",
+    clockRead: "认识钟表",
     mul: "乘法",
     div: "表内除法"
   };
@@ -226,17 +327,22 @@ function mathTitle(config) {
   const range = config.range || 20;
   if (operations.length === 1) {
     const operation = operations[0];
+    if (operation === "timeConvert") return "时间单位换算练习";
+    if (operation === "clockRead") return "认识钟表练习";
     if (operation === "chainMixed") return `${range}以内加减混合运算练习`;
     if (operation === "mul" || operation === "div") return `${names[operation]}口算练习`;
     return `${range}以内${names[operation]}口算练习`;
   }
   const onlyAdditionAndSubtraction = operations.every((item) => item === "add" || item === "sub");
   const onlyChains = operations.every((item) => item === "chainAdd" || item === "chainSub" || item === "chainMixed");
+  const onlyTime = operations.every((item) => item === "timeConvert" || item === "clockRead");
   if (onlyAdditionAndSubtraction) return `${range}以内加减混合口算练习`;
   if (onlyChains) {
     const topic = operations.includes("chainMixed") ? "连加连减与加减混合" : "连加连减";
     return `${range}以内${topic}练习`;
   }
+  if (onlyTime) return "时间与钟表练习";
+  if (operations.some((item) => item === "timeConvert" || item === "clockRead")) return "数学综合练习";
   return `${range}以内综合运算练习`;
 }
 
@@ -273,6 +379,7 @@ export function generateMath(config = {}) {
   return {
     category: "math",
     title: mathTitle({ ...config, operations: safeOperations }),
+    operations: safeOperations,
     columns,
     rows,
     perPage,

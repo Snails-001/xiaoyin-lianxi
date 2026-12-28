@@ -10,7 +10,8 @@
 
 ## 已实现功能
 
-- **数学练习生成器**：加法、减法、连加、连减、加减混合、乘法、表内除法，支持 10/20/50/100 范围、进退位规则、20–200 题、2–8 列、4–20 行、乘除因数上限和参考答案。
+- **数学练习生成器**：加法、减法、连加、连减、加减混合、时间单位换算、认识钟表、乘法、表内除法，支持 10/20/50/100 范围、进退位规则、20–200 题、2–8 列、4–20 行、乘除因数上限和参考答案。
+- **时间专项练习**：支持天、时、分、秒的基础与复合单位换算，以及整时、半时、5 分钟间隔和任意分钟的模拟钟面读数练习。
 - **汉字字帖生成器**：田字格、米字格、方格，支持预设字库、自定义“汉字｜拼音｜组词”、描红格数、拼音、例词和分页。
 - **英语书写生成器**：大写字母、小写字母、高频词、颜色词、日常短句或自定义内容，使用标准四线三格并支持多遍描红。
 - **打印模板**：田字格纸、方格作文纸、英语四线三格、康奈尔笔记、错题整理本、读书笔记。
@@ -41,7 +42,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Port 8090
 
 ### 使用 Docker 容器运行
 
-Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.com/products/docker-desktop/)；Linux 需要安装 Docker Engine 和 Compose 插件。
+Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.com/products/docker-desktop/)；Linux 需要安装 Docker Engine 和 Compose 插件。镜像使用 GHCR 南京大学镜像站的 `nginxinc/nginx-unprivileged:1.27-alpine`，不依赖 Docker Hub；容器内部端口为 `8080`。
 
 在项目目录运行：
 
@@ -171,7 +172,8 @@ This is an independent implementation. It does not use the reference website's s
 
 ## Features
 
-- **Math worksheet generator**: addition, subtraction, chained addition, chained subtraction, mixed addition and subtraction, multiplication, and division within multiplication tables. Supports ranges of 10/20/50/100, carry and borrow rules, 20–200 questions, 2–8 columns, 4–20 rows, multiplication/division factor limits, and answer keys.
+- **Math worksheet generator**: addition, subtraction, chained addition, chained subtraction, mixed addition and subtraction, time-unit conversion, clock reading, multiplication, and division within multiplication tables. Supports ranges of 10/20/50/100, carry and borrow rules, 20–200 questions, 2–8 columns, 4–20 rows, multiplication/division factor limits, and answer keys.
+- **Time practice**: basic and compound conversions between days, hours, minutes, and seconds, plus printable analog-clock exercises using whole hours, half hours, five-minute intervals, or any minute.
 - **Chinese copybook generator**: Tianzi grids, Mi grids, and square grids, with preset character sets, custom “character | pinyin | word” entries, tracing cells, pinyin, example words, and pagination.
 - **English handwriting generator**: uppercase letters, lowercase letters, high-frequency words, color words, daily sentences, or custom content, laid out on standard four-line handwriting guides with multiple tracing repetitions.
 - **Printable templates**: Tianzi practice paper, square composition paper, English four-line paper, Cornell notes, mistake review sheets, and reading notes.
@@ -202,7 +204,7 @@ An optional Node.js static server is also included. If Node.js 20 or newer is in
 
 ### Run with Docker
 
-On Windows and macOS, install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) first. On Linux, install Docker Engine and the Compose plugin.
+On Windows and macOS, install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) first. On Linux, install Docker Engine and the Compose plugin. The image uses `nginxinc/nginx-unprivileged:1.27-alpine` from the Nanjing University GHCR mirror, so Docker Hub is not required; the container listens on internal port `8080`.
 
 From the project directory, run:
 

@@ -132,6 +132,16 @@ try {
   assert(await evaluate("document.querySelector('#preview-sheets .math-grid').scrollWidth <= document.querySelector('#preview-sheets .math-grid').clientWidth + 2"), "High-density math columns should stay inside the A4 page");
   assert(await evaluate("document.querySelector('#preview-sheets .math-sheet').scrollHeight <= document.querySelector('#preview-sheets .math-sheet').clientHeight + 2"), "High-density math rows should stay inside the A4 page");
 
+  await evaluate(`(() => { const setOperation = (value, checked) => { const node = document.querySelector('input[name="operations"][value="' + value + '"]'); node.checked = checked; node.dispatchEvent(new Event('change', { bubbles: true })); }; setOperation('clockRead', true); setOperation('chainAdd', false); for (const [key, value] of [['count', '20'], ['columns', '4'], ['rows', '8'], ['clockInterval', 'five']]) { const node = document.querySelector('[data-config="' + key + '"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } const title = document.querySelector('[data-config="title"]'); title.value = ''; title.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-title').textContent === '认识钟表练习'");
+  await waitFor("document.querySelectorAll('#preview-sheets .clock-svg').length === 20");
+  assert(await evaluate("document.querySelector('#preview-sheets .math-sheet').scrollHeight <= document.querySelector('#preview-sheets .math-sheet').clientHeight + 2"), "Clock worksheets should stay inside the A4 page");
+
+  await evaluate(`(() => { const setOperation = (value, checked) => { const node = document.querySelector('input[name="operations"][value="' + value + '"]'); node.checked = checked; node.dispatchEvent(new Event('change', { bubbles: true })); }; setOperation('timeConvert', true); setOperation('clockRead', false); const level = document.querySelector('[data-config="timeLevel"]'); level.value = 'advanced'; level.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-title').textContent === '时间单位换算练习'");
+  await waitFor("document.querySelectorAll('#preview-sheets .conversion-problem').length === 20");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .conversion-slot').length === 20"), "Time conversion worksheet should include answer slots");
+
   await evaluate("location.hash = '#/create/chinese'");
   await waitFor("document.querySelectorAll('#preview-sheets .char-row').length === 8");
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);

@@ -1339,6 +1339,61 @@ svg {
   margin-left: 1mm;
 }
 
+.conversion-expression {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.22em;
+}
+
+.conversion-slot {
+  display: inline-block;
+  min-width: 2.6em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.conversion-slot.revealed {
+  color: #2ea568;
+  font-weight: 700;
+}
+
+.clock-problem {
+  justify-content: flex-start;
+}
+
+.clock-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5mm;
+  min-width: 0;
+}
+
+.clock-svg {
+  display: block;
+  flex: 0 0 auto;
+  width: var(--clock-size, 16mm);
+  height: var(--clock-size, 16mm);
+}
+
+.clock-read {
+  color: #59625d;
+  font-family: var(--sans);
+  font-size: 0.68em;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.clock-read.revealed {
+  color: #2ea568;
+  font-weight: 700;
+}
+
 .char-list {
   display: flex;
   flex-direction: column;
