@@ -843,6 +843,58 @@ function pictureChild(x, groundY, shirt, pants = "#425b76", hair = "#3a2a22") {
   `;
 }
 
+function pictureFlower(x, y, petal = "#f58da1", center = "#ffd35a", scale = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 2v16" stroke="#4da66a" stroke-width="2.5" stroke-linecap="round"/><path d="M0 11c-9-1-12-7-10-11 6 0 10 4 10 11Zm0 3c9-1 12-7 10-11-6 0-10 4-10 11Z" fill="#65b975"/><circle cx="0" cy="-3" r="3.4" fill="${center}"/><circle cx="0" cy="-11" r="5" fill="${petal}"/><circle cx="8" cy="-4" r="5" fill="${petal}"/><circle cx="5" cy="6" r="5" fill="${petal}"/><circle cx="-5" cy="6" r="5" fill="${petal}"/><circle cx="-8" cy="-4" r="5" fill="${petal}"/></g>`;
+}
+
+function pictureGrass(x, y, color = "#67b86d") {
+  return `<path d="M${x} ${y}c-5-11-8-13-12-16 8 2 12 7 14 12 1-10 5-15 11-19-3 9-4 15-4 23Zm16 0c-2-8 0-13 5-18-1 7 0 12 4 18Z" fill="${color}" opacity=".9"/>`;
+}
+
+function pictureButterfly(x, y, wing = "#f6a0bc", scale = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M0 0c-19-19-29-3-20 8 5 6 14 3 20-8Zm0 0c19-19 29-3 20 8-5 6-14 3-20-8Zm0 2c-12 5-16 17-7 18 5 1 7-6 7-18Zm0 0c12 5 16 17 7 18-5 1-7-6-7-18Z" fill="${wing}"/><circle cx="0" cy="0" r="2.4" fill="#6e5364"/></g>`;
+}
+
+function pictureBird(x, y, color = "#6b7f8a", scale = 1) {
+  return `<path transform="translate(${x} ${y}) scale(${scale})" d="M-14 2c6-7 12-8 17-2 5-7 13-7 19 1-7-2-13 0-19 5-5-5-10-7-17-4Z" fill="${color}" opacity=".88"/>`;
+}
+
+function pictureSparkle(x, y, color = "#7cc7a0", scale = 1) {
+  return `<path transform="translate(${x} ${y}) scale(${scale})" d="M0-10 2.5-2.5 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z" fill="${color}" opacity=".8"/>`;
+}
+
+function renderPictureSceneDetails(sceneId) {
+  if (sceneId === "spring-planting") {
+    return `${pictureBird(305, 76, "#68818d")}${pictureBird(337, 91, "#78919b", .8)}${pictureButterfly(212, 91, "#f6a0bc", .85)}${pictureFlower(24, 219)}${pictureFlower(46, 225, "#ffb36b", "#fff", .82)}${pictureFlower(445, 219, "#f58da1")}${pictureFlower(421, 229, "#b590e5", "#fff", .75)}${pictureGrass(88, 240)}${pictureGrass(286, 241, "#5eaf68")}${pictureGrass(398, 239)}<g fill="#fff" opacity=".8"><circle cx="226" cy="205" r="3"/><circle cx="218" cy="214" r="2"/><circle cx="231" cy="215" r="2"/></g>`;
+  }
+  if (sceneId === "classroom-cleaning") {
+    return `<g><rect x="22" y="34" width="94" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M69 35v65M23 68h92" stroke="#fff" stroke-width="4"/><path d="M22 34h94" stroke="#d6b88e" stroke-width="7"/><circle cx="34" cy="72" r="4" fill="#fff" opacity=".7"/></g><g transform="translate(218 42)"><rect width="48" height="58" rx="4" fill="#fff" stroke="#b78b62" stroke-width="4"/><path d="M8 42 20 24l8 10 6-6 7 14Z" fill="#8bc78e"/><circle cx="35" cy="17" r="6" fill="#f5c15f"/></g><g transform="translate(432 190)"><path d="M0 34h38l-5-22H5Z" fill="#d98669"/><path d="M19 12v-14M19 0c-12-8-19 3-13 8 5 4 9 0 13-8Zm0 0c12-8 19 3 13 8-5 4-9 0-13-8Z" fill="#63b572"/></g>${pictureSparkle(236, 130, "#f0b955", .9)}${pictureSparkle(420, 144, "#6fc29a", .72)}`;
+  }
+  if (sceneId === "park-kite") {
+    return `${pictureBird(205, 58, "#718591", .82)}${pictureBird(237, 78, "#81949d", .65)}${pictureButterfly(145, 104, "#f6a0bc", .8)}${pictureButterfly(366, 139, "#f8c35f", .72)}${pictureFlower(25, 218)}${pictureFlower(49, 226, "#f5b56c", "#fff", .82)}${pictureFlower(444, 220, "#b590e5", "#fff")}${pictureFlower(418, 230, "#f58da1", "#ffd35a", .72)}${pictureGrass(107, 242)}${pictureGrass(312, 239)}${pictureGrass(405, 241, "#5eaf68")}`;
+  }
+  if (sceneId === "helping-home") {
+    return `<g transform="translate(20 28)"><rect width="215" height="48" rx="5" fill="#d8aa7b"/><path d="M54 0v48M108 0v48M162 0v48" stroke="#b78054" stroke-width="4"/><circle cx="43" cy="25" r="3" fill="#7d5c45"/><circle cx="97" cy="25" r="3" fill="#7d5c45"/><circle cx="151" cy="25" r="3" fill="#7d5c45"/><circle cx="205" cy="25" r="3" fill="#7d5c45"/></g><g transform="translate(26 132)"><path d="M0 7h46l-7 18H7Z" fill="#f1c76b"/><circle cx="12" cy="4" r="6" fill="#ee8f8f"/><circle cx="25" cy="2" r="6" fill="#f0b15d"/><circle cx="37" cy="5" r="6" fill="#8bc78e"/></g><g transform="translate(430 186)"><path d="M0 0h22l5 28H-5Z" fill="#8fc9dd"/><path d="M11-3c-10-16 6-24 11-9" fill="none" stroke="#6da6b8" stroke-width="4"/></g>${pictureSparkle(406, 86, "#f0b955", .8)}${pictureSparkle(244, 122, "#6fc29a", .68)}`;
+  }
+  if (sceneId === "rainy-umbrella") {
+    return `<g fill="#78ad88"><circle cx="35" cy="192" r="24"/><circle cx="66" cy="195" r="20"/><circle cx="430" cy="191" r="24"/><circle cx="401" cy="198" r="18"/></g><g fill="none" stroke="#8fc9dc" stroke-width="3"><ellipse cx="78" cy="232" rx="39" ry="9"/><ellipse cx="405" cy="235" rx="42" ry="8"/><path d="M65 232h26M398 235h16"/></g><g fill="#eaf7ff"><circle cx="388" cy="216" r="3"/><circle cx="398" cy="207" r="2"/><circle cx="83" cy="216" r="2.5"/></g><path d="M31 181c8-19 24-20 27-11 10-14 26-8 25 7Z" fill="#95c49d"/><path d="M414 180c8-17 23-19 26-10 10-13 25-7 24 7Z" fill="#95c49d"/>${pictureFlower(451, 222, "#f58da1", "#ffd35a", .68)}`;
+  }
+  return `<g transform="translate(231 8)"><path d="M0-5v17" stroke="#8c755f" stroke-width="2"/><path d="M-27 24c4-22 16-31 27-31s23 9 27 31Z" fill="#f2c86c"/><ellipse cx="0" cy="25" rx="27" ry="5" fill="#fff2bd"/></g><g transform="translate(222 202)"><rect width="36" height="8" rx="2" fill="#eab36a"/><rect x="4" y="-8" width="28" height="8" rx="2" fill="#8ebfd9"/><rect x="8" y="-16" width="20" height="8" rx="2" fill="#ef9b8a"/></g><g transform="translate(77 195)"><rect x="0" y="17" width="31" height="22" rx="6" fill="#c97d62"/><path d="M15 17V0c-12-9-20 4-13 11 5 5 10 3 13-4Zm0 0c12-9 20 4 13 11-5 5-10 3-13-4Z" fill="#63b572"/></g><ellipse cx="240" cy="204" rx="164" ry="8" fill="#d9c5d2" opacity=".7"/>${pictureSparkle(407, 146, "#f0b955", .78)}${pictureSparkle(72, 142, "#6fc29a", .7)}`;
+}
+
+function renderPictureOutcomeDetails(sceneId) {
+  if (sceneId === "spring-planting") return `${pictureBird(300, 73, "#68818d", .82)}${pictureFlower(28, 220)}${pictureFlower(449, 220, "#b590e5", "#fff")}${pictureGrass(92, 241)}${pictureGrass(392, 240)}${pictureButterfly(212, 96, "#f6a0bc", .78)}`;
+  if (sceneId === "classroom-cleaning") return `<g><rect x="22" y="34" width="94" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M69 35v65M23 68h92" stroke="#fff" stroke-width="4"/></g><g transform="translate(423 187)"><path d="M0 34h38l-5-22H5Z" fill="#d98669"/><path d="M19 12V-2c-12-8-19 3-13 8 5 4 9 0 13-8Zm0 0c12-8 19 3 13 8-5 4-9 0-13-8Z" fill="#63b572"/></g>${pictureSparkle(112, 118, "#f0b955", .8)}${pictureSparkle(232, 144, "#6fc29a", .72)}`;
+  if (sceneId === "park-kite") return `${pictureBird(123, 58, "#718591", .8)}${pictureBird(151, 79, "#81949d", .6)}${pictureFlower(28, 220)}${pictureFlower(447, 221, "#b590e5", "#fff")}${pictureGrass(92, 240)}${pictureGrass(383, 240, "#5eaf68")}${pictureButterfly(255, 125, "#f8c35f", .74)}`;
+  if (sceneId === "helping-home") return `<g transform="translate(24 32)"><rect width="190" height="44" rx="5" fill="#d8aa7b"/><path d="M48 0v44M96 0v44M144 0v44" stroke="#b78054" stroke-width="4"/></g><g fill="#fff" stroke="#92c8d9" stroke-width="3"><ellipse cx="350" cy="139" rx="24" ry="8"/><ellipse cx="402" cy="138" rx="24" ry="8"/></g>${pictureSparkle(170, 108, "#f0b955", .82)}${pictureSparkle(282, 95, "#6fc29a", .68)}${pictureFlower(28, 222, "#f58da1", "#ffd35a", .72)}`;
+  if (sceneId === "rainy-umbrella") return `<g fill="none" stroke="#8fc9dc" stroke-width="3"><ellipse cx="83" cy="235" rx="40" ry="8"/><ellipse cx="401" cy="236" rx="42" ry="7"/></g>${pictureFlower(27, 220)}${pictureFlower(451, 220, "#f5b56c", "#fff", .8)}${pictureButterfly(108, 104, "#f6a0bc", .8)}${pictureButterfly(379, 111, "#f8c35f", .72)}${pictureBird(142, 58, "#68818d", .72)}`;
+  return `<g><rect x="22" y="36" width="92" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M68 37v65M23 69h90" stroke="#fff" stroke-width="4"/></g><g transform="translate(61 194)"><rect x="0" y="17" width="31" height="22" rx="6" fill="#c97d62"/><path d="M15 17V0c-12-9-20 4-13 11 5 5 10 3 13-4Zm0 0c12-9 20 4 13 11-5 5-10 3-13-4Z" fill="#63b572"/></g><g transform="translate(390 196)"><rect width="29" height="9" rx="2" fill="#eaa965"/><rect x="3" y="-9" width="25" height="9" rx="2" fill="#86bdd7"/><rect x="7" y="-18" width="20" height="9" rx="2" fill="#ea8d8d"/></g>${pictureSparkle(221, 144, "#f0b955", .8)}${pictureSparkle(317, 154, "#6fc29a", .7)}`;
+}
+
+function appendPictureDetails(svg, details) {
+  return svg.replace("</svg>", `${details}</svg>`);
+}
+
 function renderPictureScene(sceneId) {
   const commonSky = `
     <rect width="480" height="260" fill="#eaf7ff"/>
@@ -914,7 +966,7 @@ function renderPictureScene(sceneId) {
       <path d="M160 150l20-9 20 9-20 9Z" fill="#f1c75b"/><path d="M220 150l20-9 20 9-20 9Z" fill="#8fc6dd"/>
     `;
   }
-  return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`;
+  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, renderPictureSceneDetails(sceneId));
 }
 
 function highlightPictureWords(text, words = []) {
@@ -926,7 +978,7 @@ function highlightPictureWords(text, words = []) {
   return html;
 }
 
-function renderPictureOutcome(sceneId) {
+function renderPictureOutcomeBase(sceneId) {
   const sky = `<rect width="480" height="260" fill="#edf9ff"/><circle cx="410" cy="44" r="23" fill="#ffd76a"/><path d="M0 190c100-25 205-21 300-4 72-10 126-8 180 4v70H0Z" fill="#cfe9bd"/>`;
   if (sceneId === "spring-planting") {
     return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="种好的小树">${sky}<circle cx="240" cy="120" r="45" fill="#75c77a"/><circle cx="211" cy="135" r="30" fill="#5eb86d"/><circle cx="271" cy="138" r="32" fill="#8cd285"/><rect x="234" y="148" width="12" height="59" rx="4" fill="#996a46"/>${pictureChild(140, 223, "#ff9c61")}${pictureChild(345, 223, "#6eb5e8")}<path d="M110 62l8 10 19-24M340 64l8 10 19-24" stroke="#39ad6e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -944,6 +996,10 @@ function renderPictureOutcome(sceneId) {
     return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="雨后彩虹"><rect width="480" height="260" fill="#e8f5fb"/><g fill="none" stroke-width="10"><path d="M80 190c40-137 273-139 320 0" stroke="#f47a7a"/><path d="M100 190c35-108 232-109 278 0" stroke="#f6bd62"/><path d="M121 190c30-81 188-81 235 0" stroke="#79c983"/><path d="M142 190c25-53 144-53 191 0" stroke="#73b5e6"/></g><rect y="207" width="480" height="53" fill="#b9d9c2"/><path d="M132 130c35-74 199-74 234 0Z" fill="#f05f5f"/>${pictureChild(215, 221, "#6fb2e6")}${pictureChild(293, 221, "#f49b86", "#78556a")}<path d="M238 132v72" stroke="#594c48" stroke-width="4"/></svg>`;
   }
   return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="认真阅读图书"><rect width="480" height="260" fill="#fff8ed"/><rect y="196" width="480" height="64" fill="#e4d4bd"/><rect x="30" y="36" width="125" height="154" rx="5" fill="#bd8a5e"/><rect x="335" y="36" width="115" height="154" rx="5" fill="#bd8a5e"/><g fill="#fff"><rect x="43" y="50" width="23" height="33"/><rect x="73" y="50" width="23" height="33" fill="#f7c873"/><rect x="103" y="50" width="23" height="33" fill="#9dd2e4"/><rect x="43" y="91" width="23" height="33" fill="#ed9a92"/><rect x="73" y="91" width="23" height="33"/><rect x="103" y="91" width="23" height="33" fill="#b5d99c"/><rect x="348" y="50" width="22" height="33" fill="#f5c36f"/><rect x="378" y="50" width="22" height="33"/><rect x="408" y="50" width="22" height="33" fill="#a8d5e3"/><rect x="348" y="91" width="22" height="33"/><rect x="378" y="91" width="22" height="33" fill="#ec9b8f"/><rect x="408" y="91" width="22" height="33"/></g><rect x="145" y="171" width="200" height="14" rx="5" fill="#bf895c"/><rect x="160" y="185" width="12" height="45" fill="#966845"/><rect x="318" y="185" width="12" height="45" fill="#966845"/>${pictureChild(244, 212, "#79b6e6")}<path d="M211 146l33-15 33 15-33 15Z" fill="#f1c75b"/><path d="M110 76l7 9 17-21M360 146l7 9 17-21" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
+function renderPictureOutcome(sceneId) {
+  return appendPictureDetails(renderPictureOutcomeBase(sceneId), renderPictureOutcomeDetails(sceneId));
 }
 
 function renderPictureWritingArea(style, rows) {
