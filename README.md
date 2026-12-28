@@ -1,5 +1,7 @@
 # 小印练习
 
+**简体中文** | [English](README_EN.md)
+
 一个零依赖、可离线使用的练习纸生成网站，功能定位参考 [答印（DaYin.page）](https://www.dayin.page/)：面向幼小学生提供数学口算、汉字字帖、英语书写练习纸和常用打印模板。
 
 本项目是独立实现，没有使用参考网站的源码、Logo、图片或付费内容，也没有复制其品牌名称。
@@ -65,6 +67,8 @@ node tests/browser-smoke.mjs
 ## 项目结构
 
 ```text
+README.md                  中文项目说明
+README_EN.md               英文项目说明
 index.html                 页面外壳与无障碍导航
 assets/styles.css          首页、工作台、A4 纸张和打印样式
 src/generators.js          数学、语文、英语与模板数据生成逻辑
