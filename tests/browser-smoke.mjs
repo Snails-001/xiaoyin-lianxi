@@ -225,7 +225,7 @@ try {
   await evaluate(`(() => { const mode = document.querySelector('[data-config="pictureMode"]'); mode.value = 'independent'; mode.dispatchEvent(new Event('change', { bubbles: true })); const style = document.querySelector('[data-config="writingStyle"]'); style.value = 'square'; style.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-picture-page.picture-mode-independent').length === 2");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-picture-page.picture-mode-independent')].every((page) => page.querySelectorAll('.storyboard-grid').length === 1)"), "Each six-element booklet page should contain one two-panel storyboard");
-  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-picture-page.picture-mode-independent')].every((page) => page.querySelectorAll('.picture-writing-squares span').length === 176)"), "Each six-element booklet page should contain eleven writing rows");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-picture-page.picture-mode-independent')].every((page) => page.querySelectorAll('.picture-writing-squares span').length === 176 && parseFloat(getComputedStyle(page.querySelector('.picture-writing-squares span')).height) >= 21)"), "Each six-element booklet page should contain eleven rows with restored 5.6 millimetre cells");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-picture-page.picture-mode-independent')].every((page) => page.scrollHeight <= page.clientHeight + 2)"), "Six-element booklet pages should fit inside the 130 by 185 millimetre frame");
 
   await evaluate("location.hash = '#/create/english'");

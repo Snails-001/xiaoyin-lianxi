@@ -2670,11 +2670,27 @@ svg {
 }
 
 .booklet-picture-page.picture-mode-independent .picture-writing-squares span {
-  height: 5.1mm;
+  height: 5.6mm;
 }
 
 .booklet-picture-page.picture-mode-independent .picture-writing-lines span {
   height: 6.5mm;
+}
+
+.booklet-picture-page.picture-mode-independent .picture-exercise {
+  gap: 1mm;
+}
+
+.booklet-picture-page.picture-mode-independent .storyboard-panel .picture-scene-svg {
+  height: 26mm;
+}
+
+.booklet-picture-page.picture-mode-independent .detail-rows {
+  gap: 0.5mm;
+}
+
+.booklet-picture-page.picture-mode-independent .picture-section-caption.writing {
+  margin-top: 0;
 }
 
 .booklet-writing-title {
