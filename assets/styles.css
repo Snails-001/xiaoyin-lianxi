@@ -1350,8 +1350,18 @@ svg {
   font-size: var(--conversion-font, var(--math-font, 17px));
 }
 
+.compound-conversion {
+  font-size: var(--compound-conversion-font, var(--conversion-font, var(--math-font, 17px)));
+}
+
 .conversion-expression > span {
   white-space: nowrap;
+}
+
+.conversion-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.08em;
 }
 
 .conversion-slot {

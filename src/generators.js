@@ -177,12 +177,25 @@ function chainSubBorrows(a, b, c) {
 }
 
 function makeConversionProblem(before, answer, after) {
+  const slot = { answer: String(answer), after };
   return {
     kind: "conversion",
     expression: `${before}（ ）${after}`,
     before,
     after,
+    slots: [slot],
     answer: String(answer)
+  };
+}
+
+function makeCompoundConversionProblem(before, answerParts) {
+  const slots = answerParts.map((part) => ({ answer: String(part.answer), after: part.after }));
+  return {
+    kind: "conversion",
+    expression: `${before}${slots.map((slot) => `（ ）${slot.after}`).join("")}`,
+    before,
+    slots,
+    answer: slots.map((slot) => `${slot.answer}${slot.after}`).join("")
   };
 }
 
@@ -229,15 +242,19 @@ function createTimeConversionProblem(random, config) {
       const totalMinutes = randomInt(random, 65, 180);
       const hours = Math.floor(totalMinutes / 60);
       const minutes = totalMinutes % 60;
-      const answer = minutes ? `${hours}时${minutes}分` : `${hours}时`;
-      return makeConversionProblem(`${totalMinutes}分 =`, answer, "");
+      return makeCompoundConversionProblem(`${totalMinutes}分 =`, [
+        { answer: hours, after: "时" },
+        { answer: minutes, after: "分" }
+      ]);
     },
     () => {
       const totalSeconds = randomInt(random, 65, 180);
       const minutes = Math.floor(totalSeconds / 60);
       const seconds = totalSeconds % 60;
-      const answer = seconds ? `${minutes}分${seconds}秒` : `${minutes}分`;
-      return makeConversionProblem(`${totalSeconds}秒 =`, answer, "");
+      return makeCompoundConversionProblem(`${totalSeconds}秒 =`, [
+        { answer: minutes, after: "分" },
+        { answer: seconds, after: "秒" }
+      ]);
     }
   ];
 

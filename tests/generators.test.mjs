@@ -149,6 +149,7 @@ test("连加连减支持需要进位退位与无需进位退位两种规则", ()
 function verifyTimeConversion(problem) {
   const before = problem.before;
   const after = problem.after;
+  const slots = problem.slots || [];
   let match;
 
   if ((match = before.match(/^(\d+)天 =$/)) && after === "时") return Number(problem.answer) === Number(match[1]) * 24;
@@ -159,13 +160,11 @@ function verifyTimeConversion(problem) {
   if ((match = before.match(/^(\d+)时 =$/)) && after === "天") return Number(problem.answer) * 24 === Number(match[1]);
   if ((match = before.match(/^(\d+)时(\d+)分 =$/)) && after === "分") return Number(problem.answer) === Number(match[1]) * 60 + Number(match[2]);
   if ((match = before.match(/^(\d+)分(\d+)秒 =$/)) && after === "秒") return Number(problem.answer) === Number(match[1]) * 60 + Number(match[2]);
-  if ((match = before.match(/^(\d+)分 =$/)) && after === "") {
-    const parts = problem.answer.match(/^(?:(\d+)时)?(?:(\d+)分)?$/);
-    return Boolean(parts) && Number(match[1]) === Number(parts[1] || 0) * 60 + Number(parts[2] || 0);
+  if ((match = before.match(/^(\d+)分 =$/)) && after === undefined && slots.length === 2 && slots[0].after === "时" && slots[1].after === "分") {
+    return Number(match[1]) === Number(slots[0].answer) * 60 + Number(slots[1].answer);
   }
-  if ((match = before.match(/^(\d+)秒 =$/)) && after === "") {
-    const parts = problem.answer.match(/^(?:(\d+)分)?(?:(\d+)秒)?$/);
-    return Boolean(parts) && Number(match[1]) === Number(parts[1] || 0) * 60 + Number(parts[2] || 0);
+  if ((match = before.match(/^(\d+)秒 =$/)) && after === undefined && slots.length === 2 && slots[0].after === "分" && slots[1].after === "秒") {
+    return Number(match[1]) === Number(slots[0].answer) * 60 + Number(slots[1].answer);
   }
   return false;
 }
@@ -177,13 +176,20 @@ test("时间单位换算支持基础与复合单位换算", () => {
   for (const problem of basic.pages.flat()) {
     assert.equal(problem.kind, "conversion");
     assert.ok(verifyTimeConversion(problem), problem.expression);
+    assert.match(problem.expression, /[天时分秒]$/);
   }
 
   const advanced = generateMath({ operations: ["timeConvert"], timeLevel: "advanced", count: 60, seed: 102 });
   const advancedProblems = advanced.pages.flat();
   assert.equal(advancedProblems.length, 60);
-  assert.ok(advancedProblems.some((problem) => /^\d+时\d+分 =$/.test(problem.before) || /^\d+分\d+秒 =$/.test(problem.before) || problem.after === ""));
-  for (const problem of advancedProblems) assert.ok(verifyTimeConversion(problem), problem.expression);
+  assert.ok(advancedProblems.some((problem) => /^\d+时\d+分 =$/.test(problem.before) || /^\d+分\d+秒 =$/.test(problem.before) || problem.slots.length === 2));
+  assert.ok(advancedProblems.some((problem) => problem.slots.length === 2 && /^\d+分 =$/.test(problem.before)));
+  assert.ok(advancedProblems.some((problem) => problem.slots.length === 2 && /^\d+秒 =$/.test(problem.before)));
+  for (const problem of advancedProblems) {
+    assert.ok(verifyTimeConversion(problem), problem.expression);
+    assert.ok(problem.slots.every((slot) => ["天", "时", "分", "秒"].includes(slot.after)));
+    assert.match(problem.expression, /[天时分秒]$/);
+  }
   assert.equal(generateMath({ operations: ["timeConvert", "clockRead"] }).title, "时间与钟表练习");
 });
 

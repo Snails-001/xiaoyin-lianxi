@@ -594,8 +594,9 @@ function renderClockSvg(clock) {
 function renderMathProblem(problem, number, showAnswers) {
   const numberHtml = `<span class="problem-number">${number}.</span>`;
   if (problem.kind === "conversion") {
-    const slot = showAnswers ? problem.answer : "　";
-    return `<div class="math-problem conversion-problem">${numberHtml}<span class="math-expression conversion-expression"><span>${escapeHtml(problem.before)}</span><span class="conversion-slot ${showAnswers ? "revealed" : ""}">（${escapeHtml(slot)}）</span>${problem.after ? `<span>${escapeHtml(problem.after)}</span>` : ""}</span></div>`;
+    const slots = problem.slots || [{ answer: problem.answer, after: problem.after }];
+    const slotHtml = slots.map((slot) => `<span class="conversion-part"><span class="conversion-slot ${showAnswers ? "revealed" : ""}">（${escapeHtml(showAnswers ? slot.answer : "　")}）</span>${slot.after ? `<span class="conversion-unit">${escapeHtml(slot.after)}</span>` : ""}</span>`).join("");
+    return `<div class="math-problem conversion-problem ${slots.length > 1 ? "compound-conversion" : ""}">${numberHtml}<span class="math-expression conversion-expression"><span class="conversion-before">${escapeHtml(problem.before)}</span>${slotHtml}</span></div>`;
   }
   if (problem.kind === "clock") {
     return `<div class="math-problem clock-problem">${numberHtml}<div class="clock-content">${renderClockSvg(problem.clock)}<span class="clock-read ${showAnswers ? "revealed" : ""}">${showAnswers ? escapeHtml(problem.answer) : "（　）时（　）分"}</span></div></div>`;
@@ -612,6 +613,7 @@ function renderMathSheets(result, config) {
   const baseFont = Math.max(8.5, (baseFonts[result.columns] || 17) - answerAdjustment);
   const font = baseFont * scale;
   const conversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.94 : 0.88));
+  const compoundConversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.68 : 0.62));
   const columnGap = result.columns >= 8 ? 3 : result.columns === 7 ? 3.5 : result.columns === 6 ? 4.5 : 7;
   const denseClass = result.columns >= 6 ? `dense columns-${result.columns}` : "";
   const onlyTime = result.operations.every((item) => item === "timeConvert" || item === "clockRead");
@@ -621,7 +623,7 @@ function renderMathSheets(result, config) {
     <article class="sheet-page math-sheet" style="--font-scale:${scale}">
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
       ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在题目中，打印前可关闭“显示参考答案”。</p>` : ""}
-      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
+      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
         ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers)).join("")}
       </div>
       ${renderSheetFooter(pageIndex + 1, totalPages)}
