@@ -2306,9 +2306,11 @@ svg {
   gap: 2mm;
   padding-top: 1.4mm;
   color: #9aa39e;
-  font-size: calc(6.5px * var(--font-scale, 1));
+  font-size: 6.5px;
   line-height: 1.2;
   white-space: nowrap;
+  background: #fff;
+  z-index: 2;
   border-top: 0.5px solid #e0e5e2;
 }
 

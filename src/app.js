@@ -935,18 +935,32 @@ function renderPictureLabelPill(text, x, y, align = "start", fontSize = 11.5, fo
   return `<g><rect x="${left.toFixed(1)}" y="${y.toFixed(1)}" width="${width.toFixed(1)}" height="${height.toFixed(1)}" rx="${(height / 2).toFixed(1)}" fill="#ffffff" fill-opacity=".9" stroke="#82ad92" stroke-width="1"/><text x="${(left + width / 2).toFixed(1)}" y="${(y + height / 2 + fontSize * 0.365).toFixed(1)}" text-anchor="middle" fill="#2d4437" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="${fontSize.toFixed(1)}" font-weight="${fontWeight}">${escapeHtml(text)}</text></g>`;
 }
 
-function renderPictureLabels(sceneId, { includePersonTags = true, includeGroupTag = false, fontScale = 1, fontWeight = 700 } = {}) {
+function renderPictureLabels(sceneId, { includePersonTags = true, includeGroupTag = false, fontScale = 1, fontWeight = 700, labelScale = 1 } = {}) {
   const scene = pictureWritingScenes.find((item) => item.id === sceneId) || pictureWritingScenes[0];
-  const fontSize = 11.5 * fontScale;
+  const fontSize = 11.5 * fontScale * labelScale;
   const pillHeight = Math.max(16, fontSize * 1.9);
   const bottomY = 250 - pillHeight;
+  const placeText = `地点：${scene.place}`;
+  const eventText = `事件：${scene.event}`;
+  const placeWidth = Array.from(placeText).length * fontSize + 15;
+  const eventWidth = Array.from(eventText).length * fontSize + 15;
+  const stackBottomLabels = placeWidth + eventWidth + 24 + 12 > 480;
+  const eventY = bottomY;
+  const placeY = stackBottomLabels ? bottomY - pillHeight - 6 : bottomY;
+  const personTags = scene.personTags.map((tag) => ({ ...tag, width: Array.from(tag.text).length * fontSize + 15, y: tag.y + 4 - pillHeight }));
+  let previousRight = -Infinity;
+  for (const tag of [...personTags].sort((left, right) => left.x - right.x)) {
+    const left = tag.x - tag.width / 2;
+    if (left < previousRight + 4) tag.y -= pillHeight + 4;
+    previousRight = tag.x + tag.width / 2;
+  }
   const fixedLabels = [
     renderPictureLabelPill(`时间：${scene.time}`, 12, 10, "start", fontSize, fontWeight),
     renderPictureLabelPill(`天气：${scene.weather}`, 468, 10, "end", fontSize, fontWeight),
-    renderPictureLabelPill(`地点：${scene.place}`, 12, bottomY, "start", fontSize, fontWeight),
-    renderPictureLabelPill(`事件：${scene.event}`, 468, bottomY, "end", fontSize, fontWeight),
+    renderPictureLabelPill(placeText, 12, placeY, "start", fontSize, fontWeight),
+    renderPictureLabelPill(eventText, 468, eventY, "end", fontSize, fontWeight),
     ...(includeGroupTag ? [renderPictureLabelPill(`人物：${scene.people}`, 240, 10 + pillHeight + 6, "center", fontSize, fontWeight)] : []),
-    ...(includePersonTags ? scene.personTags.map((tag) => renderPictureLabelPill(tag.text, tag.x, tag.y + 4 - pillHeight, "center", fontSize, fontWeight)) : [])
+    ...(includePersonTags ? personTags.map((tag) => renderPictureLabelPill(tag.text, tag.x, tag.y, "center", fontSize, fontWeight)) : [])
   ];
   return `<g class="picture-readable-labels">${fixedLabels.join("")}</g>`;
 }
@@ -955,7 +969,7 @@ function appendPictureDetails(svg, details) {
   return svg.replace("</svg>", `${details}</svg>`);
 }
 
-function renderPictureScene(sceneId, config = {}) {
+function renderPictureScene(sceneId, config = {}, labelScale = 1) {
   const commonSky = `
     <rect width="480" height="260" fill="#eaf7ff"/>
     <circle cx="414" cy="46" r="25" fill="#ffd76a"/>
@@ -1026,7 +1040,7 @@ function renderPictureScene(sceneId, config = {}) {
       <path d="M160 150l20-9 20 9-20 9Z" fill="#f1c75b"/><path d="M220 150l20-9 20 9-20 9Z" fill="#8fc6dd"/>
     `;
   }
-  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, `${renderPictureSceneDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config) })}`);
+  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, `${renderPictureSceneDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
 }
 
 function highlightPictureWords(text, words = []) {
@@ -1058,8 +1072,8 @@ function renderPictureOutcomeBase(sceneId) {
   return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="认真阅读图书"><rect width="480" height="260" fill="#fff8ed"/><rect y="196" width="480" height="64" fill="#e4d4bd"/><rect x="30" y="36" width="125" height="154" rx="5" fill="#bd8a5e"/><rect x="335" y="36" width="115" height="154" rx="5" fill="#bd8a5e"/><g fill="#fff"><rect x="43" y="50" width="23" height="33"/><rect x="73" y="50" width="23" height="33" fill="#f7c873"/><rect x="103" y="50" width="23" height="33" fill="#9dd2e4"/><rect x="43" y="91" width="23" height="33" fill="#ed9a92"/><rect x="73" y="91" width="23" height="33"/><rect x="103" y="91" width="23" height="33" fill="#b5d99c"/><rect x="348" y="50" width="22" height="33" fill="#f5c36f"/><rect x="378" y="50" width="22" height="33"/><rect x="408" y="50" width="22" height="33" fill="#a8d5e3"/><rect x="348" y="91" width="22" height="33"/><rect x="378" y="91" width="22" height="33" fill="#ec9b8f"/><rect x="408" y="91" width="22" height="33"/></g><rect x="145" y="171" width="200" height="14" rx="5" fill="#bf895c"/><rect x="160" y="185" width="12" height="45" fill="#966845"/><rect x="318" y="185" width="12" height="45" fill="#966845"/>${pictureChild(244, 212, "#79b6e6")}<path d="M211 146l33-15 33 15-33 15Z" fill="#f1c75b"/><path d="M110 76l7 9 17-21M360 146l7 9 17-21" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
-function renderPictureOutcome(sceneId, config = {}) {
-  return appendPictureDetails(renderPictureOutcomeBase(sceneId), `${renderPictureOutcomeDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: false, includeGroupTag: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config) })}`);
+function renderPictureOutcome(sceneId, config = {}, labelScale = 1) {
+  return appendPictureDetails(renderPictureOutcomeBase(sceneId), `${renderPictureOutcomeDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: false, includeGroupTag: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
 }
 
 function renderPictureWritingArea(style, rows) {
@@ -1112,8 +1126,8 @@ function renderPictureWritingSheets(result, config) {
     } else {
       body = `
         <div class="storyboard-grid">
-          <div class="storyboard-panel"><span>图 1</span><div data-scene-id="${scene.id}">${renderPictureScene(scene.id, config)}</div></div>
-          <div class="storyboard-panel"><span>图 2</span><div data-scene-id="${scene.id}-outcome">${renderPictureOutcome(scene.id, config)}</div></div>
+          <div class="storyboard-panel"><span>图 1</span><div data-scene-id="${scene.id}">${renderPictureScene(scene.id, config, 1.25)}</div></div>
+          <div class="storyboard-panel"><span>图 2</span><div data-scene-id="${scene.id}-outcome">${renderPictureOutcome(scene.id, config, 1.25)}</div></div>
         </div>
         <div class="picture-section-caption"><b>一、找要素</b><span>六要素训练</span></div>
         <div class="six-element-rows">
@@ -1235,7 +1249,10 @@ function renderChineseBookletSheets(result, config) {
     bodies.forEach((body, index) => {
       const squareGrid = body.querySelector(".picture-writing-squares");
       const lineGrid = body.querySelector(".picture-writing-lines");
-      const targetSquareCells = result.pictureMode === "guided" ? 84 : result.pictureMode === "independent" ? 112 : 0;
+      const fontScale = getFontScale(config);
+      const guidedRows = fontScale >= 1.8 ? 4 : fontScale >= 1.35 ? 5 : 6;
+      const independentRows = fontScale >= 1.8 ? 6 : fontScale >= 1.35 ? 7 : 8;
+      const targetSquareCells = result.pictureMode === "guided" ? guidedRows * 14 : result.pictureMode === "independent" ? independentRows * 14 : 0;
       const targetLineRows = result.pictureMode === "guided" ? 9 : result.pictureMode === "independent" ? 9 : 0;
       if (squareGrid && targetSquareCells) {
         while (squareGrid.children.length > targetSquareCells) squareGrid.lastElementChild.remove();
