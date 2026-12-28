@@ -2258,7 +2258,7 @@ svg {
   flex: 0 0 auto;
   width: 130mm;
   height: 185mm;
-  padding: 7mm 7mm 8mm;
+  padding: 7mm 7mm 10mm;
   overflow: hidden;
   color: #202522;
   background: #fff;
@@ -2275,13 +2275,26 @@ svg {
 .booklet-page-footer {
   position: absolute;
   right: 7mm;
-  bottom: 3mm;
+  bottom: 4mm;
   left: 7mm;
-  padding-top: 1mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+  padding-top: 1.4mm;
   color: #9aa39e;
   font-size: 6.5px;
-  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
   border-top: 0.5px solid #e0e5e2;
+}
+
+.booklet-page-footer span:nth-child(2) {
+  text-align: center;
+}
+
+.booklet-page-footer span:last-child {
+  text-align: right;
 }
 
 .booklet-page-header {

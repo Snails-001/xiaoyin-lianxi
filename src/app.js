@@ -1133,7 +1133,7 @@ function renderPictureWritingSheets(result, config) {
 }
 
 function renderBookletPageFrame(content, className = "") {
-  return `<article class="booklet-page ${className}">${content}<footer class="booklet-page-footer">小印练习 · 32开练习本 · 第 {{PAGE}} / {{TOTAL}} 页</footer></article>`;
+  return `<article class="booklet-page ${className}">${content}<footer class="booklet-page-footer"><span>小印练习</span><span>32开练习本</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer></article>`;
 }
 
 function renderBookletCover(title, symbol) {
