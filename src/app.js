@@ -6,7 +6,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js";
+} from "./generators.js?v=20261229-5";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const CATEGORIES = ["math", "chinese", "english", "template"];
