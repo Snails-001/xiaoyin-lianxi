@@ -125,8 +125,18 @@ export const pictureWritingScenes = [
     place: "公园里",
     people: "小明和小红",
     event: "一起种树",
+    mood: "开心",
     words: ["阳光明媚", "碧空如洗", "兴致勃勃", "满头大汗"],
-    starter: "春天来了，……"
+    starter: "春天来了，……",
+    choices: { who: ["小明和小红", "老师"], place: ["公园里", "教室里"], event: ["种树", "看书"] },
+    sentence: "小明和小红在公园里种树。",
+    modelLines: [
+      { text: "春天来了，公园里的景色真美。", pinyin: "chūn tiān lái le, gōng yuán lǐ de jǐng sè zhēn měi." },
+      { text: "天空蓝蓝的，小鸟在枝头唱歌。", pinyin: "tiān kōng lán lán de, xiǎo niǎo zài zhī tóu chàng gē." },
+      { text: "小明和小红一起种树。", pinyin: "xiǎo míng hé xiǎo hóng yì qǐ zhòng shù." },
+      { text: "虽然满头大汗，但是他们开心极了。", pinyin: "suī rán mǎn tóu dà hàn, dàn shì tā men kāi xīn jí le." }
+    ],
+    story: { cause: "春天到了，小明和小红想在公园里种一棵小树。", process: "小明挖坑，小红扶树苗，然后一起培土、浇水。", result: "小树种好了，他们虽然满头大汗，却开心地笑了。" }
   },
   {
     id: "classroom-cleaning",
@@ -135,8 +145,18 @@ export const pictureWritingScenes = [
     place: "教室里",
     people: "同学们",
     event: "分工打扫卫生",
+    mood: "自豪",
     words: ["干干净净", "分工合作", "认真", "整洁"],
-    starter: "放学后，同学们留在教室里，……"
+    starter: "放学后，同学们留在教室里，……",
+    choices: { who: ["同学们", "医生"], place: ["教室里", "操场上"], event: ["打扫卫生", "放风筝"] },
+    sentence: "同学们在教室里打扫卫生。",
+    modelLines: [
+      { text: "放学后，同学们留在教室里打扫卫生。", pinyin: "fàng xué hòu, tóng xué men liú zài jiào shì lǐ dǎ sǎo wèi shēng." },
+      { text: "有的擦黑板，有的扫地，还有的擦桌子。", pinyin: "yǒu de cā hēi bǎn, yǒu de sǎo dì, hái yǒu de cā zhuō zi." },
+      { text: "大家分工合作，教室很快变得干干净净。", pinyin: "dà jiā fēn gōng hé zuò, jiào shì hěn kuài biàn de gān gān jìng jìng." },
+      { text: "看着整洁的教室，同学们开心地笑了。", pinyin: "kàn zhe zhěng jié de jiào shì, tóng xué men kāi xīn de xiào le." }
+    ],
+    story: { cause: "放学后，教室有些脏，同学们决定一起打扫。", process: "有的同学擦黑板，有的扫地、擦桌子，大家分工合作。", result: "教室变得干干净净，同学们开心地笑了。" }
   },
   {
     id: "park-kite",
@@ -145,8 +165,18 @@ export const pictureWritingScenes = [
     place: "公园草地上",
     people: "我和妹妹",
     event: "一起放风筝",
+    mood: "兴高采烈",
     words: ["春风拂面", "五颜六色", "越飞越高", "兴高采烈"],
-    starter: "星期天，我和妹妹来到公园，……"
+    starter: "星期天，我和妹妹来到公园，……",
+    choices: { who: ["我和妹妹", "老师"], place: ["公园草地上", "教室里"], event: ["放风筝", "打扫卫生"] },
+    sentence: "我和妹妹在公园草地上放风筝。",
+    modelLines: [
+      { text: "星期天，春风轻轻地吹着，我和妹妹来到公园放风筝。", pinyin: "xīng qī tiān, chūn fēng qīng qīng de chuī zhe, wǒ hé mèi mei lái dào gōng yuán fàng fēng zheng." },
+      { text: "妹妹举着风筝，我拉着线向前跑。", pinyin: "mèi mei jǔ zhe fēng zheng, wǒ lā zhe xiàn xiàng qián pǎo." },
+      { text: "风筝越飞越高，像一只美丽的小鸟。", pinyin: "fēng zheng yuè fēi yuè gāo, xiàng yì zhī měi lì de xiǎo niǎo." },
+      { text: "我们兴高采烈地欢呼起来。", pinyin: "wǒ men xìng gāo cǎi liè de huān hū qǐ lái." }
+    ],
+    story: { cause: "星期天，我和妹妹带着风筝来到公园。", process: "妹妹举着风筝，我拉着线迎风奔跑，风筝慢慢飞上天空。", result: "风筝越飞越高，我们兴高采烈地欢呼起来。" }
   },
   {
     id: "helping-home",
@@ -155,8 +185,18 @@ export const pictureWritingScenes = [
     place: "家里",
     people: "小红和妈妈",
     event: "一起洗碗",
+    mood: "开心",
     words: ["主动", "亮晶晶", "干干净净", "开心"],
-    starter: "晚饭后，小红看见妈妈正在洗碗，……"
+    starter: "晚饭后，小红看见妈妈正在洗碗，……",
+    choices: { who: ["小红和妈妈", "老师和同学"], place: ["家里", "学校里"], event: ["一起洗碗", "一起种树"] },
+    sentence: "小红和妈妈在家里一起洗碗。",
+    modelLines: [
+      { text: "晚饭后，小红看见妈妈正在洗碗。", pinyin: "wǎn fàn hòu, xiǎo hóng kàn jiàn mā ma zhèng zài xǐ wǎn." },
+      { text: "她主动走过去说：“妈妈，我来帮您。”", pinyin: "tā zhǔ dòng zǒu guò qù shuō, mā ma, wǒ lái bāng nín." },
+      { text: "小红认真地擦着碗，妈妈在旁边冲洗。", pinyin: "xiǎo hóng rèn zhēn de cā zhe wǎn, mā ma zài páng biān chōng xǐ." },
+      { text: "妈妈夸小红长大了，小红心里甜甜的。", pinyin: "mā ma kuā xiǎo hóng zhǎng dà le, xiǎo hóng xīn lǐ tián tián de." }
+    ],
+    story: { cause: "晚饭后，妈妈正在厨房里洗碗，小红想帮妈妈分担家务。", process: "小红主动拿起碗认真擦洗，妈妈在旁边用清水冲洗。", result: "碗筷变得亮晶晶，妈妈夸小红长大了。" }
   },
   {
     id: "rainy-umbrella",
@@ -165,8 +205,19 @@ export const pictureWritingScenes = [
     place: "学校门口",
     people: "小刚和小花",
     event: "共撑一把伞回家",
+    mood: "暖暖的",
     words: ["倾盆大雨", "急忙", "互相帮助", "暖暖的"],
-    starter: "放学时，天空突然下起了大雨，……"
+    starter: "放学时，天空突然下起了大雨，……",
+    choices: { who: ["小刚和小花", "同学们"], place: ["学校门口", "公园里"], event: ["共撑一把伞", "放风筝"] },
+    sentence: "小刚和小花在学校门口共撑一把伞。",
+    modelLines: [
+      { text: "放学时，天空突然下起了大雨。", pinyin: "fàng xué shí, tiān kōng tū rán xià qǐ le dà yǔ." },
+      { text: "小刚没有带伞，正站在校门口发愁。", pinyin: "xiǎo gāng méi yǒu dài sǎn, zhèng zhàn zài xiào mén kǒu fā chóu." },
+      { text: "小花看见了，急忙走过去说：“我们一起走吧！”", pinyin: "xiǎo huā kàn jiàn le, jí máng zǒu guò qù shuō, wǒ men yì qǐ zǒu ba." },
+      { text: "他们把伞举得高高的，一起走进雨中。", pinyin: "tā men bǎ sǎn jǔ de gāo gāo de, yì qǐ zǒu jìn yǔ zhōng." },
+      { text: "虽然雨很大，但是他们的心里暖暖的。", pinyin: "suī rán yǔ hěn dà, dàn shì tā men de xīn lǐ nuǎn nuǎn de." }
+    ],
+    story: { cause: "放学时突然下起大雨，小刚没有带伞，站在校门口发愁。", process: "小花看见了，急忙走过去邀请小刚一起撑伞回家。", result: "两个人共撑一把伞走进雨中，心里都觉得暖暖的。" }
   },
   {
     id: "library-reading",
@@ -175,8 +226,18 @@ export const pictureWritingScenes = [
     place: "图书馆里",
     people: "同学们",
     event: "安静地看书",
+    mood: "有收获",
     words: ["安静", "津津有味", "整整齐齐", "收获"],
-    starter: "周末，同学们来到图书馆，……"
+    starter: "周末，同学们来到图书馆，……",
+    choices: { who: ["同学们", "医生"], place: ["图书馆里", "操场上"], event: ["安静地看书", "踢足球"] },
+    sentence: "同学们在图书馆里安静地看书。",
+    modelLines: [
+      { text: "周末，同学们来到图书馆看书。", pinyin: "zhōu mò, tóng xué men lái dào tú shū guǎn kàn shū." },
+      { text: "图书馆里十分安静，书架上的图书摆得整整齐齐。", pinyin: "tú shū guǎn lǐ shí fēn ān jìng, shū jià shàng de tú shū bǎi de zhěng zhěng qí qí." },
+      { text: "小明选了一本故事书，坐在桌边津津有味地读起来。", pinyin: "xiǎo míng xuǎn le yì běn gù shi shū, zuò zài zhuō biān jīn jīn yǒu wèi de dú qǐ lái." },
+      { text: "大家都很遵守规则，度过了一个有收获的下午。", pinyin: "dà jiā dōu hěn zūn shǒu guī zé, dù guò le yí gè yǒu shōu huò de xià wǔ." }
+    ],
+    story: { cause: "周末，同学们想利用休息时间读一些课外书。", process: "大家来到安静的图书馆，选好书后坐在桌边认真阅读。", result: "同学们遵守规则，度过了一个有收获的下午。" }
   }
 ];
 
@@ -593,7 +654,7 @@ export function generatePictureWriting(config = {}) {
     category: "chinese",
     kind: "pictureWriting",
     title: String(config.title || "").trim() || "一年级看图写话专项训练",
-    pictureMode: config.pictureMode === "independent" ? "independent" : "guided",
+    pictureMode: ["model", "guided", "independent"].includes(config.pictureMode) ? config.pictureMode : "guided",
     writingStyle: config.writingStyle === "lines" ? "lines" : "square",
     pages,
     total: pages.length

@@ -13,7 +13,7 @@
 - **数学练习生成器**：加法、减法、连加、连减、加减混合、时间单位换算、认识钟表、乘法、表内除法共 9 个独立页面，支持 10/20/50/100 范围、进退位规则、20–200 题、2–8 列、4–20 行、题量自动匹配版式、乘除因数上限和参考答案。
 - **时间专项练习**：支持天、时、分、秒的基础与复合单位换算，以及整时、半时、5 分钟间隔和任意分钟的模拟钟面读数练习。
 - **语文练习生成器**：基础汉字、自然季节、数字方位、常用双字词、一年级看图写话和自定义字帖共 6 个独立页面；字帖支持田字格、米字格、方格、自定义“汉字｜拼音｜组词”、描红格数、拼音和例词。
-- **一年级看图写话**：内置 6 个原创生活场景，支持四要素引导、词语宝库、开头提示、写话方格、横线和独立观察模式，每页一题并可随机更换场景。
+- **一年级看图写话**：内置 6 个原创生活场景，提供范文学习（五要素与带拼音范文）、一句话启蒙（选择题与句式填空）、六要素提高（双图、起因经过结果与小练笔）三种格式，支持写话方格、横线和随机换题。
 - **英语书写生成器**：大写字母、小写字母、高频词、颜色词、日常短句和自定义内容共 6 个独立页面，使用标准四线三格并支持多遍描红。
 - **打印模板**：田字格纸、方格作文纸、英语四线三格、康奈尔笔记、错题整理本、读书笔记。
 - **A4 实时预览**：自动按 A4 纵向分页，可直接打印，或在浏览器打印窗口中另存为 PDF。
@@ -176,7 +176,7 @@ This is an independent implementation. It does not use the reference website's s
 - **Math worksheet generator**: nine independent pages for addition, subtraction, chained addition, chained subtraction, mixed addition and subtraction, time-unit conversion, clock reading, multiplication, and division within multiplication tables. Supports ranges of 10/20/50/100, carry and borrow rules, 20–200 questions, 2–8 columns, 4–20 rows, automatic layout matching when the question count changes, multiplication/division factor limits, and answer keys.
 - **Time practice**: basic and compound conversions between days, hours, minutes, and seconds, plus printable analog-clock exercises using whole hours, half hours, five-minute intervals, or any minute.
 - **Chinese practice generator**: six independent pages for basic characters, nature and seasons, numbers and directions, common two-character words, grade-one picture-based writing, and custom content. Copybook pages support Tianzi, Mi, and square grids, “character | pinyin | word” entries, tracing cells, pinyin, and example words.
-- **Grade-one picture writing**: six original everyday scenes with four-element guidance, a word bank, sentence starters, square or line writing areas, and independent observation mode. Each page contains one exercise and scenes can be regenerated randomly.
+- **Grade-one picture writing**: six original everyday scenes presented in three formats: model study with five elements and pinyin text, one-sentence introduction with multiple-choice elements and a sentence frame, and six-element development with two sequential pictures, cause/process/result prompts, and extended writing. Square and line writing areas are supported, and scenes can be regenerated randomly.
 - **English handwriting generator**: six independent pages for uppercase letters, lowercase letters, high-frequency words, color words, daily sentences, and custom content, laid out on standard four-line handwriting guides with multiple tracing repetitions.
 - **Printable templates**: Tianzi practice paper, square composition paper, English four-line paper, Cornell notes, mistake review sheets, and reading notes.
 - **Live A4 preview**: automatically paginates in portrait A4 format and supports direct printing or saving as PDF through the browser print dialog.

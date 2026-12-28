@@ -235,6 +235,12 @@ test("一年级看图写话随机分配原创场景并支持引导与横线模�
   for (const scene of pictureWritingScenes) {
     assert.ok(scene.id && scene.title && scene.time && scene.place && scene.people && scene.event);
     assert.ok(scene.words.length >= 4 && scene.starter);
+    assert.equal(scene.choices.who.length, 2);
+    assert.equal(scene.choices.place.length, 2);
+    assert.equal(scene.choices.event.length, 2);
+    assert.ok(scene.sentence && scene.modelLines.length >= 4);
+    assert.ok(scene.modelLines.every((line) => line.text && line.pinyin));
+    assert.ok(scene.story.cause && scene.story.process && scene.story.result);
   }
 
   const guided = generatePictureWriting({ pictureCount: 3, pictureMode: "guided", writingStyle: "square", seed: 77 });
@@ -253,6 +259,10 @@ test("一年级看图写话随机分配原创场景并支持引导与横线模�
   assert.equal(independent.total, 4);
   assert.equal(independent.pictureMode, "independent");
   assert.equal(independent.writingStyle, "lines");
+
+  const model = generatePictureWriting({ pictureCount: 2, pictureMode: "model", seed: 99 });
+  assert.equal(model.pictureMode, "model");
+  assert.equal(model.pages.length, 2);
 });
 
 test("英语书写支持字母、自定义内容和分页", () => {

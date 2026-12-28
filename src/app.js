@@ -683,12 +683,12 @@ function renderPictureWritingConfig(config) {
     </section>
     <section class="config-section">
       <h2>一年级专项设置</h2>
-      <label class="field"><span class="field-label">训练模式</span><select class="select" data-config="pictureMode"><option value="guided" ${config.pictureMode === "guided" ? "selected" : ""}>四要素引导（适合起步）</option><option value="independent" ${config.pictureMode === "independent" ? "selected" : ""}>独立观察（适合提高）</option></select></label>
+      <label class="field"><span class="field-label">训练模式</span><select class="select" data-config="pictureMode"><option value="model" ${config.pictureMode === "model" ? "selected" : ""}>范文学习（五要素示范）</option><option value="guided" ${config.pictureMode === "guided" ? "selected" : ""}>一句话启蒙（抓要素写句子）</option><option value="independent" ${config.pictureMode === "independent" ? "selected" : ""}>六要素提高（起因经过结果）</option></select></label>
       <div class="two-fields">
         <label class="field"><span class="field-label">写话格式</span><select class="select" data-config="writingStyle"><option value="square" ${config.writingStyle === "square" ? "selected" : ""}>写话方格</option><option value="lines" ${config.writingStyle === "lines" ? "selected" : ""}>横线</option></select></label>
         <label class="field"><span class="field-label">训练题数</span><select class="select" data-config="pictureCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${Number(config.pictureCount) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
       </div>
-      <p class="input-help">每页一道看图写话，场景会随机分配；点击“重新生成一套”可更换题目。四要素引导包含时间、地点、人物、事情提示和词语宝库。</p>
+      <p class="input-help">每页一道看图写话，场景会随机分配；点击“重新生成一套”可更换题目。范文模式带拼音和五要素，一句话模式带选择题和句式填空，六要素模式带双图与起因、经过、结果。</p>
     </section>
   `;
 }
@@ -917,6 +917,35 @@ function renderPictureScene(sceneId) {
   return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`;
 }
 
+function highlightPictureWords(text, words = []) {
+  let html = escapeHtml(text);
+  for (const word of [...words].sort((left, right) => right.length - left.length)) {
+    const escaped = escapeHtml(word);
+    if (escaped && html.includes(escaped)) html = html.replaceAll(escaped, `<mark>${escaped}</mark>`);
+  }
+  return html;
+}
+
+function renderPictureOutcome(sceneId) {
+  const sky = `<rect width="480" height="260" fill="#edf9ff"/><circle cx="410" cy="44" r="23" fill="#ffd76a"/><path d="M0 190c100-25 205-21 300-4 72-10 126-8 180 4v70H0Z" fill="#cfe9bd"/>`;
+  if (sceneId === "spring-planting") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="种好的小树">${sky}<circle cx="240" cy="120" r="45" fill="#75c77a"/><circle cx="211" cy="135" r="30" fill="#5eb86d"/><circle cx="271" cy="138" r="32" fill="#8cd285"/><rect x="234" y="148" width="12" height="59" rx="4" fill="#996a46"/>${pictureChild(140, 223, "#ff9c61")}${pictureChild(345, 223, "#6eb5e8")}<path d="M110 62l8 10 19-24M340 64l8 10 19-24" stroke="#39ad6e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+  if (sceneId === "classroom-cleaning") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="整洁的教室"><rect width="480" height="260" fill="#fff9eb"/><rect y="185" width="480" height="75" fill="#e7d7bd"/><rect x="260" y="34" width="170" height="94" rx="4" fill="#3f665c"/><rect x="269" y="43" width="152" height="76" rx="2" fill="#6c9284"/><path d="M286 66h118M286 84h86M286 102h104" stroke="#e5f3ee" stroke-width="4" stroke-linecap="round"/><rect x="48" y="168" width="142" height="12" rx="4" fill="#c68f5d"/><rect x="61" y="180" width="9" height="42" fill="#9a6b45"/><rect x="167" y="180" width="9" height="42" fill="#9a6b45"/><path d="M78 56l7 9 17-21M160 77l6 8 15-19M338 152l8 10 20-24" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+  if (sceneId === "park-kite") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="飞高的风筝">${sky}<path d="M389 69l31 15-13 34-35 8-13-32Z" fill="#f25f5c"/><path d="M389 69l-17 25 35 24M372 94l-35-10M407 118l-5 32M407 118l22 17" stroke="#ffd166" stroke-width="2.5" fill="none"/><path d="M194 153c28-47 76-66 171-72" fill="none" stroke="#788078" stroke-width="2"/>${pictureChild(185, 221, "#ffa45f")}<path d="M180 151l-2-25 17 10Z" fill="#ffd06a"/></svg>`;
+  }
+  if (sceneId === "helping-home") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="洗干净的碗筷"><rect width="480" height="260" fill="#fff3e5"/><rect y="190" width="480" height="70" fill="#e7cfb4"/><rect x="42" y="148" width="278" height="16" rx="5" fill="#c99261"/><rect x="60" y="164" width="13" height="64" fill="#9f6e49"/><rect x="282" y="164" width="13" height="64" fill="#9f6e49"/><g fill="#fff" stroke="#92c8d9" stroke-width="3"><ellipse cx="102" cy="137" rx="26" ry="9"/><ellipse cx="158" cy="135" rx="26" ry="9"/><ellipse cx="214" cy="138" rx="26" ry="9"/></g><path d="M248 81l7 9 16-20M116 86l7 9 16-20M301 101l6 8 15-19" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${pictureChild(365, 223, "#d98fb0", "#79566e")}</svg>`;
+  }
+  if (sceneId === "rainy-umbrella") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="雨后彩虹"><rect width="480" height="260" fill="#e8f5fb"/><g fill="none" stroke-width="10"><path d="M80 190c40-137 273-139 320 0" stroke="#f47a7a"/><path d="M100 190c35-108 232-109 278 0" stroke="#f6bd62"/><path d="M121 190c30-81 188-81 235 0" stroke="#79c983"/><path d="M142 190c25-53 144-53 191 0" stroke="#73b5e6"/></g><rect y="207" width="480" height="53" fill="#b9d9c2"/><path d="M132 130c35-74 199-74 234 0Z" fill="#f05f5f"/>${pictureChild(215, 221, "#6fb2e6")}${pictureChild(293, 221, "#f49b86", "#78556a")}<path d="M238 132v72" stroke="#594c48" stroke-width="4"/></svg>`;
+  }
+  return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="认真阅读图书"><rect width="480" height="260" fill="#fff8ed"/><rect y="196" width="480" height="64" fill="#e4d4bd"/><rect x="30" y="36" width="125" height="154" rx="5" fill="#bd8a5e"/><rect x="335" y="36" width="115" height="154" rx="5" fill="#bd8a5e"/><g fill="#fff"><rect x="43" y="50" width="23" height="33"/><rect x="73" y="50" width="23" height="33" fill="#f7c873"/><rect x="103" y="50" width="23" height="33" fill="#9dd2e4"/><rect x="43" y="91" width="23" height="33" fill="#ed9a92"/><rect x="73" y="91" width="23" height="33"/><rect x="103" y="91" width="23" height="33" fill="#b5d99c"/><rect x="348" y="50" width="22" height="33" fill="#f5c36f"/><rect x="378" y="50" width="22" height="33"/><rect x="408" y="50" width="22" height="33" fill="#a8d5e3"/><rect x="348" y="91" width="22" height="33"/><rect x="378" y="91" width="22" height="33" fill="#ec9b8f"/><rect x="408" y="91" width="22" height="33"/></g><rect x="145" y="171" width="200" height="14" rx="5" fill="#bf895c"/><rect x="160" y="185" width="12" height="45" fill="#966845"/><rect x="318" y="185" width="12" height="45" fill="#966845"/>${pictureChild(244, 212, "#79b6e6")}<path d="M211 146l33-15 33 15-33 15Z" fill="#f1c75b"/><path d="M110 76l7 9 17-21M360 146l7 9 17-21" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+
 function renderPictureWritingArea(style, rows) {
   if (style === "lines") return `<div class="picture-writing-lines">${Array.from({ length: rows }, () => "<span></span>").join("")}</div>`;
   return `<div class="picture-writing-squares">${Array.from({ length: rows * 16 }, () => "<span></span>").join("")}</div>`;
@@ -924,28 +953,80 @@ function renderPictureWritingArea(style, rows) {
 
 function renderPictureWritingSheets(result, config) {
   const scale = getFontScale(config);
-  const guided = result.pictureMode === "guided";
   const totalPages = result.pages.length;
-  return result.pages.map((scene, pageIndex) => `
-    <article class="sheet-page picture-writing-sheet" style="--font-scale:${scale}">
-      ${renderSheetHeader(result.title, "一年级看图写话专项训练", config.showMeta, ["姓名", "日期", "用时"])}
-      <section class="picture-exercise">
-        <div class="picture-exercise-head"><strong>第 ${pageIndex + 1} 题</strong><span>${guided ? "先看四要素，再动笔写几句话。" : "仔细观察图画，先说一说，再写下来。"}</span></div>
+  return result.pages.map((scene, pageIndex) => {
+    const mode = result.pictureMode;
+    let body = "";
+    if (mode === "model") {
+      body = `
         <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id)}</div>
-        ${guided ? `
-          <div class="picture-guide-grid">
-            <div><b>时间</b><i></i></div><div><b>地点</b><i></i></div><div><b>人物</b><i></i></div><div><b>事情</b><i></i></div>
+        <div class="model-elements">
+          <span><b>时间</b>${escapeHtml(scene.time)}</span>
+          <span><b>地点</b>${escapeHtml(scene.place)}</span>
+          <span><b>人物</b>${escapeHtml(scene.people)}</span>
+          <span><b>事件</b>${escapeHtml(scene.event)}</span>
+          <span><b>心情</b>${escapeHtml(scene.mood)}</span>
+        </div>
+        <div class="model-reading">
+          <div class="model-reading-head"><strong>${escapeHtml(scene.title)}</strong><span>范文欣赏 · 红色词语可以积累</span></div>
+          ${scene.modelLines.map((line) => `<div class="model-reading-line"><div class="model-reading-pinyin">${escapeHtml(line.pinyin)}</div><p>${highlightPictureWords(line.text, scene.words)}</p></div>`).join("")}
+        </div>
+      `;
+    } else if (mode === "guided") {
+      const ordered = (options) => pageIndex % 2 === 0 ? options : [options[1], options[0]];
+      const choiceRow = (number, question, options) => `<div class="picture-choice-row"><b>${number}.</b><span class="choice-question">${question}</span><div class="choice-options">${ordered(options).map((option) => `<span><i></i>${escapeHtml(option)}</span>`).join("")}</div></div>`;
+      body = `
+        <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id)}</div>
+        <div class="picture-section-caption"><b>一、抓要素</b><span>看图选一选</span></div>
+        <div class="picture-choice-list">
+          ${choiceRow(1, "图中有谁？", scene.choices.who)}
+          ${choiceRow(2, "他们在哪里？", scene.choices.place)}
+          ${choiceRow(3, "他们在做什么？", scene.choices.event)}
+        </div>
+        <div class="one-sentence-card">
+          <div class="picture-section-caption"><b>二、写一句话</b><span>把选择的内容写进句子</span></div>
+          <div class="sentence-template">
+            <span class="sentence-part"><i></i><small>（谁）</small></span><span>在</span><span class="sentence-part"><i></i><small>（哪里）</small></span><span class="sentence-part"><i></i><small>（做什么）</small></span><b>。</b>
           </div>
-          <div class="picture-word-bank"><b>词语宝库</b>${scene.words.map((word) => `<span>${escapeHtml(word)}</span>`).join("")}</div>
-          <div class="picture-starter"><b>开头提示</b><span>${escapeHtml(scene.starter)}</span></div>
-        ` : `<p class="picture-independent-tip">想一想：什么时候？谁？在哪里？做什么？结果怎么样？</p>`}
-        <div class="picture-title-line"><b>题目</b><i></i></div>
-        <div class="picture-writing-heading"><b>${guided ? "写一写" : "我的写话"}</b><span>不会写的字可以用拼音代替</span></div>
-        ${renderPictureWritingArea(result.writingStyle, guided ? 5 : 7)}
-      </section>
-      ${renderSheetFooter(pageIndex + 1, totalPages)}
-    </article>
-  `).join("");
+        </div>
+        <div class="picture-writing-heading"><b>三、写一写</b><span>不会写的字可以用拼音代替</span></div>
+        ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 3 : 2)}
+      `;
+    } else {
+      body = `
+        <div class="storyboard-grid">
+          <div class="storyboard-panel"><span>图 1</span><div data-scene-id="${scene.id}">${renderPictureScene(scene.id)}</div></div>
+          <div class="storyboard-panel"><span>图 2</span><div data-scene-id="${scene.id}-outcome">${renderPictureOutcome(scene.id)}</div></div>
+        </div>
+        <div class="picture-section-caption"><b>一、找要素</b><span>六要素训练</span></div>
+        <div class="six-element-rows">
+          <div><b>①</b><span>时间（什么时候）</span><i></i></div>
+          <div><b>②</b><span>人物（谁）</span><i></i></div>
+          <div><b>③</b><span>地点（在哪里）</span><i></i></div>
+          <div><b>④</b><span>事情（做什么）</span><i></i></div>
+        </div>
+        <div class="picture-section-caption"><b>二、补细节</b><span>起因 · 经过 · 结果</span></div>
+        <div class="detail-rows">
+          <div><b>①</b><span>图 1 中的人物在做什么？遇到了什么困难？<small>（起因）</small></span><i></i></div>
+          <div><b>②</b><span>谁帮助了主人公？事情是怎样发展的？<small>（经过）</small></span><i></i></div>
+          <div><b>③</b><span>最后结果怎样？大家会说些什么？<small>（结果）</small></span><i></i></div>
+        </div>
+        <div class="picture-section-caption writing"><b>三、小练笔</b><span>结合上面的提示，把图画中的事情写清楚</span></div>
+        ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 7 : 7)}
+      `;
+    }
+    const modeCopy = { model: "范文学习 · 五要素示范", guided: "一句话启蒙 · 抓要素写句子", independent: "六要素提高 · 起因经过结果" }[mode];
+    return `
+      <article class="sheet-page picture-writing-sheet picture-mode-${mode}" style="--font-scale:${scale}">
+        ${renderSheetHeader(result.title, `一年级看图写话 · ${modeCopy}`, config.showMeta, ["姓名", "日期", "用时"])}
+        <section class="picture-exercise">
+          <div class="picture-exercise-head"><strong>第 ${pageIndex + 1} 题</strong><span>${mode === "model" ? "先找五要素，再读范文，注意积累好词好句。" : mode === "guided" ? "先选一选，再把句子补充完整。" : "先观察两幅图，再按起因、经过、结果写清楚。"}</span></div>
+          ${body}
+        </section>
+        ${renderSheetFooter(pageIndex + 1, totalPages)}
+      </article>
+    `;
+  }).join("");
 }
 
 function renderChineseSheets(result, config) {
