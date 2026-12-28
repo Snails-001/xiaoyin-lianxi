@@ -2502,17 +2502,55 @@ svg {
   line-height: 1.42;
 }
 
+.booklet-picture-page.picture-mode-model .picture-scene-svg {
+  height: 46mm;
+}
+
+.booklet-picture-page.picture-mode-model .model-elements {
+  gap: 1.2mm;
+  font-size: 7.6px;
+}
+
+.booklet-picture-page.picture-mode-model .model-elements span {
+  padding: 1.1mm 2mm;
+}
+
+.booklet-picture-page.picture-mode-model .model-reading {
+  padding: 2.6mm 3mm;
+}
+
+.booklet-picture-page.picture-mode-model .model-reading-head strong {
+  font-size: 10px;
+}
+
+.booklet-picture-page.picture-mode-model .model-reading-head span {
+  font-size: 6.5px;
+}
+
+.booklet-picture-page.picture-mode-model .model-reading-line {
+  margin-top: 1.6mm;
+}
+
+.booklet-picture-page.picture-mode-model .model-reading-pinyin {
+  font-size: 6.5px;
+}
+
+.booklet-picture-page.picture-mode-model .model-reading-line p {
+  font-size: 10.5px;
+  line-height: 1.58;
+}
+
 .booklet-picture-page .picture-section-caption {
   gap: 1.5mm;
 }
 
 .booklet-picture-page .picture-section-caption b {
   padding: 0.8mm 1.8mm;
-  font-size: 7.5px;
+  font-size: 8px;
 }
 
 .booklet-picture-page .picture-section-caption span {
-  font-size: 6.5px;
+  font-size: 7px;
 }
 
 .booklet-picture-page .picture-choice-list {
@@ -2601,7 +2639,7 @@ svg {
 }
 
 .booklet-picture-page .storyboard-panel .picture-scene-svg {
-  height: 27mm;
+  height: 28mm;
 }
 
 .booklet-picture-page .six-element-rows {
@@ -2611,11 +2649,12 @@ svg {
 .booklet-picture-page .six-element-rows > div,
 .booklet-picture-page .detail-rows > div {
   gap: 1mm;
-  font-size: 6.5px;
+  font-size: 7.2px;
+  line-height: 1.25;
 }
 
 .booklet-picture-page .six-element-rows i {
-  height: 3.2mm;
+  height: 3.8mm;
 }
 
 .booklet-picture-page .detail-rows {
@@ -2627,7 +2666,15 @@ svg {
 }
 
 .booklet-picture-page .detail-rows i {
-  height: 3.6mm;
+  height: 4mm;
+}
+
+.booklet-picture-page.picture-mode-independent .picture-writing-squares span {
+  height: 5.6mm;
+}
+
+.booklet-picture-page.picture-mode-independent .picture-writing-lines span {
+  height: 6.5mm;
 }
 
 .booklet-writing-title {

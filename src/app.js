@@ -1220,8 +1220,8 @@ function renderChineseBookletSheets(result, config) {
     bodies.forEach((body, index) => {
       const squareGrid = body.querySelector(".picture-writing-squares");
       const lineGrid = body.querySelector(".picture-writing-lines");
-      const targetSquareRows = result.pictureMode === "guided" ? 7 : result.pictureMode === "independent" ? 12 : 0;
-      const targetLineRows = result.pictureMode === "guided" ? 9 : result.pictureMode === "independent" ? 10 : 0;
+      const targetSquareRows = result.pictureMode === "guided" ? 7 : result.pictureMode === "independent" ? 9 : 0;
+      const targetLineRows = result.pictureMode === "guided" ? 9 : result.pictureMode === "independent" ? 9 : 0;
       if (squareGrid && targetSquareRows) {
         const missingCells = Math.max(0, targetSquareRows * 16 - squareGrid.children.length);
         squareGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingCells));
