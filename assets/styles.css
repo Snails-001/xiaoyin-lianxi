@@ -2614,12 +2614,14 @@ svg {
 }
 
 .booklet-picture-page .picture-writing-squares {
-  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-template-columns: repeat(11, 10mm);
+  justify-content: center;
 }
 
 .booklet-picture-page .picture-writing-squares span {
   min-height: 0;
-  height: 5mm;
+  width: 10mm;
+  height: 10mm;
   aspect-ratio: auto;
 }
 
@@ -2675,7 +2677,8 @@ svg {
 }
 
 .booklet-picture-page.picture-mode-independent .picture-writing-squares span {
-  height: 5.6mm;
+  width: 10mm;
+  height: 10mm;
 }
 
 .booklet-picture-page.picture-mode-independent .picture-writing-lines span {
@@ -2714,7 +2717,8 @@ svg {
 
 .booklet-page .picture-writing-squares span {
   min-height: 0;
-  height: 7mm;
+  width: 10mm;
+  height: 10mm;
   aspect-ratio: auto;
 }
 
