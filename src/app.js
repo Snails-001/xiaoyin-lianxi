@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-22";
+} from "./generators.js?v=20261229-23";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1652,9 +1652,9 @@ function applyControlValue(control, category) {
     }
   }
 
-  if (key === "showAnswers" && category === "math" && config.fontScale > 140) {
+  if (key === "showAnswers" && category === "math") {
     if (config.autoLayout) applyAutoMathLayout(config);
-    else enforceMathColumnLimit(config);
+    else if (config.showAnswers) enforceMathColumnLimit(config);
   }
 
   if (key === "count" && category === "math") {
