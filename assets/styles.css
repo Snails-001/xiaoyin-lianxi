@@ -2128,21 +2128,14 @@ svg {
   display: grid;
   flex: 1 1 auto;
   grid-template-columns: 35% minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) 48mm;
+  grid-template-rows: minmax(0, 1fr) var(--cornell-summary-height, 48mm);
   min-height: 0;
 }
 
 .cornell-box {
-  --cornell-line-spacing: var(--template-line-spacing, 7mm);
   position: relative;
   padding: 1.5mm 1.5mm 4mm;
-  background-origin: border-box;
   border-right: 0.6px solid #8c9791;
-  background-image: repeating-linear-gradient(to bottom, transparent 0 8.5mm, #e2e7e4 8.5mm 8.9mm);
-}
-
-.cornell-box:first-child {
-  --cornell-line-spacing: calc(var(--template-line-spacing, 7mm) * 1.5);
 }
 
 .cornell-box:nth-child(2) {
@@ -2150,7 +2143,6 @@ svg {
 }
 
 .cornell-box:last-child {
-  --cornell-line-spacing: var(--template-line-spacing, 7mm);
   grid-column: 1 / -1;
   border-top: 0.6px solid #8c9791;
   border-bottom: 0.6px solid #8c9791;
@@ -2158,6 +2150,8 @@ svg {
 }
 
 .cornell-label {
+  position: relative;
+  z-index: 2;
   display: inline-block;
   padding: 0;
   color: var(--template-line, #77837d);
@@ -2165,6 +2159,15 @@ svg {
   font-weight: 400;
   line-height: 1.2;
   background: transparent;
+}
+
+.template-rule-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  border-top: var(--template-line-width, 0.5px) var(--template-line-style, solid) var(--template-line, #77837d);
+  pointer-events: none;
 }
 
 .mistake-sheet {
@@ -2420,19 +2423,6 @@ svg {
 .paper-lines-dotted .mistake-side > div {
   background-image: radial-gradient(circle, var(--template-line) 0 calc(var(--template-line-width) * 0.55), transparent calc(var(--template-line-width) * 0.55 + 0.2px));
   background-size: 4px var(--template-line-spacing);
-}
-
-.paper-lines-solid .cornell-box {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--cornell-line-spacing) - var(--template-line-width)), var(--template-line) calc(var(--cornell-line-spacing) - var(--template-line-width)) var(--cornell-line-spacing));
-}
-
-.paper-lines-dashed .cornell-box {
-  background-image: repeating-linear-gradient(to bottom, transparent 0 3px, var(--template-line) 3px 7px, transparent 7px var(--cornell-line-spacing));
-}
-
-.paper-lines-dotted .cornell-box {
-  background-image: radial-gradient(circle, var(--template-line) 0 calc(var(--template-line-width) * 0.55), transparent calc(var(--template-line-width) * 0.55 + 0.2px));
-  background-size: 4px var(--cornell-line-spacing);
 }
 
 .pinyin-tian-sheet {

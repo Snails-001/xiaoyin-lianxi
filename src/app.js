@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-55";
+} from "./generators.js?v=20261229-56";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1864,7 +1864,13 @@ function renderTemplateBody(kind, config = {}) {
     return `<div class="fourline-sheet">${Array.from({ length: 8 }, () => `<div class="english-guide"></div>`).join("")}</div>`;
   }
   if (kind === "cornell") {
-    return `<div class="cornell-sheet"><div class="cornell-box"><span class="cornell-label">线索</span></div><div class="cornell-box"><span class="cornell-label">笔记</span></div><div class="cornell-box"><span class="cornell-label">总结</span></div></div>`;
+    const rowCount = Math.max(3, Math.round(metrics.height / spacing));
+    const rowHeight = metrics.height / rowCount;
+    const summaryRows = Math.max(2, Math.min(rowCount - 1, Math.round((metrics.booklet ? 30 : 48) / rowHeight)));
+    const mainRows = rowCount - summaryRows;
+    const summaryHeight = summaryRows * rowHeight;
+    const ruleLines = (rows) => Array.from({ length: Math.max(0, rows - 1) }, (_, index) => `<span class="template-rule-line" style="top:${((index + 1) * rowHeight).toFixed(3)}mm"></span>`).join("");
+    return `<div class="cornell-sheet" style="--cornell-row-height:${rowHeight.toFixed(3)}mm;--cornell-summary-height:${summaryHeight.toFixed(3)}mm"><div class="cornell-box"><span class="cornell-label">线索</span>${ruleLines(mainRows)}</div><div class="cornell-box"><span class="cornell-label">笔记</span>${ruleLines(mainRows)}</div><div class="cornell-box"><span class="cornell-label">总结</span>${ruleLines(summaryRows)}</div></div>`;
   }
   if (kind === "mistake") {
     return `<div class="mistake-sheet">${Array.from({ length: 3 }, () => `<div class="mistake-card"><div class="mistake-main"><div class="template-label">题目与我的错误过程</div></div><div class="mistake-side"><div><div class="template-label">错因分析</div></div><div><div class="template-label">正确解法</div></div></div></div>`).join("")}</div>`;
