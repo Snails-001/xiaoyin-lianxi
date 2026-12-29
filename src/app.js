@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-59";
+} from "./generators.js?v=20261229-60";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -322,6 +322,14 @@ function defaultConfig(category, subjectType = null) {
     lineSpacing: 15,
     margin: 15,
     pageFrame: "none",
+    pageFrameColor: "#8b5e3c",
+    pageFrameWidth: 0.8,
+    pageFrameInset: 0,
+    pageFrameScope: "content",
+    pageFrameTop: true,
+    pageFrameRight: true,
+    pageFrameBottom: true,
+    pageFrameLeft: true,
     paperColumns: "one",
     watermark: "",
     showPageNumbers: true,
@@ -389,7 +397,15 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   merged.lineWidth = clampTemplateNumber(merged.lineWidth, 0.1, 5, kindDefaults.lineWidth);
   merged.lineSpacing = clampTemplateNumber(merged.lineSpacing, sizeMeta.min, sizeMeta.max, kindDefaults.lineSpacing);
   merged.margin = clampTemplateNumber(merged.margin, 8, 30, kindDefaults.margin);
-  merged.pageFrame = ["none", "classic", "rounded", "dashed"].includes(merged.pageFrame) ? merged.pageFrame : "none";
+  merged.pageFrame = ["none", "classic", "rounded", "dashed", "dotted", "double"].includes(merged.pageFrame) ? merged.pageFrame : "none";
+  if (!isHexColor(merged.pageFrameColor)) merged.pageFrameColor = "#8b5e3c";
+  merged.pageFrameWidth = clampTemplateNumber(merged.pageFrameWidth, 0.1, 5, 0.8);
+  merged.pageFrameInset = clampTemplateNumber(merged.pageFrameInset, 0, 20, 0);
+  merged.pageFrameScope = merged.pageFrameScope === "page" ? "page" : "content";
+  merged.pageFrameTop = merged.pageFrameTop !== false;
+  merged.pageFrameRight = merged.pageFrameRight !== false;
+  merged.pageFrameBottom = merged.pageFrameBottom !== false;
+  merged.pageFrameLeft = merged.pageFrameLeft !== false;
   merged.paperColumns = merged.paperColumns === "two" ? "two" : "one";
   merged.watermark = String(merged.watermark || "").trim().slice(0, 24);
   merged.showPageNumbers = merged.showPageNumbers !== false;
@@ -900,6 +916,7 @@ function renderConfigPanel(category, config, typeSpec = null) {
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
   else if (category === "template") {
     panel += renderTemplateStyleConfig(config);
+    panel += renderTemplateFrameConfig(config);
     panel += renderPrintLayoutConfig(config, "A4 模式按所选页数生成标准纸张；小册子模式生成 130×185mm 小页并拼成 A4 横向版式，按单双面和封面自动补足内容页，避免半张空白。双面按短边翻转打印对折，单面沿中线裁开后叠放。");
   }
   return category === "template" ? panel : `${panel}${renderFontScaleConfig(category, config)}`;
@@ -1118,16 +1135,47 @@ function renderTemplateStyleConfig(config) {
       </div>
       <div class="two-fields">
         <label class="field"><span class="field-label">页边距</span>${numberInput("margin", config.margin, 8, 30, 1, "mm")}</label>
-        <label class="field"><span class="field-label">页面边框</span><select class="select" data-config="pageFrame"><option value="none" ${config.pageFrame === "none" ? "selected" : ""}>无边框</option><option value="classic" ${config.pageFrame === "classic" ? "selected" : ""}>经典边框</option><option value="rounded" ${config.pageFrame === "rounded" ? "selected" : ""}>圆角边框</option><option value="dashed" ${config.pageFrame === "dashed" ? "selected" : ""}>虚线边框</option></select></label>
+        <label class="field"><span class="field-label">纸张分栏</span><select class="select" data-config="paperColumns"><option value="one" ${config.paperColumns !== "two" ? "selected" : ""}>单栏</option><option value="two" ${config.paperColumns === "two" ? "selected" : ""}>左右两栏</option></select></label>
       </div>
-      <p class="input-help" data-template-size-help>${sizeMeta.help} 页边距用于 A4 模式。</p>
-      <label class="field"><span class="field-label">纸张分栏</span><select class="select" data-config="paperColumns"><option value="one" ${config.paperColumns !== "two" ? "selected" : ""}>单栏</option><option value="two" ${config.paperColumns === "two" ? "selected" : ""}>左右两栏</option></select></label>
-      <p class="input-help">左右两栏适用于横线纸、点阵纸和空白纸。</p>
+      <p class="input-help" data-template-size-help>${sizeMeta.help} 页边距用于 A4 模式；左右两栏适用于横线纸、点阵纸和空白纸。</p>
     </section>
     <section class="config-section">
       <h2>水印与页码</h2>
       <label class="field"><span class="field-label">水印文字 <small>留空不显示</small></span><input class="input" type="text" maxlength="24" value="${escapeHtml(config.watermark || "")}" data-config="watermark" placeholder="例如：小印练习" /></label>
       ${toggleRow("showPageNumbers", "显示页码", "在页脚右侧显示当前页码和总页数", config.showPageNumbers !== false)}
+    </section>
+  `;
+}
+
+function renderTemplateFrameConfig(config) {
+  const frameSides = [
+    ["pageFrameTop", "上边", config.pageFrameTop !== false],
+    ["pageFrameRight", "右边", config.pageFrameRight !== false],
+    ["pageFrameBottom", "下边", config.pageFrameBottom !== false],
+    ["pageFrameLeft", "左边", config.pageFrameLeft !== false]
+  ];
+  const numberInput = (key, value, min, max, step, unit) => `<div class="unit-input"><input class="input" type="number" min="${min}" max="${max}" step="${step}" value="${value}" data-config="${key}" data-type="number" /><span>${unit}</span></div>`;
+  return `
+    <section class="config-section template-frame-config">
+      <h2>页面边框 / 装饰</h2>
+      <div class="template-frame-card">
+        <label class="field"><span class="field-label">边框样式</span><select class="select" data-config="pageFrame"><option value="none" ${config.pageFrame === "none" ? "selected" : ""}>无边框</option><option value="classic" ${config.pageFrame === "classic" ? "selected" : ""}>简约方框</option><option value="rounded" ${config.pageFrame === "rounded" ? "selected" : ""}>圆角方框</option><option value="dashed" ${config.pageFrame === "dashed" ? "selected" : ""}>虚线方框</option><option value="dotted" ${config.pageFrame === "dotted" ? "selected" : ""}>点线方框</option><option value="double" ${config.pageFrame === "double" ? "selected" : ""}>双线方框</option></select></label>
+        <div class="field">
+          <span class="field-label">显示边线</span>
+          <div class="frame-side-grid">
+            ${frameSides.map(([name, label, checked]) => choiceChip({ name, value: "true", label, checked, type: "checkbox" })).join("")}
+          </div>
+        </div>
+        <div class="two-fields">
+          <label class="field"><span class="field-label">作用范围</span><select class="select" data-config="pageFrameScope"><option value="content" ${config.pageFrameScope !== "page" ? "selected" : ""}>内容区（边距内）</option><option value="page" ${config.pageFrameScope === "page" ? "selected" : ""}>纸张边缘</option></select></label>
+          <label class="field"><span class="field-label">内缩</span>${numberInput("pageFrameInset", config.pageFrameInset, 0, 20, 0.5, "mm")}</label>
+        </div>
+        <div class="two-fields">
+          <label class="field"><span class="field-label">装饰线颜色</span><input class="color-input" type="color" value="${escapeHtml(config.pageFrameColor)}" data-config="pageFrameColor" /></label>
+          <label class="field"><span class="field-label">装饰线粗细</span>${numberInput("pageFrameWidth", config.pageFrameWidth, 0.1, 5, 0.1, "px")}</label>
+        </div>
+        <p class="input-help">内缩会在所选作用范围基础上继续向内收紧；关闭单条边线可制作只保留竖线或横线的版式。</p>
+      </div>
     </section>
   `;
 }
@@ -1859,7 +1907,10 @@ function renderEnglishSheets(result, config) {
 }
 
 function templateStyleVars(config) {
-  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
+  const frameInset = (config.pageFrameScope === "page" ? 0 : config.printLayout === "booklet32" ? 7 : Number(config.margin) || 15) + (Number(config.pageFrameInset) || 0);
+  const requestedFrameWidth = Number(config.pageFrameWidth) || 0.8;
+  const frameWidth = config.pageFrame === "double" ? Math.max(3, requestedFrameWidth * 3) : requestedFrameWidth;
+  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm;--template-frame-color:${config.pageFrameColor};--template-frame-width:${frameWidth.toFixed(2)}px;--template-frame-inset:${frameInset.toFixed(1)}mm`;
 }
 
 function getTemplatePageMetrics(config) {
@@ -1879,8 +1930,12 @@ function renderTemplateOverlays(config) {
   const watermark = watermarkText
     ? `<div class="template-watermark" style="--watermark-font-size:${watermarkSize.toFixed(1)}px" aria-hidden="true">${escapeHtml(watermarkText)}</div>`
     : "";
+  const frameSides = [["pageFrameTop", "top"], ["pageFrameRight", "right"], ["pageFrameBottom", "bottom"], ["pageFrameLeft", "left"]]
+    .filter(([key]) => config[key] !== false)
+    .map(([, side]) => `frame-side-${side}`)
+    .join(" ");
   const frame = config.pageFrame && config.pageFrame !== "none"
-    ? `<div class="template-frame template-frame-${config.pageFrame}" aria-hidden="true"></div>`
+    ? `<div class="template-frame template-frame-${config.pageFrame} ${frameSides}" aria-hidden="true"></div>`
     : "";
   return `${frame}${watermark}`;
 }
@@ -2117,6 +2172,12 @@ function applyControlValue(control, category) {
     } else if (key === "lineWidth") {
       config.lineWidth = clampTemplateNumber(config.lineWidth, 0.1, 5, getTemplateSizeMeta(config.kind).defaultLineWidth);
       control.value = String(config.lineWidth);
+    } else if (key === "pageFrameInset") {
+      config.pageFrameInset = clampTemplateNumber(config.pageFrameInset, 0, 20, 0);
+      control.value = String(config.pageFrameInset);
+    } else if (key === "pageFrameWidth") {
+      config.pageFrameWidth = clampTemplateNumber(config.pageFrameWidth, 0.1, 5, 0.8);
+      control.value = String(config.pageFrameWidth);
     }
     if (key === "paperTheme") {
       const palette = TEMPLATE_THEMES[config.paperTheme];

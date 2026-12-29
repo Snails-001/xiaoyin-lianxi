@@ -1281,6 +1281,31 @@ svg {
   white-space: nowrap;
 }
 
+.template-frame-card {
+  padding: 14px;
+  background: var(--green-pale);
+  border: 1px solid var(--accent-border-soft);
+  border-radius: 10px;
+}
+
+.template-frame-card .field:last-of-type {
+  margin-bottom: 0;
+}
+
+.frame-side-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.frame-side-grid .choice-chip {
+  display: block;
+}
+
+.frame-side-grid .choice-chip span {
+  width: 100%;
+}
+
 .unit-input {
   position: relative;
 }
@@ -2361,31 +2386,44 @@ svg {
 }
 
 .template-frame {
+  --template-frame-line-style: solid;
   position: absolute;
-  inset: 4.5mm;
+  inset: var(--template-frame-inset, 4.5mm);
   z-index: 3;
+  border: 0;
   pointer-events: none;
 }
 
-.template-frame-classic {
-  border: calc(var(--template-line-width) + 0.35px) solid var(--template-line);
+.template-frame.frame-side-top {
+  border-top: var(--template-frame-width, 0.8px) var(--template-frame-line-style) var(--template-frame-color, #8b5e3c);
 }
 
-.template-frame-classic::after {
-  position: absolute;
-  inset: 1.4mm;
-  content: "";
-  border: calc(var(--template-line-width) * 0.65) solid var(--template-line);
+.template-frame.frame-side-right {
+  border-right: var(--template-frame-width, 0.8px) var(--template-frame-line-style) var(--template-frame-color, #8b5e3c);
+}
+
+.template-frame.frame-side-bottom {
+  border-bottom: var(--template-frame-width, 0.8px) var(--template-frame-line-style) var(--template-frame-color, #8b5e3c);
+}
+
+.template-frame.frame-side-left {
+  border-left: var(--template-frame-width, 0.8px) var(--template-frame-line-style) var(--template-frame-color, #8b5e3c);
 }
 
 .template-frame-rounded {
-  border: calc(var(--template-line-width) + 0.35px) solid var(--template-line);
   border-radius: 6mm;
 }
 
 .template-frame-dashed {
-  border: calc(var(--template-line-width) + 0.35px) dashed var(--template-line);
-  border-radius: 2mm;
+  --template-frame-line-style: dashed;
+}
+
+.template-frame-dotted {
+  --template-frame-line-style: dotted;
+}
+
+.template-frame-double {
+  --template-frame-line-style: double;
 }
 
 .template-watermark {
@@ -3147,11 +3185,7 @@ svg {
 }
 
 .booklet-template-page .template-frame {
-  inset: 3.2mm;
-}
-
-.booklet-template-page .template-frame-classic::after {
-  inset: 0.9mm;
+  inset: var(--template-frame-inset, 3.2mm);
 }
 
 .booklet-template-page .template-frame-rounded {

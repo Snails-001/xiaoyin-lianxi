@@ -473,6 +473,34 @@ try {
   })()`);
   await waitFor("document.querySelector('#preview-sheets .template-sheet .template-frame-classic') && document.querySelector('#preview-sheets .template-watermark')?.textContent === '小印练习'");
   assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .template-sheet'); return sheet.classList.contains('paper-lines-dashed') && sheet.classList.contains('paper-columns-two') && sheet.style.getPropertyValue('--template-line-width') === '1.20px' && sheet.style.getPropertyValue('--template-line-spacing') === '10.0mm' && sheet.style.getPropertyValue('--template-margin') === '18.0mm' && getComputedStyle(sheet).backgroundColor === 'rgb(238, 245, 255)' && sheet.querySelectorAll('.sheet-footer span').length === 1; })()"), "Paper color, line settings, frame, columns, watermark, and page-number visibility should update the A4 preview");
+  assert(await evaluate("(() => { const select = document.querySelector('[data-config=\"pageFrame\"]'); const frame = document.querySelector('#preview-sheets .template-frame'); return ['无边框','简约方框','圆角方框','虚线方框','点线方框','双线方框'].every((label) => [...select.options].some((option) => option.textContent === label)) && ['frame-side-top','frame-side-right','frame-side-bottom','frame-side-left'].every((name) => frame.classList.contains(name)) && getComputedStyle(frame).borderTopStyle === 'solid' && getComputedStyle(frame).borderTopColor === 'rgb(139, 94, 60)' && document.querySelector('#preview-sheets .template-sheet').style.getPropertyValue('--template-frame-inset') === '18.0mm'; })()"), "Page frame should offer six styles and default to all four sides in the content area");
+  await evaluate(`(() => {
+    for (const key of ['pageFrameTop', 'pageFrameLeft']) {
+      const node = document.querySelector('[data-config="' + key + '"]');
+      node.checked = false;
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    for (const [key, value] of [['pageFrame', 'dotted'], ['pageFrameScope', 'page'], ['pageFrameInset', '4'], ['pageFrameColor', '#123456'], ['pageFrameWidth', '1.3']]) {
+      const node = document.querySelector('[data-config="' + key + '"]');
+      node.value = value;
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  })()`);
+  await waitFor("document.querySelector('#preview-sheets .template-frame-dotted')");
+  assert(await evaluate("(() => { const frame = document.querySelector('#preview-sheets .template-frame'); const style = getComputedStyle(frame); const sheet = document.querySelector('#preview-sheets .template-sheet'); return !frame.classList.contains('frame-side-top') && !frame.classList.contains('frame-side-left') && frame.classList.contains('frame-side-right') && frame.classList.contains('frame-side-bottom') && style.borderTopWidth === '0px' && style.borderLeftWidth === '0px' && style.borderRightStyle === 'dotted' && style.borderRightColor === 'rgb(18, 52, 86)' && sheet.style.getPropertyValue('--template-frame-width') === '1.30px' && sheet.style.getPropertyValue('--template-frame-inset') === '4.0mm'; })()"), "Page frame should support side toggles, page-edge scope, inset, and independent decoration color and width");
+  await evaluate(`(() => {
+    for (const key of ['pageFrameTop', 'pageFrameLeft']) {
+      const node = document.querySelector('[data-config="' + key + '"]');
+      node.checked = true;
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    for (const [key, value] of [['pageFrame', 'classic'], ['pageFrameScope', 'content'], ['pageFrameInset', '0'], ['pageFrameColor', '#8b5e3c'], ['pageFrameWidth', '0.8']]) {
+      const node = document.querySelector('[data-config="' + key + '"]');
+      node.value = value;
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  })()`);
+  await waitFor("document.querySelector('#preview-sheets .template-frame-classic')");
   await evaluate("(() => { const node = document.querySelector('input[name=\"kind\"][value=\"lined\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
   await waitFor("document.querySelectorAll('#preview-sheets .template-lined .lined-sheet.two-column .lined-column').length === 2");
   assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .template-lined'); const line = sheet.querySelector('.lined-column span'); const style = getComputedStyle(line); return sheet.querySelectorAll('.lined-column span').length === 46 && style.borderBottomStyle === 'dashed' && style.borderBottomColor === 'rgb(69, 103, 137)' && sheet.scrollHeight <= sheet.clientHeight + 2; })()"), "Lined paper should apply custom line style, color, spacing, and two-column layout without overflowing");
