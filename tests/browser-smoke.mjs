@@ -289,6 +289,11 @@ try {
   assert(mobileMenu.opened.expanded === "true" && mobileMenu.opened.label === "关闭导航" && mobileMenu.closed.expanded === "false" && mobileMenu.closed.label === "打开导航", "Mobile menu should expose accurate open and close accessible names");
   const mobileShot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
   await writeFile(path.resolve("verification-mobile.png"), Buffer.from(mobileShot.data, "base64"));
+  await evaluate("location.hash = '#/create/chinese/picture-writing'");
+  await waitFor("document.querySelector('.studio .preview-pane') && document.querySelector('.studio .config-panel')");
+  await sleep(100);
+  const mobileStudio = await evaluate(`(async () => { const preview = document.querySelector('.preview-pane'); const config = document.querySelector('.config-panel'); const before = preview.getBoundingClientRect(); config.scrollTop = config.scrollHeight; await new Promise((resolve) => requestAnimationFrame(resolve)); const after = preview.getBoundingClientRect(); const configBox = config.getBoundingClientRect(); return { beforeTop: before.top, afterTop: after.top, previewBottom: after.bottom, configTop: configBox.top, previewHeight: after.height, configClientHeight: config.clientHeight, configScrollHeight: config.scrollHeight, viewportHeight: innerHeight, pageScrollHeight: document.documentElement.scrollHeight }; })()`);
+  assert(Math.abs(mobileStudio.afterTop - mobileStudio.beforeTop) < 1 && Math.abs(mobileStudio.previewBottom - mobileStudio.configTop) < 2 && mobileStudio.previewHeight > 180 && mobileStudio.configScrollHeight > mobileStudio.configClientHeight && mobileStudio.pageScrollHeight <= mobileStudio.viewportHeight + 2, "Mobile studio should keep the preview fixed while only the parameter panel scrolls");
 
   assert(browserErrors.length === 0, `Browser errors: ${browserErrors.join("; ")}`);
   console.log("浏览器冒烟测试通过：导航、参数联动、保存恢复、模板、PDF 打印和 390px 手机布局均正常。");

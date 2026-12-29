@@ -3120,10 +3120,24 @@ svg {
   }
 
   .studio-topbar {
+    flex: 0 0 auto;
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
     padding: 14px 18px;
+  }
+
+  .studio-heading,
+  .math-studio-topbar .studio-heading {
+    flex: 0 0 auto;
+  }
+
+  .studio {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 62px);
+    height: calc(100dvh - 62px);
+    overflow: hidden;
   }
 
   .studio-tabs {
@@ -3147,21 +3161,43 @@ svg {
   }
 
   .studio-layout {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     grid-template-columns: 1fr;
+    min-height: 0;
   }
 
   .config-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
     border-right: 0;
+    border-bottom: 0;
+    overscroll-behavior: contain;
+  }
+
+  .preview-pane {
+    display: flex;
+    flex: 0 0 42%;
+    flex-direction: column;
+    order: -1;
+    min-height: 0;
     border-bottom: 1px solid var(--line);
   }
 
   .preview-toolbar {
-    top: 62px;
+    position: relative;
+    top: auto;
+    flex: 0 0 auto;
   }
 
   .preview-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
     justify-content: flex-start;
-    padding: 22px 18px 48px;
+    padding: 14px 16px 24px;
   }
 
   .sheet-stack {
