@@ -6,7 +6,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-11";
+} from "./generators.js?v=20261229-12";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -28,18 +28,47 @@ const PAGE_TITLES = {
 };
 
 const MATH_TYPES = [
-  { slug: "add", operation: "add", name: "加法练习", symbol: "＋", description: "10／20／50／100 以内加法口算，可设置进退位与题量。" },
-  { slug: "sub", operation: "sub", name: "减法练习", symbol: "−", description: "10／20／50／100 以内减法口算，支持退位规则。" },
-  { slug: "chain-add", operation: "chainAdd", name: "连加练习", symbol: "＋＋", description: "三个数连续相加，训练口算步骤与进位判断。" },
-  { slug: "chain-sub", operation: "chainSub", name: "连减练习", symbol: "−−", description: "三个数连续相减，训练连续退位与计算顺序。" },
-  { slug: "chain-mixed", operation: "chainMixed", name: "加减混合练习", symbol: "±", description: "三个数加减混合运算，包含两种运算顺序。" },
+  {
+    slug: "add-sub",
+    name: "加减练习",
+    symbol: "±",
+    description: "10／20／50／100 以内加法、减法或加减混合，支持横式和竖式。",
+    defaultOperations: ["add"],
+    presets: [
+      { slug: "add", label: "加法练习", operations: ["add"] },
+      { slug: "sub", label: "减法练习", operations: ["sub"] },
+      { slug: "mixed", label: "加减混合", operations: ["add", "sub"] }
+    ]
+  },
+  {
+    slug: "chain",
+    name: "连加连减",
+    symbol: "＋＋",
+    description: "连加、连减和三项加减混合运算，可在设置中选择练习类型。",
+    defaultOperations: ["chainAdd"],
+    presets: [
+      { slug: "chain-add", label: "连加练习", operations: ["chainAdd"] },
+      { slug: "chain-sub", label: "连减练习", operations: ["chainSub"] },
+      { slug: "chain-mixed", label: "加减混合练习", operations: ["chainMixed"] }
+    ]
+  },
   { slug: "time-convert", operation: "timeConvert", name: "时间单位换算", symbol: "时", description: "天、时、分、秒基础换算与复合单位改写。" },
   { slug: "clock-read", operation: "clockRead", name: "认识钟表", symbol: "钟", description: "随机生成模拟钟面，练习整时、半时和几时几分。" },
   { slug: "mul", operation: "mul", name: "乘法练习", symbol: "×", description: "表内乘法口算，可设置最大因数、题量与版式。" },
   { slug: "div", operation: "div", name: "除法练习", symbol: "÷", description: "表内除法口算，自动生成能够整除的题目。" }
 ];
-const MATH_TYPE_BY_SLUG = Object.fromEntries(MATH_TYPES.map((type) => [type.slug, type]));
-const MATH_TYPE_BY_OPERATION = Object.fromEntries(MATH_TYPES.map((type) => [type.operation, type]));
+const MATH_TYPE_BY_SLUG = {};
+const MATH_TYPE_BY_OPERATION = {};
+const MATH_OPERATIONS_BY_SLUG = {};
+for (const type of MATH_TYPES) {
+  MATH_TYPE_BY_SLUG[type.slug] = type;
+  const presets = type.presets || [{ slug: type.slug, operations: [type.operation] }];
+  for (const preset of presets) {
+    MATH_TYPE_BY_SLUG[preset.slug] = type;
+    MATH_OPERATIONS_BY_SLUG[preset.slug] = [...preset.operations];
+    for (const operation of preset.operations) MATH_TYPE_BY_OPERATION[operation] = type;
+  }
+}
 
 const CHINESE_TYPES = [
   { slug: "basic", preset: "basic", name: "基础汉字字帖", symbol: "字", description: "天、地、人、日、月、水、火、山，带拼音和例词。" },
@@ -64,8 +93,31 @@ const ENGLISH_TYPE_BY_SLUG = Object.fromEntries(ENGLISH_TYPES.map((type) => [typ
 const ENGLISH_TYPE_BY_PRESET = Object.fromEntries(ENGLISH_TYPES.map((type) => [type.preset, type]));
 
 function resolveMathType(value) {
-  if (value && typeof value === "object") return MATH_TYPE_BY_SLUG[value.slug] || MATH_TYPE_BY_OPERATION[value.operation] || MATH_TYPES[0];
+  if (value && typeof value === "object") {
+    const key = value.slug || value.mathType || value.operation || value.operations?.[0];
+    return MATH_TYPE_BY_SLUG[key] || MATH_TYPE_BY_OPERATION[value.operation] || MATH_TYPE_BY_OPERATION[key] || MATH_TYPES[0];
+  }
   return MATH_TYPE_BY_SLUG[value] || MATH_TYPE_BY_OPERATION[value] || MATH_TYPES[0];
+}
+
+function getMathDefaultOperations(type) {
+  return [...(type.defaultOperations || type.presets?.[0]?.operations || [type.operation])];
+}
+
+function normalizeMathOperations(type, value = {}) {
+  const allowed = new Set(type.presets ? type.presets.flatMap((preset) => preset.operations) : [type.operation]);
+  const direct = Array.isArray(value.operations) ? [...new Set(value.operations.filter((operation) => allowed.has(operation)))] : [];
+  if (direct.length) return direct;
+  const legacySlug = typeof value === "string" ? value : value.mathType;
+  const legacy = legacySlug ? MATH_OPERATIONS_BY_SLUG[legacySlug] : null;
+  if (legacy?.length && legacy.every((operation) => allowed.has(operation))) return [...legacy];
+  return getMathDefaultOperations(type);
+}
+
+function getMathPresetSlug(type, operations) {
+  if (!type.presets) return "";
+  const signature = [...operations].sort().join(",");
+  return (type.presets.find((preset) => [...preset.operations].sort().join(",") === signature) || type.presets[0]).slug;
 }
 
 function resolveChineseType(value) {
@@ -88,11 +140,14 @@ function resolveSubjectType(category, value) {
 function defaultConfig(category, subjectType = null) {
   if (category === "math") {
     const type = resolveMathType(subjectType);
-    const layout = getAutoMathLayout(30, [type.operation]);
+    const source = typeof subjectType === "string" ? { mathType: subjectType } : subjectType || {};
+    const operations = normalizeMathOperations(type, source);
+    const layout = getAutoMathLayout(30, operations);
     return {
       title: "",
       mathType: type.slug,
-      operations: [type.operation],
+      mathPreset: getMathPresetSlug(type, operations),
+      operations,
       range: 20,
       count: 30,
       columns: layout.columns,
@@ -169,8 +224,11 @@ function normalizeFontFields(merged) {
 
 function normalizeConfig(category, value = {}, subjectType = null) {
   if (category === "math") {
-    const type = resolveMathType(subjectType || value.mathType || value.operations?.[0]);
-    const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, operations: [type.operation] };
+    const requestedType = subjectType || value.mathType || value.operations?.[0];
+    const type = resolveMathType(requestedType);
+    const source = typeof subjectType === "string" && !value.mathType ? { ...value, mathType: subjectType } : value;
+    const operations = normalizeMathOperations(type, source);
+    const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, mathPreset: getMathPresetSlug(type, operations), operations };
     merged.displayMode = ["horizontal", "vertical"].includes(merged.displayMode) ? merged.displayMode : "horizontal";
     return normalizeFontFields(merged);
   }
@@ -221,7 +279,7 @@ const subjectConfigs = {
   chinese: Object.fromEntries(CHINESE_TYPES.map((type) => [type.slug, normalizeConfig("chinese", {}, type)])),
   english: Object.fromEntries(ENGLISH_TYPES.map((type) => [type.slug, normalizeConfig("english", {}, type)]))
 };
-initialConfigs.math = subjectConfigs.math.add;
+initialConfigs.math = subjectConfigs.math["add-sub"];
 initialConfigs.chinese = subjectConfigs.chinese.basic;
 initialConfigs.english = subjectConfigs.english.uppercase;
 
@@ -312,7 +370,10 @@ function parseRoute() {
   const topicMatch = raw.match(/^create\/(math|chinese|english)\/([a-z-]+)$/);
   if (topicMatch) {
     const type = resolveSubjectType(topicMatch[1], topicMatch[2]);
-    if (type.slug === topicMatch[2]) return { name: "studio", category: topicMatch[1], typeSlug: topicMatch[2] };
+    const legacyMathOperations = topicMatch[1] === "math" && topicMatch[2] !== type.slug ? MATH_OPERATIONS_BY_SLUG[topicMatch[2]] : null;
+    if (type.slug === topicMatch[2] || legacyMathOperations) {
+      return { name: "studio", category: topicMatch[1], typeSlug: type.slug, legacyMathOperations };
+    }
   }
   if (raw === "create/template") return { name: "studio", category: "template" };
   return { name: "home" };
@@ -390,7 +451,14 @@ function render() {
   } else {
     const typeSpec = route.typeSlug ? resolveSubjectType(route.category, route.typeSlug) : null;
     if (typeSpec) {
-      state.configs[route.category] = state.subjectConfigs[route.category][typeSpec.slug];
+      const config = state.subjectConfigs[route.category][typeSpec.slug];
+      if (route.category === "math" && route.legacyMathOperations) {
+        config.operations = [...route.legacyMathOperations];
+        config.mathPreset = getMathPresetSlug(typeSpec, config.operations);
+        if (config.autoLayout) applyAutoMathLayout(config);
+        window.history.replaceState(null, "", `#/create/math/${typeSpec.slug}`);
+      }
+      state.configs[route.category] = config;
       document.title = `${typeSpec.name} - 小印练习`;
     } else {
       document.title = PAGE_TITLES[route.category];
@@ -550,7 +618,7 @@ function renderFooter() {
 
 function renderSubjectHub(category) {
   const info = {
-    math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "九种题型分别使用独立页面和独立设置，打开后即可调整题量、版式、字号并打印 A4 练习纸。", facts: [["9", "种数学题型"], ["A4", "自动排版"], ["随机", "重新出题"]] },
+    math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "六种练习页面覆盖加减、连加连减、时间换算、钟表和乘除法，打开后即可调整题型、题量、版式并打印 A4 练习纸。", facts: [["6", "种数学练习"], ["A4", "自动排版"], ["随机", "重新出题"]] },
     chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "六种语文练习分别使用独立页面，包含字帖、描红、拼音例词和一年级看图写话。", facts: [["6", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
     english: { label: "英语书写练习", title: "选择一种书写内容", intro: "六种英语练习分别使用独立页面，统一采用四线三格并支持多遍描红和自定义内容。", facts: [["6", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
   }[category];
@@ -684,19 +752,20 @@ function renderFontScaleConfig(category, config) {
 
 function renderMathConfig(config, mathSpec) {
   const operation = mathSpec.operation;
-  const basicArithmetic = operation === "add" || operation === "sub";
-  const chainArithmetic = operation === "chainAdd" || operation === "chainSub" || operation === "chainMixed";
+  const basicArithmetic = mathSpec.slug === "add-sub";
+  const chainArithmetic = mathSpec.slug === "chain";
   const multiplyOrDivide = operation === "mul" || operation === "div";
   let topicSettings = "";
 
   if (basicArithmetic || chainArithmetic) {
     topicSettings = `
+      ${mathSpec.presets ? `<div class="field"><span class="field-label">练习类型</span><div class="chip-group">${mathSpec.presets.map((item) => choiceChip({ name: "mathPreset", value: item.slug, label: item.label, checked: config.mathPreset === item.slug, type: "radio" })).join("")}</div></div>` : ""}
       ${basicArithmetic ? `<div class="field"><span class="field-label">算式形式</span><div class="chip-group">${mathOptions.displayModes.map((item) => choiceChip({ name: "displayMode", value: item.value, label: item.label, checked: config.displayMode === item.value, type: "radio" })).join("")}</div></div>` : ""}
       <div class="two-fields">
         <label class="field"><span class="field-label">数值范围</span><select class="select" data-config="range" data-type="number">${mathOptions.ranges.map((value) => `<option value="${value}" ${config.range === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
         <label class="field"><span class="field-label">进位规则</span><select class="select" data-config="carryMode">${mathOptions.carryModes.map((item) => `<option value="${item.value}" ${config.carryMode === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
       </div>
-      <p class="input-help">${operation === "sub" || operation === "chainSub" ? "“需要进位／退位”会优先出需要退位的题目。" : chainArithmetic ? "连加、连减和加减混合按先后顺序逐步计算。" : "加减法结果不会超过所选数值范围。"}</p>
+      <p class="input-help">${chainArithmetic ? "连加、连减和三项加减混合按先后顺序逐步计算；进位／退位规则会应用到每道题。" : "加减法结果不会超过所选数值范围；进位／退位规则会应用到每道题。"}</p>
     `;
   } else if (multiplyOrDivide) {
     topicSettings = `
@@ -1537,6 +1606,15 @@ function applyControlValue(control, category) {
   else if (type === "boolean" || (control.type === "checkbox" && !control.dataset.multi)) config[key] = control.checked;
   else if (type === "number") config[key] = Number(control.value);
   else config[key] = control.value;
+
+  if (category === "math" && key === "mathPreset") {
+    const mathType = resolveMathType(config.mathType);
+    const preset = mathType.presets?.find((item) => item.slug === config.mathPreset);
+    if (preset) {
+      config.operations = [...preset.operations];
+      if (config.autoLayout) applyAutoMathLayout(config);
+    }
+  }
 
   if (category === "math" && (key === "columns" || key === "rows")) config.autoLayout = false;
 

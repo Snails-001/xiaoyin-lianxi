@@ -108,12 +108,14 @@ try {
   assert(await evaluate("document.documentElement.dataset.theme === 'emerald' && document.querySelector('[data-theme-option=\"emerald\"]').getAttribute('aria-pressed') === 'true'"), "Theme should switch back to the default emerald palette");
 
   await evaluate("location.hash = '#/create/math'");
-  await waitFor("document.querySelectorAll('.math-type-card').length === 9");
-  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '加法练习,减法练习,连加练习,连减练习,加减混合练习,时间单位换算,认识钟表,乘法练习,除法练习'"), "Math hub should list all nine independent practice types");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 6");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '加减练习,连加连减,时间单位换算,认识钟表,乘法练习,除法练习'"), "Math hub should merge addition/subtraction and chain practice into two cards");
+  assert(await evaluate("document.querySelector('.math-hub-facts b').textContent === '6'"), "Math hub should show the updated six-card count");
 
   await evaluate("location.hash = '#/create/math/add'");
-  await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
+  await waitFor("location.hash === '#/create/math/add-sub' && document.querySelectorAll('#preview-sheets .math-problem').length === 30");
   assert(await evaluate("document.querySelector('#preview-title').textContent.includes('加法') && document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '6'"), "Addition page should load its own default 5 by 6 layout");
+  assert(await evaluate("[...document.querySelectorAll('input[name=\"mathPreset\"]')].map((node) => node.value + ':' + node.parentElement.textContent.trim()).join(',') === 'add:加法练习,sub:减法练习,mixed:加减混合' && document.querySelector('input[name=\"mathPreset\"][value=\"add\"]').checked"), "Merged arithmetic card should offer addition, subtraction, and mixed addition/subtraction choices");
   assert(await evaluate("document.querySelector('input[name=\"displayMode\"][value=\"horizontal\"]').checked && document.querySelectorAll('input[name=\"displayMode\"]').length === 2"), "Addition settings should offer horizontal and vertical formats");
   await evaluate("(() => { const node = document.querySelector('input[name=\"displayMode\"][value=\"vertical\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
   await waitFor("document.querySelectorAll('#preview-sheets .vertical-problem').length === 30 && document.querySelector('#preview-title').textContent === '20以内加法竖式练习'");
@@ -128,17 +130,26 @@ try {
   await evaluate("(() => { for (const [key, value] of [['count', '30'], ['columns', '5'], ['rows', '6']]) { const node = document.querySelector('[data-config=\"' + key + '\"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } const size = document.querySelector('[data-config=\"fontScale\"]'); size.value = '100'; size.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await waitFor("document.querySelectorAll('#preview-sheets .vertical-problem').length === 0 && document.querySelectorAll('#preview-sheets .math-expression').length === 30");
 
-  await evaluate("location.hash = '#/create/math/sub'");
-  await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
-  await evaluate("(() => { const vertical = document.querySelector('input[name=\"displayMode\"][value=\"vertical\"]'); vertical.checked = true; vertical.dispatchEvent(new Event('change', { bubbles: true })); const answers = document.querySelector('[data-config=\"showAnswers\"]'); answers.checked = true; answers.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await evaluate("(() => { const preset = document.querySelector('input[name=\"mathPreset\"][value=\"sub\"]'); preset.checked = true; preset.dispatchEvent(new Event('change', { bubbles: true })); const vertical = document.querySelector('input[name=\"displayMode\"][value=\"vertical\"]'); vertical.checked = true; vertical.dispatchEvent(new Event('change', { bubbles: true })); const answers = document.querySelector('[data-config=\"showAnswers\"]'); answers.checked = true; answers.dispatchEvent(new Event('change', { bubbles: true })); })()");
   await waitFor("document.querySelectorAll('#preview-sheets .vertical-problem').length === 30 && document.querySelector('#preview-title').textContent === '20以内减法竖式练习'");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .vertical-problem')].every((problem) => Number(problem.querySelector('.vertical-top').textContent) - Number(problem.querySelector('.vertical-bottom').textContent) === Number(problem.querySelector('.vertical-result').textContent) && problem.querySelector('.vertical-operator').textContent === '−')"), "Vertical subtraction should use minus signs and show correct differences");
+  await evaluate("(() => { const preset = document.querySelector('input[name=\"mathPreset\"][value=\"mixed\"]'); preset.checked = true; preset.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-title').textContent === '20以内加减混合竖式练习' && document.querySelectorAll('#preview-sheets .vertical-problem').length === 30");
+  assert(await evaluate("(() => { const operators = new Set([...document.querySelectorAll('#preview-sheets .vertical-operator')].map((node) => node.textContent)); return operators.has('+') && operators.has('−') && [...document.querySelectorAll('#preview-sheets .vertical-problem')].every((problem) => { const top = Number(problem.querySelector('.vertical-top').textContent); const bottom = Number(problem.querySelector('.vertical-bottom').textContent); const operator = problem.querySelector('.vertical-operator').textContent; return (operator === '+' ? top + bottom : top - bottom) === Number(problem.querySelector('.vertical-result').textContent); }); })()"), "Mixed addition/subtraction option should generate both operators with correct vertical results");
 
-  await evaluate("location.hash = '#/create/math/chain-add'");
+  await evaluate("location.hash = '#/create/math/chain'");
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 30");
   assert(await evaluate("document.querySelector('#preview-title').textContent.includes('连加')"), "Chain addition should be a dedicated page");
+  assert(await evaluate("[...document.querySelectorAll('input[name=\"mathPreset\"]')].map((node) => node.value + ':' + node.parentElement.textContent.trim()).join(',') === 'chain-add:连加练习,chain-sub:连减练习,chain-mixed:加减混合练习' && document.querySelector('input[name=\"mathPreset\"][value=\"chain-add\"]').checked"), "Merged chain card should offer chain addition, chain subtraction, and mixed choices");
   assert(await evaluate("document.querySelectorAll('input[name=\"displayMode\"]').length === 0"), "Only addition and subtraction pages should show the vertical-format setting");
   assert(await evaluate("document.querySelector('#preview-sheets .math-problem').textContent.split('+').length === 3"), "Chain addition should contain two plus signs");
+  await evaluate("(() => { const preset = document.querySelector('input[name=\"mathPreset\"][value=\"chain-sub\"]'); preset.checked = true; preset.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-title').textContent === '20以内连减口算练习' && [...document.querySelectorAll('#preview-sheets .math-expression')].every((node) => node.textContent.split('−').length === 3)");
+  await evaluate("(() => { const preset = document.querySelector('input[name=\"mathPreset\"][value=\"chain-mixed\"]'); preset.checked = true; preset.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-title').textContent === '20以内加减混合运算练习' && document.querySelectorAll('#preview-sheets .math-problem').length === 30");
+  assert(await evaluate("(() => { const expressions = [...document.querySelectorAll('#preview-sheets .math-expression')].map((node) => node.textContent); return expressions.every((text) => (text.match(/[+−]/g) || []).length === 2) && expressions.some((text) => text.includes('+')) && expressions.some((text) => text.includes('−')); })()"), "Chain mixed option should generate three-number expressions with both addition and subtraction");
+  await evaluate("(() => { const preset = document.querySelector('input[name=\"mathPreset\"][value=\"chain-add\"]'); preset.checked = true; preset.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-title').textContent === '20以内连加口算练习' && document.querySelectorAll('#preview-sheets .math-problem').length === 30");
   await evaluate(`(() => { const node = document.querySelector('[data-config="count"]'); node.value = '50'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 50");
   assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '10'"), "Selecting 50 questions should automatically apply 5 columns and 10 rows");
@@ -159,7 +170,7 @@ try {
   assert(await evaluate("document.querySelectorAll('.history-card').length") === 1, "History page should render the saved item");
   await evaluate("document.querySelector('[data-action=\"restore-history\"]').click()");
   await waitFor("document.querySelector('#preview-title') && document.querySelector('#preview-title').textContent === '浏览器冒烟测试'");
-  assert(await evaluate("location.hash === '#/create/math/chain-add'"), "Restoring math history should reopen its dedicated type page");
+  assert(await evaluate("location.hash === '#/create/math/chain'"), "Restoring math history should reopen the merged chain card");
   assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length") === 50, "Restored configuration should reproduce 50 problems");
   assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '180' && document.querySelector('[data-config=\"fontWeight\"]').value === 'bold'"), "Restored configuration should keep the 180% font scale and bold weight");
   assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 25 && getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontWeight === '700'"), "Restored preview should keep enlarged bold text");
