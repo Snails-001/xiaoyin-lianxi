@@ -306,7 +306,11 @@ const pictureVariationSpecs = {
       { text: "公园里", py: "gōng yuán lǐ", short: "公园里" },
       { text: "校园花坛边", py: "xiào yuán huā tán biān", short: "花坛边" },
       { text: "河边草地上", py: "hé biān cǎo dì shàng", short: "河边" },
-      { text: "社区花园里", py: "shè qū huā yuán lǐ", short: "花园里" }
+      { text: "社区花园里", py: "shè qū huā yuán lǐ", short: "花园里" },
+      { text: "学校植物角", py: "xué xiào zhí wù jiǎo", short: "植物角" },
+      { text: "郊外小山坡", py: "jiāo wài xiǎo shān pō", short: "小山坡" },
+      { text: "院子里", py: "yuàn zi lǐ", short: "院子里" },
+      { text: "田野边", py: "tián yě biān", short: "田野边" }
     ],
     events: [
       { text: "一起种树", py: "yì qǐ zhòng shù", short: "种树", word: "兴致勃勃", process: "先挖坑，再扶正树苗、培土浇水", processPy: "xiān wā kēng, zài fú zhèng shù miáo, péi tǔ jiāo shuǐ" },
@@ -325,7 +329,11 @@ const pictureVariationSpecs = {
       { text: "教室里", py: "jiào shì lǐ", short: "教室里" },
       { text: "图书角", py: "tú shū jiǎo", short: "图书角" },
       { text: "走廊上", py: "zǒu láng shàng", short: "走廊" },
-      { text: "活动室里", py: "huó dòng shì lǐ", short: "活动室" }
+      { text: "活动室里", py: "huó dòng shì lǐ", short: "活动室" },
+      { text: "美术教室里", py: "měi shù jiào shì lǐ", short: "美术室" },
+      { text: "科学实验室里", py: "kē xué shí yàn shì lǐ", short: "实验室" },
+      { text: "午休室里", py: "wǔ xiū shì lǐ", short: "午休室" },
+      { text: "楼梯转角处", py: "lóu tī zhuǎn jiǎo chù", short: "楼梯口" }
     ],
     events: [
       { text: "打扫卫生", py: "dǎ sǎo wèi shēng", short: "打扫", word: "分工合作", process: "有的擦桌子，有的扫地，还有的整理物品", processPy: "yǒu de cā zhuō zi, yǒu de sǎo dì, hái yǒu de zhěng lǐ wù pǐn" },
@@ -344,7 +352,11 @@ const pictureVariationSpecs = {
       { text: "公园草地上", py: "gōng yuán cǎo dì shàng", short: "草地" },
       { text: "河堤边", py: "hé dī biān", short: "河堤" },
       { text: "广场上", py: "guǎng chǎng shàng", short: "广场" },
-      { text: "山坡草地上", py: "shān pō cǎo dì shàng", short: "山坡" }
+      { text: "山坡草地上", py: "shān pō cǎo dì shàng", short: "山坡" },
+      { text: "湖边小路上", py: "hú biān xiǎo lù shàng", short: "湖边" },
+      { text: "郊外草坪上", py: "jiāo wài cǎo píng shàng", short: "草坪" },
+      { text: "小树林边", py: "xiǎo shù lín biān", short: "树林边" },
+      { text: "校园操场上", py: "xiào yuán cāo chǎng shàng", short: "操场" }
     ],
     events: [
       { text: "一起放风筝", py: "yì qǐ fàng fēng zheng", short: "放风筝", word: "欢呼雀跃", process: "一个人举着风筝，一个人拉着线迎风奔跑", processPy: "yí gè rén jǔ zhe fēng zheng, yí gè rén lā zhe xiàn yíng fēng bēn pǎo" },
@@ -363,7 +375,11 @@ const pictureVariationSpecs = {
       { text: "家里", py: "jiā lǐ", short: "家里" },
       { text: "厨房里", py: "chú fáng lǐ", short: "厨房" },
       { text: "客厅里", py: "kè tīng lǐ", short: "客厅" },
-      { text: "阳台上", py: "yáng tái shàng", short: "阳台" }
+      { text: "阳台上", py: "yáng tái shàng", short: "阳台" },
+      { text: "书房里", py: "shū fáng lǐ", short: "书房" },
+      { text: "餐厅里", py: "cān tīng lǐ", short: "餐厅" },
+      { text: "卫生间里", py: "wèi shēng jiān lǐ", short: "卫生间" },
+      { text: "家门口", py: "jiā mén kǒu", short: "家门口" }
     ],
     events: [
       { text: "一起洗碗", py: "yì qǐ xǐ wǎn", short: "洗碗", word: "亮晶晶", process: "先把碗认真擦洗，再用清水冲干净", processPy: "xiān bǎ wǎn rèn zhēn cā xǐ, zài yòng qīng shuǐ chōng gān jìng" },
@@ -382,7 +398,11 @@ const pictureVariationSpecs = {
       { text: "学校门口", py: "xué xiào mén kǒu", short: "校门口" },
       { text: "公交站旁", py: "gōng jiāo zhàn páng", short: "公交站" },
       { text: "回家路上", py: "huí jiā lù shàng", short: "回家路" },
-      { text: "图书馆门前", py: "tú shū guǎn mén qián", short: "图书馆" }
+      { text: "图书馆门前", py: "tú shū guǎn mén qián", short: "图书馆" },
+      { text: "小区门口", py: "xiǎo qū mén kǒu", short: "小区门口" },
+      { text: "超市门前", py: "chāo shì mén qián", short: "超市门口" },
+      { text: "少年宫门口", py: "shào nián gōng mén kǒu", short: "少年宫" },
+      { text: "过街天桥下", py: "guò jiē tiān qiáo xià", short: "天桥下" }
     ],
     events: [
       { text: "共撑一把伞", py: "gòng chēng yì bǎ sǎn", short: "共撑伞", word: "互相帮助", process: "把伞举得高高的，一起慢慢向前走", processPy: "bǎ sǎn jǔ de gāo gāo de, yì qǐ màn màn xiàng qián zǒu" },
@@ -401,7 +421,11 @@ const pictureVariationSpecs = {
       { text: "图书馆里", py: "tú shū guǎn lǐ", short: "图书馆" },
       { text: "阅览室里", py: "yuè lǎn shì lǐ", short: "阅览室" },
       { text: "教室里", py: "jiào shì lǐ", short: "教室" },
-      { text: "社区书屋里", py: "shè qū shū wū lǐ", short: "书屋" }
+      { text: "社区书屋里", py: "shè qū shū wū lǐ", short: "书屋" },
+      { text: "书店里", py: "shū diàn lǐ", short: "书店" },
+      { text: "绘本馆里", py: "huì běn guǎn lǐ", short: "绘本馆" },
+      { text: "自习室里", py: "zì xí shì lǐ", short: "自习室" },
+      { text: "校园阅读角", py: "xiào yuán yuè dú jiǎo", short: "阅读角" }
     ],
     events: [
       { text: "安静地看书", py: "ān jìng de kàn shū", short: "看书", word: "津津有味", process: "各自挑选喜欢的书，坐在桌边认真阅读", processPy: "gè zì tiāo xuǎn xǐ huan de shū, zuò zài zhuō biān rèn zhēn yuè dú" },
@@ -416,21 +440,22 @@ function buildPictureWritingVariations() {
   const generated = [];
   for (const [templateId, spec] of Object.entries(pictureVariationSpecs)) {
     const base = byTemplate[templateId];
-    for (let index = 1; index <= 24; index += 1) {
+    const coreScenes = spec.places.flatMap((place, placeIndex) => spec.events.map((event, eventIndex) => ({ place, placeIndex, event, eventIndex })))
+      .filter(({ place, event }) => !(place.text === base.place && (event.text === base.event || base.event.includes(event.text) || event.text.includes(base.event))));
+    for (const [index, { place, placeIndex, event, eventIndex }] of coreScenes.entries()) {
+      const variantNumber = index + 1;
       const people = spec.people[index % spec.people.length];
-      const place = spec.places[Math.floor(index / spec.people.length) % spec.places.length];
-      const event = spec.events[Math.floor(index / (spec.people.length * spec.places.length)) % spec.events.length];
       const time = pictureTimeOptions[(index * 5 + 1) % pictureTimeOptions.length];
       const weather = pictureWeatherOptions[(index * 3) % pictureWeatherOptions.length];
       const mood = pictureMoodOptions[index % pictureMoodOptions.length];
       const alternativePeople = spec.people[(index + 1) % spec.people.length];
-      const alternativePlace = spec.places[(Math.floor(index / spec.people.length) + 1) % spec.places.length];
-      const alternativeEvent = spec.events[(Math.floor(index / (spec.people.length * spec.places.length)) + 1) % spec.events.length];
+      const alternativePlace = spec.places[(placeIndex + 1) % spec.places.length];
+      const alternativeEvent = spec.events[(eventIndex + 1) % spec.events.length];
       const title = `${time.text}，${people.text}在${place.short}${event.short}`;
       generated.push({
-        id: `${templateId}-v${String(index).padStart(2, "0")}`,
+        id: `${templateId}-v${String(variantNumber).padStart(2, "0")}`,
         templateId,
-        paletteIndex: index + 1,
+        paletteIndex: variantNumber,
         title,
         time: time.text,
         place: place.text,

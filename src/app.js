@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-38";
+} from "./generators.js?v=20261229-39";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -909,7 +909,7 @@ function renderPictureWritingConfig(config) {
         <label class="field"><span class="field-label">写话格式</span><select class="select" data-config="writingStyle"><option value="square" ${config.writingStyle === "square" ? "selected" : ""}>写话方格</option><option value="lines" ${config.writingStyle === "lines" ? "selected" : ""}>横线</option></select></label>
         <label class="field"><span class="field-label">训练题数</span><select class="select" data-config="pictureCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${Number(config.pictureCount) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
       </div>
-      <p class="input-help">内置 150 道不重复题目，三种模式均可使用全部题目，每页一道，场景会随机分配；点击“重新生成一套”可更换题目。范文模式带拼音和五要素，一句话模式带选择题和句式填空，六要素模式带双图与起因、经过、结果。</p>
+      <p class="input-help">内置 144 道不重复题目，三种模式均可使用全部题目，每页一道，场景会随机分配；点击“重新生成一套”可更换题目。范文模式带拼音和五要素，一句话模式带选择题和句式填空，六要素模式带双图与起因、经过、结果。</p>
     </section>
   `;
 }
