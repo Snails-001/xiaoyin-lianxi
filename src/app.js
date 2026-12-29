@@ -6,9 +6,11 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-9";
+} from "./generators.js?v=20261229-10";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
+const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
+const THEMES = ["emerald", "ocean", "indigo", "violet", "rose", "orange", "teal"];
 const CATEGORIES = ["math", "chinese", "english", "template"];
 const CATEGORY_NAMES = {
   math: "数学练习",
@@ -234,6 +236,8 @@ const printRoot = document.querySelector("#print-root");
 const toast = document.querySelector("#toast");
 const mobileButton = document.querySelector("#mobile-menu-btn");
 const primaryNav = document.querySelector("#primary-nav");
+const themeButton = document.querySelector("#theme-trigger");
+const themeMenu = document.querySelector("#theme-menu");
 
 function escapeHtml(value) {
   return String(value)
@@ -339,10 +343,34 @@ function setMobileMenuState(isOpen) {
   if (label) label.textContent = isOpen ? "关闭导航" : "打开导航";
 }
 
+function setThemeMenuState(isOpen) {
+  themeMenu.hidden = !isOpen;
+  themeButton.setAttribute("aria-expanded", String(isOpen));
+}
+
+function applyTheme(value, persist = true) {
+  const theme = THEMES.includes(value) ? value : "emerald";
+  document.documentElement.dataset.theme = theme;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--green").trim();
+  const meta = document.querySelector("#theme-color-meta");
+  if (meta && accent) meta.setAttribute("content", accent);
+  document.querySelectorAll("[data-theme-option]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.themeOption === theme));
+  });
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {}
+  }
+}
+
+applyTheme(document.documentElement.dataset.theme, false);
+
 function render() {
   const route = parseRoute();
   updateActiveNav(route);
   closeMobileMenu();
+  setThemeMenuState(false);
   if (route.name !== "studio") setPrintPageStyle();
 
   if (route.name === "home") {
@@ -1608,6 +1636,22 @@ function restoreHistoryItem(id) {
 }
 
 document.addEventListener("click", (event) => {
+  if (event.target.closest("#theme-trigger")) {
+    closeMobileMenu();
+    setThemeMenuState(themeMenu.hidden);
+    return;
+  }
+
+  const themeOption = event.target.closest("[data-theme-option]");
+  if (themeOption) {
+    applyTheme(themeOption.dataset.themeOption);
+    setThemeMenuState(false);
+    showToast(`已切换为${themeOption.dataset.themeLabel}主题`);
+    return;
+  }
+
+  if (!event.target.closest(".theme-control")) setThemeMenuState(false);
+
   const templateLink = event.target.closest("[data-template-link]");
   if (templateLink) {
     state.configs.template.kind = templateLink.dataset.templateLink;
@@ -1672,6 +1716,12 @@ document.addEventListener("input", (event) => {
 });
 
 window.addEventListener("hashchange", render);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !themeMenu.hidden) {
+    setThemeMenuState(false);
+    themeButton.focus();
+  }
+});
 window.addEventListener("beforeprint", () => {
   if (currentCategory()) updatePreview();
 });

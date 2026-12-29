@@ -99,6 +99,13 @@ try {
   await send("Log.enable");
   await waitFor("document.querySelector('.hero')");
   assert(await evaluate("document.querySelector('.category-card[href=\"#/create/chinese\"] h3').textContent === '语文练习'"), "Homepage Chinese card should describe the full Chinese practice collection");
+  assert(await evaluate("document.querySelectorAll('#theme-menu [data-theme-option]').length === 7 && [...document.querySelectorAll('#theme-menu [data-theme-option]')].map((node) => node.dataset.themeLabel).join(',') === '薄荷绿,海盐蓝,靛青,紫罗兰,玫瑰红,暖橙,青碧'"), "Theme menu should offer seven mainstream page color themes");
+  await evaluate("document.querySelector('#theme-trigger').click()");
+  assert(await evaluate("!document.querySelector('#theme-menu').hidden && document.querySelector('#theme-trigger').getAttribute('aria-expanded') === 'true'"), "Theme trigger should open the theme menu");
+  await evaluate("document.querySelector('[data-theme-option=\"ocean\"]').click()");
+  assert(await evaluate("(() => { const header = getComputedStyle(document.querySelector('.site-header')); return document.documentElement.dataset.theme === 'ocean' && localStorage.getItem('xiaoyin-practice-theme-v1') === 'ocean' && document.querySelector('#theme-menu').hidden && header.backgroundColor === 'rgba(37, 99, 235, 0.97)' && document.querySelector('#theme-color-meta').content === '#2563eb' && document.querySelector('[data-theme-option=\"ocean\"]').getAttribute('aria-pressed') === 'true'; })()"), "Selecting a theme should update the header, metadata, selected state, and local storage");
+  await evaluate("document.querySelector('#theme-trigger').click(); document.querySelector('[data-theme-option=\"emerald\"]').click()");
+  assert(await evaluate("document.documentElement.dataset.theme === 'emerald' && document.querySelector('[data-theme-option=\"emerald\"]').getAttribute('aria-pressed') === 'true'"), "Theme should switch back to the default emerald palette");
 
   await evaluate("location.hash = '#/create/math'");
   await waitFor("document.querySelectorAll('.math-type-card').length === 9");

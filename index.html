@@ -7,11 +7,19 @@
       name="description"
       content="小印练习：免费、可离线使用的数学口算、汉字字帖、英语书写练习纸与常用打印模板生成器。"
     />
-    <meta name="theme-color" content="#2fb36d" />
+    <meta name="theme-color" id="theme-color-meta" content="#2fb36d" />
+    <script>
+      try {
+        const savedTheme = localStorage.getItem("xiaoyin-practice-theme-v1");
+        if (["emerald", "ocean", "indigo", "violet", "rose", "orange", "teal"].includes(savedTheme)) {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch {}
+    </script>
     <title>小印练习 - 免费生成并打印小学练习纸</title>
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./assets/styles.css?v=20261229-9" />
-    <script type="module" src="./src/app.js?v=20261229-9"></script>
+    <link rel="stylesheet" href="./assets/styles.css?v=20261229-10" />
+    <script type="module" src="./src/app.js?v=20261229-10"></script>
   </head>
   <body>
     <a class="skip-link" href="#app">跳到主要内容</a>
@@ -46,6 +54,26 @@
           <span class="status-dot"></span>
           免费使用 · 本地保存
         </a>
+
+        <div class="theme-control">
+          <button class="theme-trigger" id="theme-trigger" type="button" aria-expanded="false" aria-controls="theme-menu">
+            <span class="theme-trigger-swatch" aria-hidden="true"></span>
+            <span class="theme-trigger-label">主题色</span>
+            <span class="theme-trigger-caret" aria-hidden="true">▾</span>
+          </button>
+          <div class="theme-menu" id="theme-menu" hidden>
+            <p class="theme-menu-title">选择页面主题</p>
+            <div class="theme-options">
+              <button class="theme-option" type="button" data-theme-option="emerald" data-theme-label="薄荷绿" aria-pressed="true"><span class="theme-swatch" aria-hidden="true"></span>薄荷绿</button>
+              <button class="theme-option" type="button" data-theme-option="ocean" data-theme-label="海盐蓝" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>海盐蓝</button>
+              <button class="theme-option" type="button" data-theme-option="indigo" data-theme-label="靛青" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>靛青</button>
+              <button class="theme-option" type="button" data-theme-option="violet" data-theme-label="紫罗兰" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>紫罗兰</button>
+              <button class="theme-option" type="button" data-theme-option="rose" data-theme-label="玫瑰红" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>玫瑰红</button>
+              <button class="theme-option" type="button" data-theme-option="orange" data-theme-label="暖橙" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>暖橙</button>
+              <button class="theme-option" type="button" data-theme-option="teal" data-theme-label="青碧" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>青碧</button>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
