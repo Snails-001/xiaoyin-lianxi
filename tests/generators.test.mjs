@@ -88,7 +88,7 @@ test("数学口算在窄约束下仍会补足题量，且同页遵循行列分�
 
 test("数学练习支持扩展后的列数、行数和题量选项", () => {
   assert.deepEqual(mathOptions.columns, [2, 3, 4, 5, 6, 7, 8]);
-  assert.deepEqual(mathOptions.rows, [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20]);
+  assert.deepEqual(mathOptions.rows, [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25]);
   assert.ok(mathOptions.counts.includes(120) && mathOptions.counts.includes(200));
 
   const highDensity = generateMath({ operations: ["add"], range: 20, count: 160, columns: 8, rows: 20, seed: 66 });

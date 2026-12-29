@@ -15,7 +15,7 @@ export const mathOptions = {
   ranges: [10, 20, 50, 100],
   counts: [20, 30, 40, 50, 60, 80, 100, 120, 150, 160, 200],
   columns: [2, 3, 4, 5, 6, 7, 8],
-  rows: [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20],
+  rows: [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 25],
   carryModes: [
     { value: "mixed", label: "综合出题" },
     { value: "with", label: "需要进位／退位" },
