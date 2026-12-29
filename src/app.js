@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-53";
+} from "./generators.js?v=20261229-54";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -38,6 +38,45 @@ const TEMPLATE_THEMES = {
 };
 
 const TEMPLATE_SYMBOLS = { tianzige: "田", composition: "作", fourline: "Aa", cornell: "C", mistake: "错", reading: "读", "pinyin-tian": "拼", lined: "线", dotted: "点", blank: "空" };
+
+const TEMPLATE_SIZE_META = {
+  tianzige: { label: "田字格大小", help: "控制田字格边长，常用 15–20mm；网格会自动铺满页面。", min: 10, max: 25, step: 1, defaultSize: 15, defaultMargin: 15, defaultLineWidth: 0.5 },
+  composition: { label: "方格大小", help: "每行格数和行数会随方格大小自动调整，整页方格纸会铺满可用区域。", min: 5, max: 15, step: 0.5, defaultSize: 8, defaultMargin: 25, defaultLineWidth: 0.5 },
+  fourline: { label: "四线间距", help: "英语四线三格中相邻线条的距离，常用 4–6mm。", min: 3, max: 8, step: 0.5, defaultSize: 5, defaultMargin: 25, defaultLineWidth: 0.5 },
+  cornell: { label: "行间距", help: "正文笔记区的行距，常用 7–9mm。", min: 6, max: 15, step: 0.5, defaultSize: 7, defaultMargin: 20, defaultLineWidth: 0.5 },
+  mistake: { label: "错题本行距", help: "错题整理区域的行距，建议不小于 8mm。", min: 6, max: 15, step: 0.5, defaultSize: 8, defaultMargin: 15, defaultLineWidth: 0.4 },
+  reading: { label: "行间距", help: "摘抄和阅读感受区的行距，常用 7–9mm。", min: 6, max: 15, step: 0.5, defaultSize: 8, defaultMargin: 20, defaultLineWidth: 0.4 },
+  "pinyin-tian": { label: "田字格大小", help: "拼音栏会按田字格高度的约 60% 自动生成，常用 18–22mm。", min: 15, max: 30, step: 1, defaultSize: 20, defaultMargin: 15, defaultLineWidth: 0.5 },
+  lined: { label: "行间距", help: "横线之间的间距，常用 6–10mm，支持 4–20mm。", min: 4, max: 20, step: 0.5, defaultSize: 8, defaultMargin: 20, defaultLineWidth: 0.5 },
+  dotted: { label: "点间距", help: "点阵的横纵间距，常用 4–6mm。", min: 3, max: 15, step: 0.5, defaultSize: 5, defaultMargin: 20, defaultLineWidth: 0.3 },
+  blank: { label: "辅助间距", help: "空白纸不绘制网格，该数值会在切换到其他模板时继续使用。", min: 3, max: 20, step: 0.5, defaultSize: 8, defaultMargin: 20, defaultLineWidth: 0.5 }
+};
+
+function getTemplateSizeMeta(kind) {
+  return TEMPLATE_SIZE_META[kind] || TEMPLATE_SIZE_META.tianzige;
+}
+
+function getTemplateKindDefaults(kind) {
+  const meta = getTemplateSizeMeta(kind);
+  return { lineSpacing: meta.defaultSize, margin: meta.defaultMargin, lineWidth: meta.defaultLineWidth };
+}
+
+function clampTemplateNumber(value, min, max, fallback) {
+  const numeric = Number(value);
+  return Math.min(max, Math.max(min, Number.isFinite(numeric) ? numeric : fallback));
+}
+
+function applyTemplateKindDefaults(config, previousKind = config.kind) {
+  const previous = getTemplateKindDefaults(previousKind);
+  const next = getTemplateKindDefaults(config.kind);
+  if (Number(config.lineSpacing) === previous.lineSpacing) config.lineSpacing = next.lineSpacing;
+  if (Number(config.margin) === previous.margin) config.margin = next.margin;
+  if (Number(config.lineWidth) === previous.lineWidth) config.lineWidth = next.lineWidth;
+  const meta = getTemplateSizeMeta(config.kind);
+  config.lineSpacing = clampTemplateNumber(config.lineSpacing, meta.min, meta.max, meta.defaultSize);
+  config.margin = clampTemplateNumber(config.margin, 8, 30, meta.defaultMargin);
+  config.lineWidth = clampTemplateNumber(config.lineWidth, 0.1, 5, meta.defaultLineWidth);
+}
 
 const MATH_TYPES = [
   {
@@ -258,9 +297,9 @@ function defaultConfig(category, subjectType = null) {
     backgroundColor: "#ffffff",
     lineColor: "#77837d",
     lineStyle: "solid",
-    lineWidth: 0.65,
-    lineSpacing: 8,
-    margin: 13,
+    lineWidth: 0.5,
+    lineSpacing: 15,
+    margin: 15,
     pageFrame: "none",
     paperColumns: "one",
     watermark: "",
@@ -309,6 +348,12 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     return normalizeFontFields(merged);
   }
   const merged = { ...defaultConfig(category), ...value };
+  const normalizedKind = templateList.some((template) => template.id === merged.kind) ? merged.kind : "tianzige";
+  merged.kind = normalizedKind;
+  const kindDefaults = getTemplateKindDefaults(normalizedKind);
+  if (value.lineSpacing == null) merged.lineSpacing = kindDefaults.lineSpacing;
+  if (value.margin == null) merged.margin = kindDefaults.margin;
+  if (value.lineWidth == null) merged.lineWidth = kindDefaults.lineWidth;
   const theme = TEMPLATE_THEMES[merged.paperTheme];
   if (theme) {
     merged.backgroundColor = theme.backgroundColor;
@@ -320,9 +365,10 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   if (!isHexColor(merged.backgroundColor)) merged.backgroundColor = "#ffffff";
   if (!isHexColor(merged.lineColor)) merged.lineColor = "#77837d";
   merged.lineStyle = ["solid", "dashed", "dotted"].includes(merged.lineStyle) ? merged.lineStyle : "solid";
-  merged.lineWidth = Math.min(1.5, Math.max(0.3, Number(merged.lineWidth) || 0.65));
-  merged.lineSpacing = Math.min(12, Math.max(6, Number(merged.lineSpacing) || 8));
-  merged.margin = Math.min(20, Math.max(8, Number(merged.margin) || 13));
+  const sizeMeta = getTemplateSizeMeta(normalizedKind);
+  merged.lineWidth = clampTemplateNumber(merged.lineWidth, 0.1, 5, kindDefaults.lineWidth);
+  merged.lineSpacing = clampTemplateNumber(merged.lineSpacing, sizeMeta.min, sizeMeta.max, kindDefaults.lineSpacing);
+  merged.margin = clampTemplateNumber(merged.margin, 8, 30, kindDefaults.margin);
   merged.pageFrame = ["none", "classic", "rounded", "dashed"].includes(merged.pageFrame) ? merged.pageFrame : "none";
   merged.paperColumns = merged.paperColumns === "two" ? "two" : "one";
   merged.watermark = String(merged.watermark || "").trim().slice(0, 24);
@@ -1026,6 +1072,8 @@ function renderTemplateConfig(config) {
 }
 
 function renderTemplateStyleConfig(config) {
+  const sizeMeta = getTemplateSizeMeta(config.kind);
+  const numberInput = (key, value, min, max, step, unit, extra = "") => `<div class="unit-input"><input class="input" type="number" min="${min}" max="${max}" step="${step}" value="${value}" data-config="${key}" data-type="number" ${extra} /><span>${unit}</span></div>`;
   return `
     <section class="config-section">
       <h2>纸张样式</h2>
@@ -1036,13 +1084,13 @@ function renderTemplateStyleConfig(config) {
       </div>
       <div class="two-fields">
         <label class="field"><span class="field-label">线条样式</span><select class="select" data-config="lineStyle"><option value="solid" ${config.lineStyle === "solid" ? "selected" : ""}>实线</option><option value="dashed" ${config.lineStyle === "dashed" ? "selected" : ""}>虚线</option><option value="dotted" ${config.lineStyle === "dotted" ? "selected" : ""}>点线</option></select></label>
-        <label class="field"><span class="field-label">线条粗细</span><select class="select" data-config="lineWidth" data-type="number">${[0.4, 0.5, 0.65, 0.8, 1, 1.2, 1.5].map((value) => `<option value="${value}" ${Number(config.lineWidth) === value ? "selected" : ""}>${value} px</option>`).join("")}</select></label>
+        <label class="field"><span class="field-label">线条粗细</span>${numberInput("lineWidth", config.lineWidth, 0.1, 5, 0.1, "px")}</label>
       </div>
       <div class="two-fields">
-        <label class="field"><span class="field-label">横线间距</span><select class="select" data-config="lineSpacing" data-type="number">${[6, 7, 8, 9, 10, 12].map((value) => `<option value="${value}" ${Number(config.lineSpacing) === value ? "selected" : ""}>${value} mm</option>`).join("")}</select></label>
-        <label class="field"><span class="field-label">页边距</span><select class="select" data-config="margin" data-type="number">${[8, 10, 12, 13, 15, 18, 20].map((value) => `<option value="${value}" ${Number(config.margin) === value ? "selected" : ""}>${value} mm</option>`).join("")}</select></label>
+        <label class="field"><span class="field-label" data-template-size-label>${sizeMeta.label}</span>${numberInput("lineSpacing", config.lineSpacing, sizeMeta.min, sizeMeta.max, sizeMeta.step, "mm", config.kind === "blank" ? "disabled" : "")}</label>
+        <label class="field"><span class="field-label">页边距</span>${numberInput("margin", config.margin, 8, 30, 1, "mm")}</label>
       </div>
-      <p class="input-help">横线间距用于横线纸、点阵纸、康奈尔笔记和读书笔记；页边距用于 A4 模式。</p>
+      <p class="input-help" data-template-size-help>${sizeMeta.help} 页边距用于 A4 模式。</p>
       <div class="two-fields">
         <label class="field"><span class="field-label">页面边框</span><select class="select" data-config="pageFrame"><option value="none" ${config.pageFrame === "none" ? "selected" : ""}>无边框</option><option value="classic" ${config.pageFrame === "classic" ? "selected" : ""}>经典边框</option><option value="rounded" ${config.pageFrame === "rounded" ? "selected" : ""}>圆角边框</option><option value="dashed" ${config.pageFrame === "dashed" ? "selected" : ""}>虚线边框</option></select></label>
         <label class="field"><span class="field-label">纸张分栏</span><select class="select" data-config="paperColumns"><option value="one" ${config.paperColumns !== "two" ? "selected" : ""}>单栏</option><option value="two" ${config.paperColumns === "two" ? "selected" : ""}>左右两栏</option></select></label>
@@ -1055,6 +1103,26 @@ function renderTemplateStyleConfig(config) {
       ${toggleRow("showPageNumbers", "显示页码", "在页脚右侧显示当前页码和总页数", config.showPageNumbers !== false)}
     </section>
   `;
+}
+
+function syncTemplateStyleControls(config) {
+  const meta = getTemplateSizeMeta(config.kind);
+  const label = document.querySelector("[data-template-size-label]");
+  const help = document.querySelector("[data-template-size-help]");
+  const sizeInput = document.querySelector('[data-config="lineSpacing"]');
+  const marginInput = document.querySelector('[data-config="margin"]');
+  const widthInput = document.querySelector('[data-config="lineWidth"]');
+  if (label) label.textContent = meta.label;
+  if (help) help.textContent = `${meta.help} 页边距用于 A4 模式。`;
+  if (sizeInput) {
+    sizeInput.min = String(meta.min);
+    sizeInput.max = String(meta.max);
+    sizeInput.step = String(meta.step);
+    sizeInput.value = String(config.lineSpacing);
+    sizeInput.disabled = config.kind === "blank";
+  }
+  if (marginInput) marginInput.value = String(config.margin);
+  if (widthInput) widthInput.value = String(config.lineWidth);
 }
 
 function renderSheetHeader(title, kicker, showMeta, metaLabels = ["姓名", "日期", "用时"]) {
@@ -1751,6 +1819,17 @@ function templateStyleVars(config) {
   return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
 }
 
+function getTemplatePageMetrics(config) {
+  const booklet = config.printLayout === "booklet32";
+  const margin = booklet ? 7 : clampTemplateNumber(config.margin, 8, 30, 15);
+  return {
+    booklet,
+    margin,
+    width: booklet ? 116 : 210 - margin * 2,
+    height: booklet ? 160 - (config.showHeader ? 13.5 : 0) : 282 - margin - (config.showHeader ? 30 : 0)
+  };
+}
+
 function renderTemplateOverlays(config) {
   const watermarkText = String(config.watermark || "").trim();
   const watermarkSize = Math.max(24, Math.min(72, 540 / Math.max(2, Array.from(watermarkText).length)));
@@ -1764,11 +1843,22 @@ function renderTemplateOverlays(config) {
 }
 
 function renderTemplateBody(kind, config = {}) {
+  const metrics = getTemplatePageMetrics(config);
+  const sizeMeta = getTemplateSizeMeta(kind);
+  const spacing = clampTemplateNumber(config.lineSpacing, sizeMeta.min, sizeMeta.max, sizeMeta.defaultSize);
   if (kind === "tianzige") {
-    return `<div class="tianzi-sheet">${Array.from({ length: 120 }, () => `<div class="grid-cell tian"></div>`).join("")}</div>`;
+    const gap = Math.max(1, Math.round(spacing * 0.1 * 10) / 10);
+    const columns = Math.max(1, Math.floor((metrics.width + gap) / (spacing + gap)));
+    const rows = Math.max(1, Math.floor((metrics.height + gap) / (spacing + gap)));
+    return `<div class="tianzi-sheet" style="--template-grid-cols:${columns};--template-cell-size:${spacing}mm;--template-cell-gap:${gap}mm">${Array.from({ length: columns * rows }, () => `<div class="grid-cell tian"></div>`).join("")}</div>`;
   }
   if (kind === "composition") {
-    return `<div class="composition-sheet">${Array.from({ length: 300 }, (_, index) => `<span>${index === 0 || index === 299 ? `<small class="sr-only">方格</small>` : ""}</span>`).join("")}</div><div class="composition-info"><span>每行 20 格 · 共 15 行</span><span>字数：__________</span></div>`;
+    const rowGap = Math.round(spacing * 0.36 * 100) / 100;
+    const columns = Math.max(1, Math.floor(metrics.width / spacing));
+    const reservedInfoHeight = metrics.booklet ? 5 : 8;
+    const rows = Math.max(1, Math.floor((metrics.height - reservedInfoHeight + rowGap) / (spacing + rowGap)));
+    const rowHtml = Array.from({ length: rows }, () => `<div class="composition-row">${Array.from({ length: columns }, () => `<span><small class="sr-only">方格</small></span>`).join("")}</div>`).join("");
+    return `<div class="composition-sheet" style="--composition-cols:${columns};--composition-cell:${spacing}mm;--composition-gap:${rowGap}mm" aria-label="每行 ${columns} 格，共 ${rows} 行">${rowHtml}</div><div class="composition-info"><span>每行 ${columns} 格 · 共 ${rows} 行</span><span>字数：__________</span></div>`;
   }
   if (kind === "fourline") {
     return `<div class="fourline-sheet">${Array.from({ length: 8 }, () => `<div class="english-guide"></div>`).join("")}</div>`;
@@ -1780,15 +1870,16 @@ function renderTemplateBody(kind, config = {}) {
     return `<div class="mistake-sheet">${Array.from({ length: 3 }, () => `<div class="mistake-card"><div class="mistake-main"><div class="template-label">题目与我的错误过程</div></div><div class="mistake-side"><div><div class="template-label">错因分析</div></div><div><div class="template-label">正确解法</div></div></div></div>`).join("")}</div>`;
   }
   if (kind === "pinyin-tian") {
-    const booklet = config.printLayout === "booklet32";
-    const cells = booklet ? 6 : 8;
-    const rows = booklet ? 5 : 6;
-    return `<div class="pinyin-tian-sheet" style="--pinyin-cols:${cells}">${Array.from({ length: rows }, () => `<div class="pinyin-tian-row">${Array.from({ length: cells }, () => `<div class="pinyin-tian-cell"><span class="pinyin-guide"></span><div class="grid-cell tian"></div></div>`).join("")}</div>`).join("")}</div>`;
+    const cellSize = metrics.booklet ? Math.min(spacing, 17) : spacing;
+    const guideHeight = Math.round(cellSize * 0.6 * 10) / 10;
+    const columnGap = metrics.booklet ? 1 : 1.5;
+    const minimumRowGap = 2;
+    const columns = Math.max(1, Math.floor((metrics.width + columnGap) / (cellSize + columnGap)));
+    const rows = Math.max(1, Math.floor((metrics.height + minimumRowGap) / (cellSize + guideHeight + minimumRowGap)));
+    return `<div class="pinyin-tian-sheet" style="--pinyin-cols:${columns};--pinyin-cell-size:${cellSize}mm;--pinyin-guide-height:${guideHeight}mm">${Array.from({ length: rows }, () => `<div class="pinyin-tian-row">${Array.from({ length: columns }, () => `<div class="pinyin-tian-cell"><span class="pinyin-guide"></span><div class="grid-cell tian"></div></div>`).join("")}</div>`).join("")}</div>`;
   }
   if (kind === "lined") {
-    const spacing = Math.min(12, Math.max(6, Number(config.lineSpacing) || 8));
-    const height = config.printLayout === "booklet32" ? 136 : config.showHeader === false ? 255 : 228;
-    const lineCount = Math.max(5, Math.floor(height / spacing));
+    const lineCount = Math.max(1, Math.floor(metrics.height / spacing));
     const column = `<div class="lined-column">${Array.from({ length: lineCount }, () => "<span></span>").join("")}</div>`;
     return `<div class="lined-sheet ${config.paperColumns === "two" ? "two-column" : ""}">${column}${config.paperColumns === "two" ? column : ""}</div>`;
   }
@@ -1798,7 +1889,7 @@ function renderTemplateBody(kind, config = {}) {
   if (kind === "blank") {
     return `<div class="blank-sheet ${config.paperColumns === "two" ? "two-column" : ""}"></div>`;
   }
-  return `<div class="reading-sheet"><div class="reading-box"><div class="template-label">书名 / 作者 / 阅读时间</div></div><div class="reading-box"><div class="template-label">主要人物与内容摘要</div></div><div class="reading-box wide"><div class="template-label">好词好句摘抄</div></div><div class="reading-box wide" style="min-height:55mm"><div class="template-label">我的感受与思考</div></div></div>`;
+  return `<div class="reading-sheet"><div class="reading-box"><div class="template-label">书名 / 作者 / 阅读时间</div></div><div class="reading-box"><div class="template-label">主要人物与内容摘要</div></div><div class="reading-box wide"><div class="template-label">好词好句摘抄</div></div><div class="reading-box wide"><div class="template-label">我的感受与思考</div></div></div>`;
 }
 
 function renderTemplateSheets(result, config) {
@@ -1894,6 +1985,7 @@ function applyControlValue(control, category) {
   const config = state.configs[category];
   const type = control.dataset.type;
   const previousFontScale = category === "math" ? Number(config.fontScale) || 100 : 100;
+  const previousTemplateKind = category === "template" ? config.kind : null;
 
   if (control.dataset.multi !== undefined) {
     const values = [...document.querySelectorAll(`[data-config="${key}"][data-multi="true"]:checked`)].map((item) => item.value);
@@ -1965,6 +2057,20 @@ function applyControlValue(control, category) {
   }
 
   if (category === "template") {
+    if (key === "kind" && previousTemplateKind !== config.kind) {
+      applyTemplateKindDefaults(config, previousTemplateKind);
+      syncTemplateStyleControls(config);
+    } else if (key === "lineSpacing") {
+      const meta = getTemplateSizeMeta(config.kind);
+      config.lineSpacing = clampTemplateNumber(config.lineSpacing, meta.min, meta.max, meta.defaultSize);
+      control.value = String(config.lineSpacing);
+    } else if (key === "margin") {
+      config.margin = clampTemplateNumber(config.margin, 8, 30, getTemplateSizeMeta(config.kind).defaultMargin);
+      control.value = String(config.margin);
+    } else if (key === "lineWidth") {
+      config.lineWidth = clampTemplateNumber(config.lineWidth, 0.1, 5, getTemplateSizeMeta(config.kind).defaultLineWidth);
+      control.value = String(config.lineWidth);
+    }
     if (key === "paperTheme") {
       const palette = TEMPLATE_THEMES[config.paperTheme];
       if (palette) {
@@ -2099,7 +2205,9 @@ document.addEventListener("click", (event) => {
 
   const templateLink = event.target.closest("[data-template-link]");
   if (templateLink) {
+    const previousKind = state.configs.template.kind;
     state.configs.template.kind = templateLink.dataset.templateLink;
+    applyTemplateKindDefaults(state.configs.template, previousKind);
     state.configs.template.title = "";
     return;
   }

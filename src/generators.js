@@ -532,7 +532,7 @@ export function getPictureWritingModePool(mode = "guided") {
 
 export const templateList = [
   { id: "tianzige", name: "田字格练习纸", description: "规范汉字占位，适合低年级练字。" },
-  { id: "composition", name: "方格作文纸", description: "20×15 方格，附字数提示。" },
+  { id: "composition", name: "方格作文纸", description: "20×20 方格，按纸张尺寸自动铺满并附字数提示。" },
   { id: "fourline", name: "英语四线三格", description: "标准四线三格英语书写纸。" },
   { id: "cornell", name: "康奈尔笔记", description: "线索栏、笔记栏与总结区。" },
   { id: "mistake", name: "错题整理本", description: "题目、错因、正解与复盘分区。" },
