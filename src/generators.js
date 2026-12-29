@@ -1060,7 +1060,7 @@ function createWordProblem(random, config) {
     }
     const item = pick(random, candidates);
     const scenarios = ["草地", "牧场", "公园草坪"];
-    return makeWordProblem(type, `${scenarios[randomInt(random, 0, 2)]}每天新长${item.growth}份草。现有草够${item.firstCows}头牛吃${item.firstDays}天，也够${item.secondCows}头牛吃${item.secondDays}天。够${item.thirdCows}头牛吃几天？`, `${item.answerDays}天`, makeWordSteps(`${item.firstCows}头牛${item.firstDays}天共吃${item.firstCows}×${item.firstDays}份，其中新长${item.growth}×${item.firstDays}份`, `原有草量是${item.original}份`, `${item.thirdCows}头牛每天吃掉${item.thirdCows}份，同时新长${item.growth}份，实际每天减少${item.thirdCows - item.growth}份`, `${item.original}÷${item.thirdCows - item.growth}＝${item.answerDays}天`));
+    return makeWordProblem(type, `${scenarios[randomInt(random, 0, 2)]}每天新长${item.growth}份草。现有草够${item.firstCows}头牛吃${item.firstDays}天，也够${item.secondCows}头牛吃${item.secondDays}天。够${item.thirdCows}头牛吃几天？`, `${item.answerDays}天`, makeWordSteps(`${item.firstCows}头牛${item.firstDays}天共吃${item.firstCows * item.firstDays}份，新长${item.growth * item.firstDays}份，原有${item.original}份`, `${item.thirdCows}头牛每天净减少${item.thirdCows}－${item.growth}＝${item.thirdCows - item.growth}份`, `${item.original}÷${item.thirdCows - item.growth}＝${item.answerDays}天`));
   }
 
   const digits = Array.from({ length: 9 }, (_, index) => index + 1);

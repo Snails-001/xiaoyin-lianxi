@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-49";
+} from "./generators.js?v=20261229-52";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1122,7 +1122,8 @@ function renderMathSheets(result, config) {
   const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
   const wordBaseFonts = { 1: 15, 2: 15, 3: 12 };
-  const baseFont = Math.max(8.5, wordMode ? wordBaseFonts[result.columns] || 10 : baseFonts[result.columns] || 17);
+  const wordBaseFont = result.columns === 2 && result.rows >= 10 ? 10 : wordBaseFonts[result.columns] || 10;
+  const baseFont = Math.max(8.5, wordMode ? wordBaseFont : baseFonts[result.columns] || 17);
   const scaledFont = baseFont * scale;
   const verticalFontCap = Math.max(8.5, ((rowHeight / 25.4) * 96 - 3) / 3.3);
   const wordFontCap = Math.min(result.columns <= 2 ? 18 : 14, Math.max(8.5, ((rowHeight / 25.4) * 96 - 4) / 3.8));
@@ -1816,7 +1817,7 @@ function applyControlValue(control, category) {
 
   if (category === "math" && key === "columns" && config.operations.includes("wordProblem")) {
     if (config.columns === 1) config.rows = 10;
-    else if (config.columns === 2) config.rows = 5;
+    else if (config.columns === 2) config.rows = Math.min(25, Math.max(5, Math.ceil(config.count / 2)));
     const rowsControl = document.querySelector('[data-config="rows"]');
     if (rowsControl) rowsControl.value = String(config.rows);
   }
