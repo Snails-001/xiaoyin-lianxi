@@ -70,22 +70,14 @@ export function getAutoMathLayout(count, operations = []) {
   return { columns: matched.columns, rows: matched.rows };
 }
 
-export function getResponsiveMathLayout(count, operations = [], fontScale = 100, showAnswers = false) {
+export function getResponsiveMathLayout(count, operations = [], fontScale = 100) {
   const base = getAutoMathLayout(count, operations);
   const scale = Number(fontScale) || 100;
+  if (scale <= 140) return base;
   const arithmeticOperations = new Set(["add", "sub", "chainAdd", "chainSub", "chainMixed", "mul", "div"]);
   if (!operations.some((operation) => arithmeticOperations.has(operation))) return base;
-  if (scale <= 140 && !showAnswers) return base;
   const hasChain = operations.some((operation) => ["chainAdd", "chainSub", "chainMixed"].includes(operation));
-  let maxColumns;
-  if (hasChain) {
-    if (showAnswers) maxColumns = scale > 130 ? 2 : 3;
-    else maxColumns = scale > 165 ? 2 : 3;
-  } else if (showAnswers) {
-    maxColumns = scale >= 130 ? 3 : 4;
-  } else {
-    maxColumns = scale > 180 ? 3 : 4;
-  }
+  const maxColumns = hasChain ? (scale > 165 ? 2 : 3) : (scale > 180 ? 3 : 4);
   return { columns: Math.min(base.columns, maxColumns), rows: base.rows };
 }
 

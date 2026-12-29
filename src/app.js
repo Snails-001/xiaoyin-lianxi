@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-23";
+} from "./generators.js?v=20261229-25";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -233,7 +233,7 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     merged.displayMode = ["horizontal", "vertical"].includes(merged.displayMode) ? merged.displayMode : "horizontal";
     const normalized = normalizeFontFields(merged);
     if (normalized.fontScale > 140) {
-      normalized.columns = Math.min(normalized.columns, getResponsiveMathLayout(normalized.count, normalized.operations, normalized.fontScale, normalized.showAnswers).columns);
+      normalized.columns = Math.min(normalized.columns, getResponsiveMathLayout(normalized.count, normalized.operations, normalized.fontScale).columns);
     }
     return normalized;
   }
@@ -269,7 +269,7 @@ function getBookletPictureTarget(config) {
 }
 
 function applyAutoMathLayout(config) {
-  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale, config.showAnswers);
+  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale);
   config.columns = layout.columns;
   config.rows = layout.rows;
   const columnsControl = document.querySelector('[data-config="columns"]');
@@ -279,7 +279,7 @@ function applyAutoMathLayout(config) {
 }
 
 function enforceMathColumnLimit(config) {
-  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale, config.showAnswers);
+  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale);
   if (config.columns <= layout.columns) return false;
   config.columns = layout.columns;
   const columnsControl = document.querySelector('[data-config="columns"]');
@@ -981,7 +981,7 @@ function renderMathProblem(problem, number, showAnswers, displayMode = "horizont
       return `<div class="math-problem arithmetic-problem vertical-problem">${numberHtml}<div class="vertical-calc"><span class="vertical-number vertical-top">${top}</span><span class="vertical-row"><b class="vertical-operator">${operator === "-" ? "−" : operator}</b><span class="vertical-number vertical-bottom">${bottom}</span></span><span class="vertical-rule"></span><span class="vertical-number vertical-result">${showAnswers ? escapeHtml(problem.answer) : ""}</span></div></div>`;
     }
   }
-  return `<div class="math-problem arithmetic-problem">${numberHtml}<span class="math-expression">${escapeHtml(problem.expression)}</span>${showAnswers ? `<span class="answer">${escapeHtml(problem.answer)}</span>` : ""}</div>`;
+  return `<div class="math-problem arithmetic-problem">${numberHtml}<span class="math-expression-wrap"><span class="math-expression">${escapeHtml(problem.expression)}</span>${showAnswers ? `<span class="answer">${escapeHtml(problem.answer)}</span>` : ""}</span></div>`;
 }
 
 function renderMathSheets(result, config) {
@@ -991,8 +991,7 @@ function renderMathSheets(result, config) {
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
-  const answerAdjustment = config.showAnswers && result.columns >= 7 ? 0.8 : config.showAnswers && result.columns === 6 ? 0.5 : 0;
-  const baseFont = Math.max(8.5, (baseFonts[result.columns] || 17) - answerAdjustment);
+  const baseFont = Math.max(8.5, baseFonts[result.columns] || 17);
   const scaledFont = baseFont * scale;
   const verticalFontCap = Math.max(8.5, ((rowHeight / 25.4) * 96 - 3) / 3.3);
   const font = verticalMode ? Math.min(scaledFont, verticalFontCap) : scaledFont;
@@ -1006,7 +1005,6 @@ function renderMathSheets(result, config) {
   return result.pages.map((problems, pageIndex) => `
     <article class="sheet-page math-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
-      ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在题目中，打印前可关闭“显示参考答案”。</p>` : ""}
       <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
         ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers, result.displayMode)).join("")}
       </div>
@@ -1650,11 +1648,6 @@ function applyControlValue(control, category) {
         applyAutoMathLayout(config);
       }
     }
-  }
-
-  if (key === "showAnswers" && category === "math") {
-    if (config.autoLayout) applyAutoMathLayout(config);
-    else if (config.showAnswers) enforceMathColumnLimit(config);
   }
 
   if (key === "count" && category === "math") {

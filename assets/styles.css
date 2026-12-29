@@ -1528,13 +1528,6 @@ svg {
   text-align: center;
 }
 
-.sheet-answer-note {
-  margin: 0 0 3mm;
-  color: #348b5b;
-  font-size: calc(9px * var(--font-scale, 1));
-  font-weight: 700;
-}
-
 .math-grid {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
@@ -1576,6 +1569,13 @@ svg {
   min-width: 0;
 }
 
+.math-expression-wrap {
+  position: relative;
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .arithmetic-problem .math-expression {
   word-spacing: -0.09em;
   letter-spacing: -0.03em;
@@ -1588,6 +1588,15 @@ svg {
   color: #2ea568;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.arithmetic-problem .math-expression-wrap .answer {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  min-width: 0;
+  margin-left: 0.35em;
+  transform: translateY(-50%);
 }
 
 .vertical-problem .problem-number {
