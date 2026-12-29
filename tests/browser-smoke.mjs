@@ -130,6 +130,16 @@ try {
     assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet'); return sheet.scrollHeight <= sheet.clientHeight + 2; })()"), `Word-problem type ${value} should fit inside the A4 page`);
   }
   assert(await evaluate("document.querySelector('#preview-title').textContent === '一年级混合题练习'"), "Mixed option should update the worksheet title");
+  assert(await evaluate("document.querySelector('[data-config=\"wordProblemDiagram\"]') && !document.querySelector('[data-config=\"wordProblemDiagram\"]').checked"), "Word-problem settings should expose a diagram-mode toggle");
+  await evaluate("(() => { const node = document.querySelector('[data-config=\"wordProblemDiagram\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 20 && document.querySelector('[data-config=\"columns\"]').value === '1' && document.querySelectorAll('#preview-sheets .math-sheet').length === 2");
+  for (const value of ["queue", "planting", "age", "interval", "multiple", "inclusion", "profitLoss", "sumDiff", "payment", "grocery", "stairs", "rope", "overlap", "returnTrip", "half", "chickenRabbit", "cowGrass", "digits", "mixed"]) {
+    await evaluate(`(() => { const node = document.querySelector('[data-config="wordProblemType"]'); node.value = '${value}'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await waitFor(`document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 20`);
+    assert(await evaluate("new Set([...document.querySelectorAll('#preview-sheets .word-problem-text')].map((node) => node.textContent)).size === 20"), `Diagram mode ${value} should keep 20 unique prompts`);
+    assert(await evaluate("[...document.querySelectorAll('#preview-sheets .word-problem-diagram svg')].every((svg) => svg.querySelectorAll('path,line,circle,rect').length >= 2)"), `Diagram mode ${value} should render a visual aid for every problem`);
+    assert(await evaluate("[...document.querySelectorAll('#preview-sheets .math-sheet')].every((sheet) => sheet.scrollHeight <= sheet.clientHeight + 2)"), `Diagram mode ${value} should fit inside every A4 page`);
+  }
 
   await evaluate("location.hash = '#/create/math/add'");
   await waitFor("location.hash === '#/create/math/add-sub' && document.querySelectorAll('#preview-sheets .math-problem').length === 30");

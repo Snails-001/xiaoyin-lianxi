@@ -1611,8 +1611,31 @@ svg {
 }
 
 .word-problem-content {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 2mm;
+  min-width: 0;
+}
+
+.word-problem-copy {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.word-problem-diagram {
+  flex: 0 0 40mm;
+  width: 40mm;
+  padding: 1mm;
+  background: #f8fbf9;
+  border: 0.6px solid #b8c9bf;
+  border-radius: 1.5mm;
+}
+
+.word-diagram-svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .word-problem-text {

@@ -1127,7 +1127,8 @@ export function generateMath(config = {}) {
   const operations = (config.operations || ["add", "sub"]).filter((item) => validOperations.includes(item));
   const safeOperations = operations.length ? operations : ["add"];
   const count = Math.min(200, Math.max(5, Number(config.count) || 30));
-  const columns = Math.min(8, Math.max(2, Number(config.columns) || 4));
+  const minColumns = safeOperations.includes("wordProblem") ? 1 : 2;
+  const columns = Math.min(8, Math.max(minColumns, Number(config.columns) || 4));
   const rows = Math.min(25, Math.max(4, Number(config.rows) || 8));
   const random = makeRandom(config.seed ?? DEFAULT_SEED);
   const displayMode = config.displayMode === "vertical" && safeOperations.every((item) => item === "add" || item === "sub") ? "vertical" : "horizontal";

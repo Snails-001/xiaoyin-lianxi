@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-43";
+} from "./generators.js?v=20261229-45";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -188,6 +188,7 @@ function defaultConfig(category, subjectType = null) {
       clockInterval: "five",
       displayMode: "horizontal",
       wordProblemType: "queue",
+      wordProblemDiagram: false,
       autoLayout: true,
       showAnswers: false,
       showMeta: true,
@@ -266,7 +267,12 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, mathPreset: getMathPresetSlug(type, operations), operations };
     merged.displayMode = ["horizontal", "vertical"].includes(merged.displayMode) ? merged.displayMode : "horizontal";
     merged.wordProblemType = mathOptions.wordProblemTypes.some((item) => item.value === merged.wordProblemType) ? merged.wordProblemType : "queue";
+    merged.wordProblemDiagram = merged.wordProblemDiagram === true;
     const normalized = normalizeFontFields(merged);
+    if (normalized.wordProblemDiagram && normalized.operations.includes("wordProblem")) {
+      normalized.columns = 1;
+      normalized.rows = 10;
+    }
     if (normalized.fontScale >= 140) {
       normalized.columns = Math.min(normalized.columns, getResponsiveMathLayout(normalized.count, normalized.operations, normalized.fontScale).columns);
     }
@@ -316,7 +322,7 @@ function getTemplateBookletPageTarget(config) {
 }
 
 function applyAutoMathLayout(config) {
-  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale);
+  const layout = config.operations.includes("wordProblem") && config.wordProblemDiagram ? { columns: 1, rows: 10 } : getResponsiveMathLayout(config.count, config.operations, config.fontScale);
   config.columns = layout.columns;
   config.rows = layout.rows;
   const columnsControl = document.querySelector('[data-config="columns"]');
@@ -326,7 +332,7 @@ function applyAutoMathLayout(config) {
 }
 
 function enforceMathColumnLimit(config) {
-  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale);
+  const layout = config.operations.includes("wordProblem") && config.wordProblemDiagram ? { columns: 1, rows: 10 } : getResponsiveMathLayout(config.count, config.operations, config.fontScale);
   if (config.columns <= layout.columns) return false;
   config.columns = layout.columns;
   const columnsControl = document.querySelector('[data-config="columns"]');
@@ -822,6 +828,7 @@ function renderMathConfig(config, mathSpec) {
   const basicArithmetic = mathSpec.slug === "add-sub";
   const chainArithmetic = mathSpec.slug === "chain";
   const multiplyOrDivide = operation === "mul" || operation === "div";
+  const columnOptions = operation === "wordProblem" ? [1, ...mathOptions.columns] : mathOptions.columns;
   let topicSettings = "";
 
   if (basicArithmetic || chainArithmetic) {
@@ -847,6 +854,7 @@ function renderMathConfig(config, mathSpec) {
   } else if (operation === "wordProblem") {
     topicSettings = `
       <label class="field"><span class="field-label">应用题类型</span><select class="select" data-config="wordProblemType">${mathOptions.wordProblemTypes.map((item) => `<option value="${item.value}" ${config.wordProblemType === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+      ${toggleRow("wordProblemDiagram", "画图思路", "显示答案时在右侧展示点图、线段图、集合图等示意图", config.wordProblemDiagram)}
       <p class="input-help">支持 18 类题型和混合题；每次随机生成情境和数字，题目会自动去重；开启“显示参考答案”后会同时显示答案和简短解题思路。</p>
     `;
   } else {
@@ -870,7 +878,7 @@ function renderMathConfig(config, mathSpec) {
       <h2>题量与版式</h2>
       <div class="two-fields">
         <label class="field"><span class="field-label">题目数量</span><select class="select" data-config="count" data-type="number">${mathOptions.counts.map((value) => `<option value="${value}" ${config.count === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
-        <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${mathOptions.columns.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
+        <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${columnOptions.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
       </div>
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rows" data-type="number">${mathOptions.rows.map((value) => `<option value="${value}" ${config.rows === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
       <p class="input-help">选择题量时会自动设置合适的列数和行数，自动分配后仍可手动调整；字体达到 140% 及以上时会自动减少列数并按需增加页数，避免算式换行。</p>
@@ -1026,10 +1034,70 @@ function renderClockSvg(clock) {
   `;
 }
 
-function renderMathProblem(problem, number, showAnswers, displayMode = "horizontal") {
+function renderWordDiagram(problem) {
+  const answerNumber = Math.min(12, Math.max(2, Number((problem.answer.match(/\d+/) || [])[0]) || 4));
+  const numbers = (problem.prompt.match(/\d+/g) || []).map(Number);
+  const accent = "#2f8f5b";
+  const line = "stroke='#405149' stroke-width='1.6' stroke-linecap='round'";
+  let art = "";
+  if (problem.wordType === "queue") {
+    const count = Math.min(11, Math.max(4, answerNumber));
+    const dots = Array.from({ length: count }, (_, index) => {
+      const x = 14 + index * (152 / Math.max(1, count - 1));
+      return `<circle cx='${x.toFixed(1)}' cy='36' r='${index === Math.floor(count / 2) ? 6 : 4.5}' fill='${index === Math.floor(count / 2) ? accent : "#d5ddd8"}' stroke='#33443b'/><text x='${x.toFixed(1)}' y='58' text-anchor='middle' font-size='7'>${index + 1}</text>`;
+    }).join("");
+    art = `<line x1='8' y1='36' x2='172' y2='36' ${line}/>${dots}<text x='90' y='76' text-anchor='middle' font-size='8'>先数两边，再加本人</text>`;
+  } else if (problem.wordType === "planting") {
+    const count = Math.min(10, Math.max(3, answerNumber));
+    const points = Array.from({ length: count }, (_, index) => `<circle cx='${16 + index * (148 / Math.max(1, count - 1))}' cy='38' r='5' fill='${index === 0 || index === count - 1 ? accent : "#78b889"}'/>`).join("");
+    art = `<line x1='10' y1='38' x2='170' y2='38' ${line}/>${points}<path d='M24 56H156' stroke='#86968d' stroke-dasharray='4 3'/><text x='90' y='74' text-anchor='middle' font-size='8'>先数间隔，再看两端</text>`;
+  } else if (problem.wordType === "age") {
+    art = `<text x='35' y='20' text-anchor='middle' font-size='8'>年龄小</text><rect x='18' y='28' width='34' height='24' rx='4' fill='#9fc8e8'/><text x='132' y='20' text-anchor='middle' font-size='8'>年龄大</text><rect x='112' y='16' width='40' height='36' rx='4' fill='#f0b77c'/><path d='M58 42h48' stroke='${accent}' stroke-width='2'/><text x='90' y='37' text-anchor='middle' font-size='8'>相差不变</text><text x='90' y='74' text-anchor='middle' font-size='8'>两人每年一起长1岁</text>`;
+  } else if (problem.wordType === "interval") {
+    const count = Math.min(8, Math.max(3, answerNumber + (problem.prompt.includes("锯") || problem.prompt.includes("剪") ? 1 : 0)));
+    const ticks = Array.from({ length: count }, (_, index) => `<line x1='${18 + index * (144 / Math.max(1, count - 1))}' y1='27' x2='${18 + index * (144 / Math.max(1, count - 1))}' y2='50' stroke='#405149' stroke-width='1.5'/>`).join("");
+    art = `<line x1='14' y1='39' x2='166' y2='39' ${line}/>${ticks}<text x='90' y='72' text-anchor='middle' font-size='8'>点与点之间就是间隔</text>`;
+  } else if (problem.wordType === "multiple") {
+    const small = Math.min(5, Math.max(2, numbers[0] || 3));
+    const rows = [0, 1].map((row) => Array.from({ length: row === 0 ? small : Math.min(10, small * 2) }, (_, index) => `<circle cx='${26 + index * 15}' cy='${26 + row * 24}' r='4.5' fill='${row === 0 ? "#8fc5e4" : accent}'/>`).join("")).join("");
+    art = `${rows}<text x='8' y='29' font-size='7'>1份</text><text x='8' y='53' font-size='7'>几倍</text><text x='90' y='76' text-anchor='middle' font-size='8'>先找1份，再数有几个1份</text>`;
+  } else if (problem.wordType === "inclusion") {
+    art = `<circle cx='68' cy='39' r='31' fill='#8fc5e4' fill-opacity='.55' stroke='#405149'/><circle cx='112' cy='39' r='31' fill='#f0b77c' fill-opacity='.55' stroke='#405149'/><text x='45' y='42' font-size='9'>A</text><text x='135' y='42' font-size='9'>B</text><text x='90' y='43' text-anchor='middle' font-size='8'>重复</text><text x='90' y='80' text-anchor='middle' font-size='8'>中间部分只能算一次</text>`;
+  } else if (problem.wordType === "profitLoss") {
+    art = `<text x='32' y='23' text-anchor='middle' font-size='8'>多出的</text><g fill='#8fc5e4'>${Array.from({ length: 4 }, (_, index) => `<circle cx='${16 + index * 11}' cy='37' r='4'/>`).join("")}</g><text x='138' y='23' text-anchor='middle' font-size='8'>缺少的</text><g fill='#f0b77c'>${Array.from({ length: 3 }, (_, index) => `<circle cx='${122 + index * 11}' cy='37' r='4'/>`).join("")}</g><path d='M55 55h70' stroke='${accent}' stroke-width='2'/><text x='90' y='73' text-anchor='middle' font-size='8'>多＋少＝两次相差总数</text>`;
+  } else if (problem.wordType === "sumDiff") {
+    art = `<rect x='16' y='22' width='74' height='17' rx='4' fill='#8fc5e4'/><rect x='16' y='45' width='116' height='17' rx='4' fill='#f0b77c'/><path d='M90 50h42' stroke='${accent}' stroke-width='2'/><text x='111' y='47' text-anchor='middle' font-size='7'>多出的</text><text x='90' y='78' text-anchor='middle' font-size='8'>去掉多出的，剩下的平均分</text>`;
+  } else if (problem.wordType === "payment") {
+    art = `<circle cx='42' cy='38' r='23' fill='#f0c86c' stroke='#9a7b32'/><text x='42' y='43' text-anchor='middle' font-size='13'>¥</text><path d='M72 38h42' stroke='${accent}' stroke-width='2'/><path d='M106 32l8 6-8 6' fill='none' stroke='${accent}' stroke-width='2'/><circle cx='142' cy='38' r='17' fill='#b9dcc8'/><text x='142' y='42' text-anchor='middle' font-size='8'>找零</text><text x='90' y='75' text-anchor='middle' font-size='8'>付出的钱－用掉的钱</text>`;
+  } else if (problem.wordType === "grocery") {
+    art = `<path d='M46 35h88l-9 31H55Z' fill='#e5bd8a' stroke='#805f3e'/><path d='M64 36c3-20 49-20 52 0' fill='none' stroke='#805f3e' stroke-width='2'/><circle cx='70' cy='49' r='7' fill='#ef8c73'/><circle cx='93' cy='51' r='8' fill='#83bf70'/><circle cx='116' cy='48' r='7' fill='#f0c75e'/><text x='90' y='79' text-anchor='middle' font-size='8'>先看单价、数量或总数</text>`;
+  } else if (problem.wordType === "stairs") {
+    art = `<path d='M18 66h25V55h25V44h25V33h25V22h29' fill='none' stroke='#405149' stroke-width='2'/><path d='M22 22h25v11h25v11h25v11h25v11h25' fill='none' stroke='${accent}' stroke-width='2' stroke-dasharray='4 3'/><text x='90' y='79' text-anchor='middle' font-size='8'>从1楼到几楼，只走几减1层</text>`;
+  } else if (problem.wordType === "rope") {
+    const cuts = Math.min(6, Math.max(1, numbers[0] || 3));
+    const marks = Array.from({ length: cuts }, (_, index) => { const x = 22 + index * (136 / (cuts + 1)); return `<path d='M${x} 28l8 22M${x + 8} 28l-8 22' stroke='#d95c50' stroke-width='2'/>`; }).join("");
+    art = `<line x1='12' y1='39' x2='168' y2='39' stroke='#9a6b45' stroke-width='5' stroke-linecap='round'/>${marks}<text x='90' y='74' text-anchor='middle' font-size='8'>段数比剪的次数多1</text>`;
+  } else if (problem.wordType === "overlap") {
+    art = `<rect x='22' y='24' width='86' height='34' rx='5' fill='#8fc5e4' fill-opacity='.75' stroke='#405149'/><rect x='72' y='24' width='86' height='34' rx='5' fill='#f0b77c' fill-opacity='.72' stroke='#405149'/><text x='90' y='45' text-anchor='middle' font-size='8'>重叠算1次</text><text x='90' y='75' text-anchor='middle' font-size='8'>总长要减去一次重叠</text>`;
+  } else if (problem.wordType === "returnTrip") {
+    art = `<circle cx='20' cy='41' r='8' fill='#78b889'/><circle cx='157' cy='41' r='8' fill='#f0b77c'/><path d='M30 34h118' stroke='${accent}' stroke-width='2'/><path d='M139 28l9 6-9 6' fill='none' stroke='${accent}' stroke-width='2'/><path d='M150 50H32' stroke='#d95c50' stroke-width='2' stroke-dasharray='5 3'/><path d='M41 44l-9 6 9 6' fill='none' stroke='#d95c50' stroke-width='2'/><text x='90' y='76' text-anchor='middle' font-size='8'>去了又回，同一段路走了2次</text>`;
+  } else if (problem.wordType === "half") {
+    art = `<circle cx='90' cy='38' r='29' fill='#f5f0df' stroke='#405149' stroke-width='1.5'/><path d='M90 9a29 29 0 0 1 0 58Z' fill='#8fc5e4'/><line x1='90' y1='9' x2='90' y2='67' stroke='#405149'/><text x='65' y='42' text-anchor='middle' font-size='8'>一半</text><text x='116' y='42' text-anchor='middle' font-size='8'>一半</text><text x='90' y='79' text-anchor='middle' font-size='8'>平均分成2份，取其中1份</text>`;
+  } else if (problem.wordType === "chickenRabbit") {
+    art = `<rect x='14' y='18' width='66' height='40' rx='6' fill='#e7f1ea' stroke='#405149'/><text x='47' y='34' text-anchor='middle' font-size='9'>假设全是鸡</text><text x='47' y='50' text-anchor='middle' font-size='8'>每只2条腿</text><path d='M84 38h17' stroke='${accent}' stroke-width='2'/><path d='M94 32l8 6-8 6' fill='none' stroke='${accent}' stroke-width='2'/><rect x='105' y='18' width='62' height='40' rx='6' fill='#fff0df' stroke='#405149'/><text x='136' y='34' text-anchor='middle' font-size='9'>换成兔</text><text x='136' y='50' text-anchor='middle' font-size='8'>每只多2条</text><text x='90' y='76' text-anchor='middle' font-size='8'>多出的腿每2条对应1只兔</text>`;
+  } else if (problem.wordType === "cowGrass") {
+    art = `<rect x='20' y='42' width='35' height='24' fill='#8fcf74'/><rect x='61' y='29' width='35' height='37' fill='#b8df84'/><rect x='102' y='16' width='35' height='50' fill='#e2c06c'/><text x='37' y='76' text-anchor='middle' font-size='7'>原有</text><text x='78' y='76' text-anchor='middle' font-size='7'>新长</text><text x='119' y='76' text-anchor='middle' font-size='7'>牛吃掉</text><circle cx='154' cy='34' r='14' fill='#f0e7d6' stroke='#405149'/><text x='154' y='38' text-anchor='middle' font-size='11'>牛</text>`;
+  } else {
+    art = `<rect x='22' y='20' width='38' height='44' rx='5' fill='#8fc5e4' stroke='#405149'/><rect x='70' y='20' width='38' height='44' rx='5' fill='#f0b77c' stroke='#405149'/><rect x='118' y='20' width='38' height='44' rx='5' fill='#b9dca5' stroke='#405149'/><text x='41' y='47' text-anchor='middle' font-size='14'>百</text><text x='89' y='47' text-anchor='middle' font-size='14'>十</text><text x='137' y='47' text-anchor='middle' font-size='14'>个</text><text x='90' y='77' text-anchor='middle' font-size='8'>先确定每一位有几种选法</text>`;
+  }
+  return `<svg class="word-diagram-svg" viewBox="0 0 180 84" role="img" aria-label="${escapeHtml(problem.typeLabel)}画图思路">${art}</svg>`;
+}
+
+function renderMathProblem(problem, number, showAnswers, displayMode = "horizontal", diagramMode = false) {
   const numberHtml = `<span class="problem-number">${number}.</span>`;
   if (problem.kind === "word") {
-    return `<div class="math-problem word-problem">${numberHtml}<div class="word-problem-content"><p class="word-problem-text">${escapeHtml(problem.prompt)}</p>${showAnswers ? `<div class="word-problem-answer"><b>答：</b>${escapeHtml(problem.answer)}<span>思路：${escapeHtml(problem.explanation)}</span></div>` : ""}</div></div>`;
+    const diagram = showAnswers && diagramMode ? `<div class="word-problem-diagram">${renderWordDiagram(problem)}</div>` : "";
+    return `<div class="math-problem word-problem ${diagram ? "has-diagram" : ""}">${numberHtml}<div class="word-problem-content"><div class="word-problem-copy"><p class="word-problem-text">${escapeHtml(problem.prompt)}</p>${showAnswers ? `<div class="word-problem-answer"><b>答：</b>${escapeHtml(problem.answer)}<span>思路：${escapeHtml(problem.explanation)}</span></div>` : ""}</div>${diagram}</div></div>`;
   }
   if (problem.kind === "conversion") {
     const slots = problem.slots || [{ answer: problem.answer, after: problem.after }];
@@ -1074,7 +1142,7 @@ function renderMathSheets(result, config) {
     <article class="sheet-page math-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
       <div class="math-grid ${wordMode ? "word-grid" : ""} ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
-        ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers, result.displayMode)).join("")}
+        ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers, result.displayMode, config.wordProblemDiagram)).join("")}
       </div>
       ${renderSheetFooter(pageIndex + 1, totalPages)}
     </article>
@@ -1766,6 +1834,11 @@ function applyControlValue(control, category) {
         applyAutoMathLayout(config);
       }
     }
+  }
+
+  if (key === "wordProblemDiagram" && category === "math" && config.operations.includes("wordProblem")) {
+    config.autoLayout = true;
+    applyAutoMathLayout(config);
   }
 
   if (key === "count" && category === "math") {
