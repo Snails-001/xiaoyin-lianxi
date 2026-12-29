@@ -9,6 +9,7 @@ import {
   generatePictureWriting,
   generateWorksheet,
   getAutoMathLayout,
+  getPictureWritingModePool,
   getResponsiveMathLayout,
   mathOptions,
   pictureWritingScenes,
@@ -268,12 +269,18 @@ test("汉字字帖解析预设、拼音与自定义词语", () => {
 });
 
 test("一年级看图写话随机分配原创场景并支持引导与横线模式", () => {
-  assert.ok(pictureWritingScenes.length >= 100);
+  assert.equal(pictureWritingScenes.length, 150);
+  for (const mode of ["model", "guided", "independent"]) {
+    const pool = getPictureWritingModePool(mode);
+    assert.equal(pool.length, 150);
+    assert.ok(pool.every((scene) => scene.modes.includes(mode)));
+  }
   assert.equal(new Set(pictureWritingScenes.map((scene) => scene.id)).size, pictureWritingScenes.length);
   assert.equal(new Set(pictureWritingScenes.map((scene) => scene.title)).size, pictureWritingScenes.length);
   assert.equal(new Set(pictureWritingScenes.map((scene) => scene.sentence)).size, pictureWritingScenes.length);
   assert.equal(new Set(pictureWritingScenes.map((scene) => scene.story.cause)).size, pictureWritingScenes.length);
   for (const scene of pictureWritingScenes) {
+    assert.deepEqual(scene.modes, ["model", "guided", "independent"]);
     assert.ok(scene.id && scene.title && scene.time && scene.place && scene.people && scene.event);
     assert.ok(scene.words.length >= 4 && scene.starter);
     assert.equal(scene.choices.who.length, 2);

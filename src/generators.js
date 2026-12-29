@@ -460,10 +460,26 @@ function buildPictureWritingVariations() {
   return generated;
 }
 
+const PICTURE_WRITING_MODES = ["model", "guided", "independent"];
+
+function getPictureWritingSceneModes(scene) {
+  const checks = {
+    model: Array.isArray(scene.modelLines) && scene.modelLines.length >= 4 && scene.modelLines.every((line) => line.text && line.pinyin),
+    guided: ["who", "place", "event"].every((key) => scene.choices?.[key]?.length >= 2) && Boolean(scene.sentence && scene.starter),
+    independent: Boolean(scene.story?.cause && scene.story?.process && scene.story?.result && scene.personTags?.length === 2)
+  };
+  return PICTURE_WRITING_MODES.filter((mode) => checks[mode]);
+}
+
 export const pictureWritingScenes = [
   ...basePictureWritingScenes.map((scene) => ({ ...scene, templateId: scene.id, paletteIndex: 0 })),
   ...buildPictureWritingVariations()
-];
+].map((scene) => ({ ...scene, modes: getPictureWritingSceneModes(scene) }));
+
+export function getPictureWritingModePool(mode = "guided") {
+  const normalizedMode = PICTURE_WRITING_MODES.includes(mode) ? mode : "guided";
+  return pictureWritingScenes.filter((scene) => scene.modes.includes(normalizedMode));
+}
 
 export const templateList = [
   { id: "tianzige", name: "田字格练习纸", description: "规范汉字占位，适合低年级练字。" },
@@ -870,8 +886,9 @@ export function generateEnglish(config = {}) {
 
 export function generatePictureWriting(config = {}) {
   const count = Math.min(4, Math.max(1, Number(config.pictureCount) || 1));
+  const pictureMode = ["model", "guided", "independent"].includes(config.pictureMode) ? config.pictureMode : "guided";
   const random = makeRandom(config.seed ?? DEFAULT_SEED);
-  const shuffled = [...pictureWritingScenes];
+  const shuffled = [...getPictureWritingModePool(pictureMode)];
   for (let index = shuffled.length - 1; index > 0; index -= 1) {
     const swapIndex = randomInt(random, 0, index);
     [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
@@ -881,7 +898,7 @@ export function generatePictureWriting(config = {}) {
     category: "chinese",
     kind: "pictureWriting",
     title: String(config.title || "").trim() || "一年级看图写话专项训练",
-    pictureMode: ["model", "guided", "independent"].includes(config.pictureMode) ? config.pictureMode : "guided",
+    pictureMode,
     writingStyle: config.writingStyle === "lines" ? "lines" : "square",
     pages,
     total: pages.length
