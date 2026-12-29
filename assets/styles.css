@@ -1599,6 +1599,43 @@ svg {
   transform: translateY(-50%);
 }
 
+.word-problem {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  padding: 1.2mm 0;
+  font-family: var(--sans);
+}
+
+.word-problem .problem-number {
+  margin-top: 0.2em;
+}
+
+.word-problem-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.word-problem-text {
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--content-weight, 400);
+  line-height: 1.35;
+}
+
+.word-problem-answer {
+  margin-top: 0.35em;
+  color: #218d55;
+  font-size: 0.82em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.word-problem-answer span {
+  margin-left: 0.45em;
+  color: #4f5a54;
+  font-weight: 500;
+}
+
 .vertical-calc {
   display: inline-flex;
   flex: 0 1 auto;

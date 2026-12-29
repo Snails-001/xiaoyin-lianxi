@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-39";
+} from "./generators.js?v=20261229-41";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -56,7 +56,8 @@ const MATH_TYPES = [
   { slug: "time-convert", operation: "timeConvert", name: "时间单位换算", symbol: "时", description: "天、时、分、秒基础换算与复合单位改写。" },
   { slug: "clock-read", operation: "clockRead", name: "认识钟表", symbol: "钟", description: "随机生成模拟钟面，练习整时、半时和几时几分。" },
   { slug: "mul", operation: "mul", name: "乘法练习", symbol: "×", description: "表内乘法口算，可设置最大因数、题量与版式。" },
-  { slug: "div", operation: "div", name: "除法练习", symbol: "÷", description: "表内除法口算，自动生成能够整除的题目。" }
+  { slug: "div", operation: "div", name: "除法练习", symbol: "÷", description: "表内除法口算，自动生成能够整除的题目。" },
+  { slug: "word-problems", operation: "wordProblem", name: "一年级应用题", symbol: "题", description: "排队、植树、年龄、间隔、盈亏、鸡兔同笼等18类应用题。" }
 ];
 const MATH_TYPE_BY_SLUG = {};
 const MATH_TYPE_BY_OPERATION = {};
@@ -170,14 +171,15 @@ function defaultConfig(category, subjectType = null) {
     const type = resolveMathType(subjectType);
     const source = typeof subjectType === "string" ? { mathType: subjectType } : subjectType || {};
     const operations = normalizeMathOperations(type, source);
-    const layout = getAutoMathLayout(30, operations);
+    const defaultCount = type.operation === "wordProblem" ? 20 : 30;
+    const layout = getAutoMathLayout(defaultCount, operations);
     return {
       title: "",
       mathType: type.slug,
       mathPreset: getMathPresetSlug(type, operations),
       operations,
       range: 20,
-      count: 30,
+      count: defaultCount,
       columns: layout.columns,
       rows: layout.rows,
       carryMode: "mixed",
@@ -185,6 +187,7 @@ function defaultConfig(category, subjectType = null) {
       timeLevel: "basic",
       clockInterval: "five",
       displayMode: "horizontal",
+      wordProblemType: "queue",
       autoLayout: true,
       showAnswers: false,
       showMeta: true,
@@ -262,6 +265,7 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     const operations = normalizeMathOperations(type, source);
     const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, mathPreset: getMathPresetSlug(type, operations), operations };
     merged.displayMode = ["horizontal", "vertical"].includes(merged.displayMode) ? merged.displayMode : "horizontal";
+    merged.wordProblemType = mathOptions.wordProblemTypes.some((item) => item.value === merged.wordProblemType) ? merged.wordProblemType : "queue";
     const normalized = normalizeFontFields(merged);
     if (normalized.fontScale >= 140) {
       normalized.columns = Math.min(normalized.columns, getResponsiveMathLayout(normalized.count, normalized.operations, normalized.fontScale).columns);
@@ -681,7 +685,7 @@ function renderFooter() {
 
 function renderSubjectHub(category) {
   const info = {
-    math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "六种练习页面覆盖加减、连加连减、时间换算、钟表和乘除法，打开后即可调整题型、题量、版式并打印 A4 练习纸。", facts: [["6", "种数学练习"], ["A4", "自动排版"], ["随机", "重新出题"]] },
+    math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "七种练习页面覆盖加减、连加连减、时间换算、钟表、乘除法和18类一年级应用题，打开后即可调整题型、题量、版式并打印 A4 练习纸。", facts: [["7", "种数学练习"], ["18", "类应用题"], ["A4", "自动排版"]] },
     chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "六种语文练习分别使用独立页面，包含字帖、描红、拼音例词和一年级看图写话。", facts: [["6", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
     english: { label: "英语书写练习", title: "选择一种书写内容", intro: "五种英语练习统一采用四线三格，字母书写卡片可切换大写与小写，并支持多遍描红和自定义内容。", facts: [["5", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
   }[category];
@@ -839,6 +843,11 @@ function renderMathConfig(config, mathSpec) {
     topicSettings = `
       <label class="field"><span class="field-label">换算难度</span><select class="select" data-config="timeLevel">${mathOptions.timeLevels.map((item) => `<option value="${item.value}" ${config.timeLevel === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
       <p class="input-help">基础模式练习天、时、分、秒之间的直接换算；进阶模式会加入“1时20分＝（ ）分”和“124分＝（ ）时（ ）分”等复合单位题。</p>
+    `;
+  } else if (operation === "wordProblem") {
+    topicSettings = `
+      <label class="field"><span class="field-label">应用题类型</span><select class="select" data-config="wordProblemType">${mathOptions.wordProblemTypes.map((item) => `<option value="${item.value}" ${config.wordProblemType === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
+      <p class="input-help">每次随机生成情境和数字，题目会自动去重；开启“显示参考答案”后会同时显示答案和简短解题思路。</p>
     `;
   } else {
     topicSettings = `
@@ -1019,6 +1028,9 @@ function renderClockSvg(clock) {
 
 function renderMathProblem(problem, number, showAnswers, displayMode = "horizontal") {
   const numberHtml = `<span class="problem-number">${number}.</span>`;
+  if (problem.kind === "word") {
+    return `<div class="math-problem word-problem">${numberHtml}<div class="word-problem-content"><p class="word-problem-text">${escapeHtml(problem.prompt)}</p>${showAnswers ? `<div class="word-problem-answer"><b>答：</b>${escapeHtml(problem.answer)}<span>思路：${escapeHtml(problem.explanation)}</span></div>` : ""}</div></div>`;
+  }
   if (problem.kind === "conversion") {
     const slots = problem.slots || [{ answer: problem.answer, after: problem.after }];
     const slotHtml = slots.map((slot) => `<span class="conversion-part"><span class="conversion-slot ${showAnswers ? "revealed" : ""}">（${escapeHtml(showAnswers ? slot.answer : "　")}）</span>${slot.after ? `<span class="conversion-unit">${escapeHtml(slot.after)}</span>` : ""}</span>`).join("");
@@ -1040,14 +1052,17 @@ function renderMathProblem(problem, number, showAnswers, displayMode = "horizont
 function renderMathSheets(result, config) {
   const totalPages = result.pages.length;
   const verticalMode = result.displayMode === "vertical";
+  const wordMode = result.operations.includes("wordProblem");
   const rowHeight = Math.max(8, Math.min(verticalMode ? 32 : 23, 232 / result.rows));
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
-  const baseFont = Math.max(8.5, baseFonts[result.columns] || 17);
+  const wordBaseFonts = { 1: 16, 2: 12, 3: 10 };
+  const baseFont = Math.max(8.5, wordMode ? wordBaseFonts[result.columns] || 10 : baseFonts[result.columns] || 17);
   const scaledFont = baseFont * scale;
   const verticalFontCap = Math.max(8.5, ((rowHeight / 25.4) * 96 - 3) / 3.3);
-  const font = verticalMode ? Math.min(scaledFont, verticalFontCap) : scaledFont;
+  const wordFontCap = Math.min(result.columns <= 1 ? 18 : 14, Math.max(8.5, ((rowHeight / 25.4) * 96 - 4) / 3.8));
+  const font = wordMode ? Math.min(scaledFont, wordFontCap) : verticalMode ? Math.min(scaledFont, verticalFontCap) : scaledFont;
   const conversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.94 : 0.88));
   const compoundConversionFont = Math.max(7.5, font * (result.columns <= 3 ? 0.68 : result.columns === 4 ? 0.54 : 0.5));
   const columnGap = result.columns >= 8 ? 3 : result.columns === 7 ? 3.5 : result.columns === 6 ? 4.5 : 7;
@@ -1058,7 +1073,7 @@ function renderMathSheets(result, config) {
   return result.pages.map((problems, pageIndex) => `
     <article class="sheet-page math-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
-      <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
+      <div class="math-grid ${wordMode ? "word-grid" : ""} ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
         ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers, result.displayMode)).join("")}
       </div>
       ${renderSheetFooter(pageIndex + 1, totalPages)}

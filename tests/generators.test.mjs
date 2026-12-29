@@ -84,7 +84,19 @@ test("数学口算在窄约束下仍会补足题量，且同页遵循行列分�
   assert.equal(result.total, 40);
   assert.equal(result.perPage, 20);
   assert.deepEqual(result.pages.map((page) => page.length), [20, 20]);
-  assert.equal(mathOptions.operations.length, 9);
+  assert.equal(mathOptions.operations.length, 10);
+});
+
+test("一年级应用题支持 18 类题型且同页题目不重复", () => {
+  assert.equal(mathOptions.wordProblemTypes.length, 18);
+  for (const [index, item] of mathOptions.wordProblemTypes.entries()) {
+    const result = generateMath({ operations: ["wordProblem"], wordProblemType: item.value, count: 20, columns: 2, rows: 10, seed: 500 + index });
+    const problems = result.pages.flat();
+    assert.equal(result.title, `一年级${item.label}练习`);
+    assert.equal(problems.length, 20);
+    assert.equal(new Set(problems.map((problem) => problem.prompt)).size, 20);
+    assert.ok(problems.every((problem) => problem.kind === "word" && problem.answer && problem.explanation));
+  }
 });
 
 test("数学练习支持扩展后的列数、行数和题量选项", () => {
@@ -118,6 +130,8 @@ test("选择题量时自动分配平衡的列数与行数", () => {
   assert.deepEqual(getAutoMathLayout(200), { columns: 8, rows: 20 });
   assert.deepEqual(getAutoMathLayout(30, ["clockRead"]), { columns: 4, rows: 8 });
   assert.deepEqual(getAutoMathLayout(30, ["timeConvert"]), { columns: 3, rows: 10 });
+  assert.deepEqual(getAutoMathLayout(20, ["wordProblem"]), { columns: 2, rows: 10 });
+  assert.deepEqual(getAutoMathLayout(30, ["wordProblem"]), { columns: 2, rows: 15 });
   assert.deepEqual(getAutoMathLayout(50, ["timeConvert"]), { columns: 3, rows: 18 });
   assert.deepEqual(getAutoMathLayout(80, ["timeConvert", "clockRead"]), { columns: 3, rows: 14 });
   assert.deepEqual(getAutoMathLayout(120, ["clockRead"]), { columns: 4, rows: 16 });
