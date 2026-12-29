@@ -2304,7 +2304,7 @@ svg {
 .template-sheet,
 .booklet-template-page {
   --template-line-soft: color-mix(in srgb, var(--template-line) 46%, transparent);
-  color: var(--template-text, #202522);
+  color: var(--template-line, #202522);
 }
 
 .template-sheet {
@@ -2318,22 +2318,22 @@ svg {
   right: var(--template-margin);
   left: var(--template-margin);
   z-index: 4;
-  color: var(--template-text, #202522);
-  border-top-color: color-mix(in srgb, var(--template-text, #202522) 24%, transparent);
+  color: var(--template-line, #202522);
+  border-top-color: color-mix(in srgb, var(--template-line, #202522) 24%, transparent);
 }
 
 .template-sheet .sheet-header {
-  border-bottom-color: var(--template-text, #202522);
+  border-bottom-color: var(--template-line, #202522);
 }
 
 .template-sheet .sheet-kicker,
 .template-sheet .sheet-meta,
 .template-sheet .composition-info {
-  color: color-mix(in srgb, var(--template-text, #202522) 72%, transparent);
+  color: var(--template-line, #202522);
 }
 
 .template-sheet .meta-blank {
-  border-bottom-color: var(--template-text, #202522);
+  border-bottom-color: var(--template-line, #202522);
 }
 
 .template-body {
@@ -3114,22 +3114,22 @@ svg {
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
-  border-bottom-color: var(--template-text, #202522);
+  border-bottom-color: var(--template-line, #202522);
 }
 
 .booklet-template-page .booklet-page-meta {
-  color: var(--template-text, #202522);
+  color: var(--template-line, #202522);
 }
 
 .booklet-template-page .booklet-page-meta i {
-  border-bottom-color: var(--template-text, #202522);
+  border-bottom-color: var(--template-line, #202522);
 }
 
 .booklet-template-page .booklet-page-footer {
   z-index: 4;
-  color: var(--template-text, #202522);
+  color: var(--template-line, #202522);
   background: var(--template-bg);
-  border-top-color: color-mix(in srgb, var(--template-text, #202522) 24%, transparent);
+  border-top-color: color-mix(in srgb, var(--template-line, #202522) 24%, transparent);
 }
 
 .booklet-template-page .booklet-page-number-below {

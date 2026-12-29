@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-58";
+} from "./generators.js?v=20261229-59";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -29,23 +29,23 @@ const PAGE_TITLES = {
 };
 
 const TEMPLATE_THEMES = {
-  default: { label: "默认主题", backgroundColor: "#ffffff", lineColor: "#808080", textColor: "#202522" },
-  night: { label: "夜间主题", backgroundColor: "#182230", lineColor: "#93c5fd", textColor: "#e5e7eb" },
-  vintageBrown: { label: "复古棕", backgroundColor: "#f4e8d5", lineColor: "#8b5e3c", textColor: "#3e3027" },
-  vintage: { label: "复古风", backgroundColor: "#f7f0df", lineColor: "#8c6d46", textColor: "#42372b" },
-  pastel: { label: "柔和色", backgroundColor: "#fff4f8", lineColor: "#bd7a90", textColor: "#4a3440" },
-  classic: { label: "经典风", backgroundColor: "#ffffff", lineColor: "#77837d", textColor: "#202522" },
-  minimal: { label: "极简风", backgroundColor: "#ffffff", lineColor: "#94a3b8", textColor: "#202522" },
-  ocean: { label: "海洋风", backgroundColor: "#eff7ff", lineColor: "#3b82f6", textColor: "#1e3a5f" },
-  forest: { label: "森林风", backgroundColor: "#f0f7f0", lineColor: "#4b7f52", textColor: "#243d2b" },
-  sunset: { label: "日落风", backgroundColor: "#fff1e8", lineColor: "#d97757", textColor: "#4c2f24" },
-  tech: { label: "科技风", backgroundColor: "#f2f6ff", lineColor: "#4f6bed", textColor: "#1f2a56" },
-  elegant: { label: "优雅风", backgroundColor: "#f7f3fb", lineColor: "#8b6fb3", textColor: "#382c4a" },
-  creative: { label: "创意风", backgroundColor: "#ffffff", lineColor: "#5b8def", textColor: "#202522" },
-  cream: { label: "暖纸黄", backgroundColor: "#fffaf0", lineColor: "#9a8972", textColor: "#3f392f" },
-  eye: { label: "护眼绿", backgroundColor: "#f4f8ec", lineColor: "#81917b", textColor: "#273128" },
-  mint: { label: "薄荷绿", backgroundColor: "#f2fbf7", lineColor: "#76988a", textColor: "#20302a" },
-  rose: { label: "淡粉", backgroundColor: "#fff5f7", lineColor: "#a8848e", textColor: "#4a3038" }
+  default: { label: "默认主题", lineColor: "#808080" },
+  night: { label: "夜间主题", lineColor: "#475569" },
+  vintageBrown: { label: "复古棕", lineColor: "#8b5e3c" },
+  vintage: { label: "复古风", lineColor: "#8c6d46" },
+  pastel: { label: "柔和色", lineColor: "#bd7a90" },
+  classic: { label: "经典风", lineColor: "#77837d" },
+  minimal: { label: "极简风", lineColor: "#64748b" },
+  ocean: { label: "海洋风", lineColor: "#3b82f6" },
+  forest: { label: "森林风", lineColor: "#4b7f52" },
+  sunset: { label: "日落风", lineColor: "#d97757" },
+  tech: { label: "科技风", lineColor: "#4f6bed" },
+  elegant: { label: "优雅风", lineColor: "#8b6fb3" },
+  creative: { label: "创意风", lineColor: "#5b8def" },
+  cream: { label: "暖纸黄", lineColor: "#9a8972" },
+  eye: { label: "护眼绿", lineColor: "#81917b" },
+  mint: { label: "薄荷绿", lineColor: "#76988a" },
+  rose: { label: "淡粉", lineColor: "#a8848e" }
 };
 
 const TEMPLATE_BACKGROUND_SWATCHES = [
@@ -85,17 +85,6 @@ function getTemplateKindDefaults(kind) {
 function clampTemplateNumber(value, min, max, fallback) {
   const numeric = Number(value);
   return Math.min(max, Math.max(min, Number.isFinite(numeric) ? numeric : fallback));
-}
-
-function getTemplateTextColor(backgroundColor, fallback = "#202522") {
-  const match = /^#([0-9a-f]{6})$/i.exec(String(backgroundColor || ""));
-  if (!match) return fallback;
-  const value = Number.parseInt(match[1], 16);
-  const red = (value >> 16) & 255;
-  const green = (value >> 8) & 255;
-  const blue = value & 255;
-  const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-  return luminance < 0.5 ? "#f8fafc" : "#202522";
 }
 
 function applyTemplateKindDefaults(config, previousKind = config.kind) {
@@ -328,7 +317,6 @@ function defaultConfig(category, subjectType = null) {
     paperTheme: "classic",
     backgroundColor: "#ffffff",
     lineColor: "#77837d",
-    textColor: "#202522",
     lineStyle: "solid",
     lineWidth: 0.5,
     lineSpacing: 15,
@@ -389,17 +377,13 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   if (value.lineWidth == null) merged.lineWidth = kindDefaults.lineWidth;
   const theme = TEMPLATE_THEMES[merged.paperTheme];
   if (theme) {
-    merged.backgroundColor = theme.backgroundColor;
     merged.lineColor = theme.lineColor;
-    merged.textColor = theme.textColor || getTemplateTextColor(theme.backgroundColor);
   } else {
     merged.paperTheme = "custom";
-    if (value.textColor == null) merged.textColor = getTemplateTextColor(merged.backgroundColor);
   }
   const isHexColor = (color) => /^#[0-9a-f]{6}$/i.test(String(color || ""));
   if (!isHexColor(merged.backgroundColor)) merged.backgroundColor = "#ffffff";
   if (!isHexColor(merged.lineColor)) merged.lineColor = "#77837d";
-  if (!isHexColor(merged.textColor)) merged.textColor = getTemplateTextColor(merged.backgroundColor);
   merged.lineStyle = ["solid", "dashed", "dotted"].includes(merged.lineStyle) ? merged.lineStyle : "solid";
   const sizeMeta = getTemplateSizeMeta(normalizedKind);
   merged.lineWidth = clampTemplateNumber(merged.lineWidth, 0.1, 5, kindDefaults.lineWidth);
@@ -1116,7 +1100,7 @@ function renderTemplateStyleConfig(config) {
     <section class="config-section">
       <h2>纸张样式</h2>
       <label class="field"><span class="field-label">模板主题</span><select class="select" data-config="paperTheme">${Object.entries(TEMPLATE_THEMES).map(([value, item]) => `<option value="${value}" ${config.paperTheme === value ? "selected" : ""}>${item.label}</option>`).join("")}<option value="custom" ${config.paperTheme === "custom" ? "selected" : ""}>自定义</option></select></label>
-      <p class="input-help">切换主题会同步更新纸张背景、线条和文字颜色，仍可继续自定义颜色。</p>
+      <p class="input-help">主题只切换线条色，标题、页眉和标签同步使用该颜色；背景请用下方色卡独立搭配。</p>
       <div class="field">
         <span class="field-label">背景颜色</span>
         <div class="color-swatch-grid" role="radiogroup" aria-label="背景颜色">
@@ -1875,7 +1859,7 @@ function renderEnglishSheets(result, config) {
 }
 
 function templateStyleVars(config) {
-  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-text:${config.textColor || getTemplateTextColor(config.backgroundColor)};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
+  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
 }
 
 function getTemplatePageMetrics(config) {
@@ -2137,18 +2121,11 @@ function applyControlValue(control, category) {
     if (key === "paperTheme") {
       const palette = TEMPLATE_THEMES[config.paperTheme];
       if (palette) {
-        config.backgroundColor = palette.backgroundColor;
         config.lineColor = palette.lineColor;
-        config.textColor = palette.textColor || getTemplateTextColor(palette.backgroundColor);
         const lineControl = document.querySelector('[data-config="lineColor"]');
-        syncTemplateBackgroundControls(config);
         if (lineControl) lineControl.value = config.lineColor;
       }
     } else if (key === "backgroundColor") {
-      config.paperTheme = "custom";
-      config.textColor = getTemplateTextColor(config.backgroundColor);
-      const themeControl = document.querySelector('[data-config="paperTheme"]');
-      if (themeControl) themeControl.value = "custom";
       syncTemplateBackgroundControls(config);
     } else if (key === "lineColor") {
       config.paperTheme = "custom";
