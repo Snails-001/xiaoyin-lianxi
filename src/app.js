@@ -6,7 +6,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-12";
+} from "./generators.js?v=20261229-18";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -964,10 +964,10 @@ function renderMathProblem(problem, number, showAnswers, displayMode = "horizont
     const match = problem.expression.match(/^(\d+)\s*([+−-])\s*(\d+)\s*=$/);
     if (match) {
       const [, top, operator, bottom] = match;
-      return `<div class="math-problem vertical-problem">${numberHtml}<div class="vertical-calc"><span class="vertical-number vertical-top">${top}</span><span class="vertical-row"><b class="vertical-operator">${operator === "-" ? "−" : operator}</b><span class="vertical-number vertical-bottom">${bottom}</span></span><span class="vertical-rule"></span><span class="vertical-number vertical-result">${showAnswers ? escapeHtml(problem.answer) : ""}</span></div></div>`;
+      return `<div class="math-problem arithmetic-problem vertical-problem">${numberHtml}<div class="vertical-calc"><span class="vertical-number vertical-top">${top}</span><span class="vertical-row"><b class="vertical-operator">${operator === "-" ? "−" : operator}</b><span class="vertical-number vertical-bottom">${bottom}</span></span><span class="vertical-rule"></span><span class="vertical-number vertical-result">${showAnswers ? escapeHtml(problem.answer) : ""}</span></div></div>`;
     }
   }
-  return `<div class="math-problem">${numberHtml}<span class="math-expression">${escapeHtml(problem.expression)}</span>${showAnswers ? `<span class="answer">${escapeHtml(problem.answer)}</span>` : ""}</div>`;
+  return `<div class="math-problem arithmetic-problem">${numberHtml}<span class="math-expression">${escapeHtml(problem.expression)}</span>${showAnswers ? `<span class="answer">${escapeHtml(problem.answer)}</span>` : ""}</div>`;
 }
 
 function renderMathSheets(result, config) {

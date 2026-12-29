@@ -153,6 +153,9 @@ try {
   await evaluate(`(() => { const node = document.querySelector('[data-config="count"]'); node.value = '50'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 50");
   assert(await evaluate("document.querySelector('[data-config=\"columns\"]').value === '5' && document.querySelector('[data-config=\"rows\"]').value === '10'"), "Selecting 50 questions should automatically apply 5 columns and 10 rows");
+  await evaluate(`(() => { const size = document.querySelector('[data-config="fontScale"]'); size.value = '130'; size.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("Math.abs(parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) - 19.5) < 0.2 && [...document.querySelectorAll('#preview-sheets .math-expression')].every((node) => node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).fontSize) * 1.5)");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .arithmetic-problem')].every((problem) => { const number = problem.querySelector('.problem-number').getBoundingClientRect(); const expression = problem.querySelector('.math-expression').getBoundingClientRect(); return Math.abs((number.top + number.bottom) / 2 - (expression.top + expression.bottom) / 2) < 6 && number.right <= expression.left + 1; })"), "At 130 percent text size, problem numbers should stay beside single-line expressions");
   await evaluate(`(() => { const node = document.querySelector('[data-config="showAnswers"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .answer').length === 50");
   await evaluate(`(() => { const node = document.querySelector('[data-config="title"]'); node.value = '浏览器冒烟测试'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -161,6 +164,7 @@ try {
   await waitFor("document.querySelector('[data-font-output]').textContent === '180%'");
   assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').min === '60' && document.querySelector('[data-config=\"fontScale\"]').max === '200'"), "Font size control should offer 60 to 200 percent range");
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 25 && getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontWeight === '700'");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .arithmetic-problem')].every((problem) => { const number = problem.querySelector('.problem-number').getBoundingClientRect(); const expression = problem.querySelector('.math-expression').getBoundingClientRect(); const box = problem.getBoundingClientRect(); return Math.abs((number.top + number.bottom) / 2 - (expression.top + expression.bottom) / 2) < 8 && number.right <= expression.left + 1 && expression.right <= box.right + 1 && number.top >= box.top - 1 && expression.bottom <= box.bottom + 1; })"), "Changing font size should keep every problem number beside its expression instead of wrapping above it");
   await evaluate("document.querySelector('[data-action=\"save\"]').click()");
   const savedCount = await evaluate("JSON.parse(localStorage.getItem('xiaoyin-practice-history-v1')).length");
   assert(savedCount === 1, "Saving a worksheet should create one history item");
