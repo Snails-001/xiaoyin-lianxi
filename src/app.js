@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-48";
+} from "./generators.js?v=20261229-49";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1117,15 +1117,15 @@ function renderMathSheets(result, config) {
   const totalPages = result.pages.length;
   const verticalMode = result.displayMode === "vertical";
   const wordMode = result.operations.includes("wordProblem");
-  const rowHeight = Math.max(8, Math.min(verticalMode ? 32 : 23, 232 / result.rows));
+  const rowHeight = Math.max(8, Math.min(wordMode ? 46 : verticalMode ? 32 : 23, 232 / result.rows));
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
-  const wordBaseFonts = { 1: 15, 2: 12, 3: 10 };
+  const wordBaseFonts = { 1: 15, 2: 15, 3: 12 };
   const baseFont = Math.max(8.5, wordMode ? wordBaseFonts[result.columns] || 10 : baseFonts[result.columns] || 17);
   const scaledFont = baseFont * scale;
   const verticalFontCap = Math.max(8.5, ((rowHeight / 25.4) * 96 - 3) / 3.3);
-  const wordFontCap = Math.min(result.columns <= 1 ? 18 : 14, Math.max(8.5, ((rowHeight / 25.4) * 96 - 4) / 3.8));
+  const wordFontCap = Math.min(result.columns <= 2 ? 18 : 14, Math.max(8.5, ((rowHeight / 25.4) * 96 - 4) / 3.8));
   const font = wordMode ? Math.min(scaledFont, wordFontCap) : verticalMode ? Math.min(scaledFont, verticalFontCap) : scaledFont;
   const conversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.94 : 0.88));
   const compoundConversionFont = Math.max(7.5, font * (result.columns <= 3 ? 0.68 : result.columns === 4 ? 0.54 : 0.5));
@@ -1813,6 +1813,13 @@ function applyControlValue(control, category) {
   }
 
   if (category === "math" && (key === "columns" || key === "rows")) config.autoLayout = false;
+
+  if (category === "math" && key === "columns" && config.operations.includes("wordProblem")) {
+    if (config.columns === 1) config.rows = 10;
+    else if (config.columns === 2) config.rows = 5;
+    const rowsControl = document.querySelector('[data-config="rows"]');
+    if (rowsControl) rowsControl.value = String(config.rows);
+  }
 
   if (category === "math" && key === "columns" && config.fontScale >= 140 && enforceMathColumnLimit(config)) {
     showToast("140% 及以上字号会自动减少列数，避免算式换行");
