@@ -1577,6 +1577,55 @@ svg {
   white-space: nowrap;
 }
 
+.vertical-problem .problem-number {
+  align-self: center;
+}
+
+.vertical-calc {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 4ch;
+  margin: 0 auto;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.vertical-number {
+  display: block;
+  padding-left: 1.1em;
+  text-align: right;
+}
+
+.vertical-row {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.vertical-operator {
+  font-weight: inherit;
+  text-align: center;
+}
+
+.vertical-row .vertical-number {
+  padding-left: 0;
+}
+
+.vertical-rule {
+  display: block;
+  height: 0;
+  margin-top: 0.08em;
+  border-top: 0.75px solid #202522;
+}
+
+.vertical-result {
+  min-height: 1.05em;
+  color: #2ea568;
+  font-weight: 700;
+}
+
 .math-grid.compact .problem-number {
   width: 6mm;
 }

@@ -6,7 +6,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-10";
+} from "./generators.js?v=20261229-11";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -101,6 +101,7 @@ function defaultConfig(category, subjectType = null) {
       factorMax: 9,
       timeLevel: "basic",
       clockInterval: "five",
+      displayMode: "horizontal",
       autoLayout: true,
       showAnswers: false,
       showMeta: true,
@@ -170,6 +171,7 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   if (category === "math") {
     const type = resolveMathType(subjectType || value.mathType || value.operations?.[0]);
     const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, operations: [type.operation] };
+    merged.displayMode = ["horizontal", "vertical"].includes(merged.displayMode) ? merged.displayMode : "horizontal";
     return normalizeFontFields(merged);
   }
   if (category === "chinese") {
@@ -689,6 +691,7 @@ function renderMathConfig(config, mathSpec) {
 
   if (basicArithmetic || chainArithmetic) {
     topicSettings = `
+      ${basicArithmetic ? `<div class="field"><span class="field-label">算式形式</span><div class="chip-group">${mathOptions.displayModes.map((item) => choiceChip({ name: "displayMode", value: item.value, label: item.label, checked: config.displayMode === item.value, type: "radio" })).join("")}</div></div>` : ""}
       <div class="two-fields">
         <label class="field"><span class="field-label">数值范围</span><select class="select" data-config="range" data-type="number">${mathOptions.ranges.map((value) => `<option value="${value}" ${config.range === value ? "selected" : ""}>${value} 以内</option>`).join("")}</select></label>
         <label class="field"><span class="field-label">进位规则</span><select class="select" data-config="carryMode">${mathOptions.carryModes.map((item) => `<option value="${item.value}" ${config.carryMode === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
@@ -878,7 +881,7 @@ function renderClockSvg(clock) {
   `;
 }
 
-function renderMathProblem(problem, number, showAnswers) {
+function renderMathProblem(problem, number, showAnswers, displayMode = "horizontal") {
   const numberHtml = `<span class="problem-number">${number}.</span>`;
   if (problem.kind === "conversion") {
     const slots = problem.slots || [{ answer: problem.answer, after: problem.after }];
@@ -888,18 +891,28 @@ function renderMathProblem(problem, number, showAnswers) {
   if (problem.kind === "clock") {
     return `<div class="math-problem clock-problem">${numberHtml}<div class="clock-content">${renderClockSvg(problem.clock)}<span class="clock-read ${showAnswers ? "revealed" : ""}">${showAnswers ? escapeHtml(problem.answer) : "（　）时（　）分"}</span></div></div>`;
   }
+  if (displayMode === "vertical") {
+    const match = problem.expression.match(/^(\d+)\s*([+−-])\s*(\d+)\s*=$/);
+    if (match) {
+      const [, top, operator, bottom] = match;
+      return `<div class="math-problem vertical-problem">${numberHtml}<div class="vertical-calc"><span class="vertical-number vertical-top">${top}</span><span class="vertical-row"><b class="vertical-operator">${operator === "-" ? "−" : operator}</b><span class="vertical-number vertical-bottom">${bottom}</span></span><span class="vertical-rule"></span><span class="vertical-number vertical-result">${showAnswers ? escapeHtml(problem.answer) : ""}</span></div></div>`;
+    }
+  }
   return `<div class="math-problem">${numberHtml}<span class="math-expression">${escapeHtml(problem.expression)}</span>${showAnswers ? `<span class="answer">${escapeHtml(problem.answer)}</span>` : ""}</div>`;
 }
 
 function renderMathSheets(result, config) {
   const totalPages = result.pages.length;
-  const rowHeight = Math.max(8, Math.min(23, 232 / result.rows));
+  const verticalMode = result.displayMode === "vertical";
+  const rowHeight = Math.max(8, Math.min(verticalMode ? 32 : 23, 232 / result.rows));
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
   const answerAdjustment = config.showAnswers && result.columns >= 7 ? 0.8 : config.showAnswers && result.columns === 6 ? 0.5 : 0;
   const baseFont = Math.max(8.5, (baseFonts[result.columns] || 17) - answerAdjustment);
-  const font = baseFont * scale;
+  const scaledFont = baseFont * scale;
+  const verticalFontCap = Math.max(8.5, ((rowHeight / 25.4) * 96 - 3) / 3.3);
+  const font = verticalMode ? Math.min(scaledFont, verticalFontCap) : scaledFont;
   const conversionFont = Math.max(8.5, font * (result.columns <= 3 ? 0.94 : 0.88));
   const compoundConversionFont = Math.max(7.5, font * (result.columns <= 3 ? 0.68 : result.columns === 4 ? 0.54 : 0.5));
   const columnGap = result.columns >= 8 ? 3 : result.columns === 7 ? 3.5 : result.columns === 6 ? 4.5 : 7;
@@ -912,7 +925,7 @@ function renderMathSheets(result, config) {
       ${renderSheetHeader(result.title, kicker, config.showMeta, ["姓名", "日期", "用时"])}
       ${config.showAnswers ? `<p class="sheet-answer-note">参考答案已显示在题目中，打印前可关闭“显示参考答案”。</p>` : ""}
       <div class="math-grid ${result.perPage > 40 ? "compact" : ""} ${denseClass} ${problems.some((problem) => problem.kind === "clock") ? "has-clocks" : ""}" style="--columns:${result.columns};--math-row-height:${rowHeight.toFixed(2)}mm;--math-font:${font.toFixed(1)}px;--conversion-font:${conversionFont.toFixed(1)}px;--compound-conversion-font:${compoundConversionFont.toFixed(1)}px;--math-column-gap:${columnGap}mm;--clock-size:${clockSize.toFixed(2)}mm">
-        ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers)).join("")}
+        ${problems.map((problem, index) => renderMathProblem(problem, pageIndex * result.perPage + index + 1, config.showAnswers, result.displayMode)).join("")}
       </div>
       ${renderSheetFooter(pageIndex + 1, totalPages)}
     </article>
@@ -1487,7 +1500,7 @@ function updatePreview() {
   if (titleNode) titleNode.textContent = result.title;
   if (metaNode) {
     let detail = "";
-    if (category === "math") detail = `共 ${result.total} 题 · ${result.pages.length} 页 A4`;
+    if (category === "math") detail = `共 ${result.total} 题 · ${result.pages.length} 页 A4${result.displayMode === "vertical" ? " · 竖式" : ""}`;
     else if (category === "chinese" && result.kind === "pictureWriting") detail = `共 ${result.total} 道看图写话 · ${result.pages.length} 页 A4`;
     else if (category === "chinese") detail = `共 ${result.total} 个练习项 · ${result.pages.length} 页 A4`;
     else if (category === "english") detail = `共 ${result.total} 项内容 · ${result.pages.length} 页 A4`;

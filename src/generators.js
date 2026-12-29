@@ -21,6 +21,10 @@ export const mathOptions = {
     { value: "with", label: "需要进位／退位" },
     { value: "without", label: "无需进位／退位" }
   ],
+  displayModes: [
+    { value: "horizontal", label: "横式口算" },
+    { value: "vertical", label: "竖式计算" }
+  ],
   timeLevels: [
     { value: "basic", label: "基础换算（天／时／分／秒）" },
     { value: "advanced", label: "进阶换算（含复合单位）" }
@@ -512,18 +516,19 @@ function mathTitle(config) {
   const operations = (config.operations || []).filter((item) => names[item]);
   if (config.title && config.title.trim()) return config.title.trim();
   const range = config.range || 20;
+  const vertical = config.displayMode === "vertical" && operations.every((item) => item === "add" || item === "sub");
   if (operations.length === 1) {
     const operation = operations[0];
     if (operation === "timeConvert") return "时间单位换算练习";
     if (operation === "clockRead") return "认识钟表练习";
     if (operation === "chainMixed") return `${range}以内加减混合运算练习`;
     if (operation === "mul" || operation === "div") return `${names[operation]}口算练习`;
-    return `${range}以内${names[operation]}口算练习`;
+    return `${range}以内${names[operation]}${vertical ? "竖式" : "口算"}练习`;
   }
   const onlyAdditionAndSubtraction = operations.every((item) => item === "add" || item === "sub");
   const onlyChains = operations.every((item) => item === "chainAdd" || item === "chainSub" || item === "chainMixed");
   const onlyTime = operations.every((item) => item === "timeConvert" || item === "clockRead");
-  if (onlyAdditionAndSubtraction) return `${range}以内加减混合口算练习`;
+  if (onlyAdditionAndSubtraction) return `${range}以内加减混合${vertical ? "竖式" : "口算"}练习`;
   if (onlyChains) {
     const topic = operations.includes("chainMixed") ? "连加连减与加减混合" : "连加连减";
     return `${range}以内${topic}练习`;
@@ -541,6 +546,7 @@ export function generateMath(config = {}) {
   const columns = Math.min(8, Math.max(2, Number(config.columns) || 4));
   const rows = Math.min(20, Math.max(4, Number(config.rows) || 8));
   const random = makeRandom(config.seed ?? DEFAULT_SEED);
+  const displayMode = config.displayMode === "vertical" && safeOperations.every((item) => item === "add" || item === "sub") ? "vertical" : "horizontal";
   const problems = [];
   const seen = new Set();
   let guard = 0;
@@ -567,6 +573,7 @@ export function generateMath(config = {}) {
     category: "math",
     title: mathTitle({ ...config, operations: safeOperations }),
     operations: safeOperations,
+    displayMode,
     columns,
     rows,
     perPage,

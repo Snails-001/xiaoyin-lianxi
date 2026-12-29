@@ -44,6 +44,24 @@ test("数学口算支持四则运算并生成正确、完整的题目", () => {
   }
 });
 
+test("加法与减法支持切换横式口算和竖式计算", () => {
+  assert.deepEqual(mathOptions.displayModes, [
+    { value: "horizontal", label: "横式口算" },
+    { value: "vertical", label: "竖式计算" }
+  ]);
+
+  for (const operation of ["add", "sub"]) {
+    const horizontal = generateMath({ operations: [operation], range: 20, count: 20, displayMode: "horizontal", seed: 17 });
+    const vertical = generateMath({ operations: [operation], range: 20, count: 20, displayMode: "vertical", seed: 17 });
+    assert.equal(horizontal.displayMode, "horizontal");
+    assert.equal(vertical.displayMode, "vertical");
+    assert.match(horizontal.title, /口算练习$/);
+    assert.match(vertical.title, /竖式练习$/);
+  }
+
+  assert.equal(generateMath({ operations: ["chainAdd"], displayMode: "vertical" }).displayMode, "horizontal");
+});
+
 test("数学口算严格遵守不进位与必须进位规则", () => {
   const noCarry = generateMath({ operations: ["add"], range: 20, carryMode: "without", count: 30, seed: 7 }).pages.flat();
   for (const problem of noCarry) {
