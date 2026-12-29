@@ -1553,7 +1553,7 @@ svg {
 }
 
 .arithmetic-problem .problem-number {
-  width: 5mm;
+  display: none;
 }
 
 .math-problem .problem-number {
@@ -1597,10 +1597,6 @@ svg {
   min-width: 0;
   margin-left: 0.35em;
   transform: translateY(-50%);
-}
-
-.vertical-problem .problem-number {
-  align-self: center;
 }
 
 .vertical-calc {
@@ -1650,10 +1646,6 @@ svg {
 
 .math-grid.compact .problem-number {
   width: 6mm;
-}
-
-.math-grid.compact .arithmetic-problem .problem-number {
-  width: 4mm;
 }
 
 .math-grid.dense .problem-number {
