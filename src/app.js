@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-54";
+} from "./generators.js?v=20261229-55";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1864,7 +1864,7 @@ function renderTemplateBody(kind, config = {}) {
     return `<div class="fourline-sheet">${Array.from({ length: 8 }, () => `<div class="english-guide"></div>`).join("")}</div>`;
   }
   if (kind === "cornell") {
-    return `<div class="cornell-sheet"><div class="cornell-box"><span class="cornell-label">线索 / 关键词</span></div><div class="cornell-box"><span class="cornell-label">课堂笔记</span></div><div class="cornell-box"><span class="cornell-label">总结与复习</span></div></div>`;
+    return `<div class="cornell-sheet"><div class="cornell-box"><span class="cornell-label">线索</span></div><div class="cornell-box"><span class="cornell-label">笔记</span></div><div class="cornell-box"><span class="cornell-label">总结</span></div></div>`;
   }
   if (kind === "mistake") {
     return `<div class="mistake-sheet">${Array.from({ length: 3 }, () => `<div class="mistake-card"><div class="mistake-main"><div class="template-label">题目与我的错误过程</div></div><div class="mistake-side"><div><div class="template-label">错因分析</div></div><div><div class="template-label">正确解法</div></div></div></div>`).join("")}</div>`;

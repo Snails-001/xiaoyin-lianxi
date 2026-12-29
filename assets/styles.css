@@ -2130,15 +2130,19 @@ svg {
   grid-template-columns: 35% minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 48mm;
   min-height: 0;
-  border: 0.8px solid #67736c;
 }
 
 .cornell-box {
+  --cornell-line-spacing: var(--template-line-spacing, 7mm);
   position: relative;
-  padding: 5mm 4mm;
+  padding: 1.5mm 1.5mm 4mm;
+  background-origin: border-box;
   border-right: 0.6px solid #8c9791;
-  border-bottom: 0.6px solid #8c9791;
   background-image: repeating-linear-gradient(to bottom, transparent 0 8.5mm, #e2e7e4 8.5mm 8.9mm);
+}
+
+.cornell-box:first-child {
+  --cornell-line-spacing: calc(var(--template-line-spacing, 7mm) * 1.5);
 }
 
 .cornell-box:nth-child(2) {
@@ -2146,18 +2150,21 @@ svg {
 }
 
 .cornell-box:last-child {
+  --cornell-line-spacing: var(--template-line-spacing, 7mm);
   grid-column: 1 / -1;
+  border-top: 0.6px solid #8c9791;
+  border-bottom: 0.6px solid #8c9791;
   border-right: 0;
-  border-bottom: 0;
 }
 
 .cornell-label {
   display: inline-block;
-  padding: 1mm 2mm;
-  color: #47534c;
-  font-size: calc(9px * var(--font-scale, 1));
-  font-weight: 800;
-  background: #fff;
+  padding: 0;
+  color: var(--template-line, #77837d);
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 1.2;
+  background: transparent;
 }
 
 .mistake-sheet {
@@ -2362,10 +2369,8 @@ svg {
   background-size: 100% var(--template-line-spacing);
 }
 
-.template-sheet .cornell-sheet,
 .template-sheet .mistake-card,
 .template-sheet .reading-box,
-.booklet-template-page .cornell-sheet,
 .booklet-template-page .mistake-card,
 .booklet-template-page .reading-box {
   border-width: var(--template-line-width);
@@ -2373,10 +2378,8 @@ svg {
   border-color: var(--template-line);
 }
 
-.template-sheet .cornell-box,
 .template-sheet .mistake-main,
 .template-sheet .mistake-side > div,
-.booklet-template-page .cornell-box,
 .booklet-template-page .mistake-main,
 .booklet-template-page .mistake-side > div {
   border-width: var(--template-line-width);
@@ -2384,33 +2387,52 @@ svg {
   border-color: var(--template-line-soft);
 }
 
-.template-sheet .cornell-label,
+.template-sheet .cornell-box:first-child,
+.booklet-template-page .cornell-box:first-child {
+  border-right: var(--template-line-width) var(--template-line-style) var(--template-line);
+}
+
+.template-sheet .cornell-box:last-child,
+.booklet-template-page .cornell-box:last-child {
+  border-top: var(--template-line-width) var(--template-line-style) var(--template-line);
+  border-bottom: var(--template-line-width) var(--template-line-style) var(--template-line);
+}
+
 .template-sheet .template-label,
-.booklet-template-page .cornell-label,
 .booklet-template-page .template-label {
   background: var(--template-bg);
 }
 
-.paper-lines-solid .cornell-box,
 .paper-lines-solid .reading-box,
 .paper-lines-solid .mistake-main,
 .paper-lines-solid .mistake-side > div {
   background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--template-line-spacing) - var(--template-line-width)), var(--template-line) calc(var(--template-line-spacing) - var(--template-line-width)) var(--template-line-spacing));
 }
 
-.paper-lines-dashed .cornell-box,
 .paper-lines-dashed .reading-box,
 .paper-lines-dashed .mistake-main,
 .paper-lines-dashed .mistake-side > div {
   background-image: repeating-linear-gradient(to bottom, transparent 0 3px, var(--template-line) 3px 7px, transparent 7px var(--template-line-spacing));
 }
 
-.paper-lines-dotted .cornell-box,
 .paper-lines-dotted .reading-box,
 .paper-lines-dotted .mistake-main,
 .paper-lines-dotted .mistake-side > div {
   background-image: radial-gradient(circle, var(--template-line) 0 calc(var(--template-line-width) * 0.55), transparent calc(var(--template-line-width) * 0.55 + 0.2px));
   background-size: 4px var(--template-line-spacing);
+}
+
+.paper-lines-solid .cornell-box {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--cornell-line-spacing) - var(--template-line-width)), var(--template-line) calc(var(--cornell-line-spacing) - var(--template-line-width)) var(--cornell-line-spacing));
+}
+
+.paper-lines-dashed .cornell-box {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 3px, var(--template-line) 3px 7px, transparent 7px var(--cornell-line-spacing));
+}
+
+.paper-lines-dotted .cornell-box {
+  background-image: radial-gradient(circle, var(--template-line) 0 calc(var(--template-line-width) * 0.55), transparent calc(var(--template-line-width) * 0.55 + 0.2px));
+  background-size: 4px var(--cornell-line-spacing);
 }
 
 .pinyin-tian-sheet {
@@ -3081,7 +3103,7 @@ svg {
 }
 
 .booklet-template-page .cornell-box {
-  padding: 3mm;
+  padding: 1.2mm 1.2mm 2.5mm;
 }
 
 .booklet-template-page .mistake-sheet {
@@ -3097,10 +3119,15 @@ svg {
   padding: 2.5mm;
 }
 
-.booklet-template-page .template-label,
-.booklet-template-page .cornell-label {
+.booklet-template-page .template-label {
   margin-bottom: 1.5mm;
   font-size: calc(8px * var(--font-scale, 1));
+}
+
+.booklet-template-page .cornell-label {
+  margin-bottom: 0;
+  font-size: calc(10px * var(--font-scale, 1));
+  font-weight: 400;
 }
 
 .booklet-template-page .reading-sheet {
