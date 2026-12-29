@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-34";
+} from "./generators.js?v=20261229-36";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -281,6 +281,8 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     return normalizeFontFields(merged);
   }
   const merged = { ...defaultConfig(category), ...value };
+  const templateBookletTarget = getTemplateBookletPageTarget(merged);
+  if (templateBookletTarget) merged.pageCount = templateBookletTarget;
   return normalizeFontFields(merged);
 }
 
@@ -294,6 +296,14 @@ function getFontWeight(config) {
 }
 
 function getBookletPictureTarget(config) {
+  if (config.printLayout !== "booklet32") return null;
+  const doubleSided = config.bookletDuplex !== "single";
+  const hasCover = config.bookletCover !== false;
+  if (doubleSided) return hasCover ? 3 : 4;
+  return hasCover ? 1 : 2;
+}
+
+function getTemplateBookletPageTarget(config) {
   if (config.printLayout !== "booklet32") return null;
   const doubleSided = config.bookletDuplex !== "single";
   const hasCover = config.bookletCover !== false;
@@ -778,16 +788,15 @@ function renderConfigPanel(category, config, typeSpec = null) {
     panel += renderPrintLayoutConfig(config);
   }
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
-  else if (category === "template") panel += renderPrintLayoutConfig(config, "A4 模式按所选页数生成标准纸张；小册子模式生成 130×185mm 小页并拼成 A4 横向版式。双面按短边翻转打印对折，单面沿中线裁开后叠放。每张小册子按“页面设置”中的页数生成内容页。");
-  return `${panel}${renderFontScaleConfig(category, config)}`;
+  else if (category === "template") panel += renderPrintLayoutConfig(config, "A4 模式按所选页数生成标准纸张；小册子模式生成 130×185mm 小页并拼成 A4 横向版式，按单双面和封面自动补足内容页，避免半张空白。双面按短边翻转打印对折，单面沿中线裁开后叠放。");
+  return category === "template" ? panel : `${panel}${renderFontScaleConfig(category, config)}`;
 }
 
 function renderFontScaleConfig(category, config) {
   const descriptions = {
     math: "同时调整练习标题和题目的字号与粗细。",
     chinese: "同时调整例字、描红字、拼音和例词的字号与粗细。",
-    english: "同时调整范例、描红字母和中文提示的字号与粗细。",
-    template: "调整模板标题和分区提示文字的字号与粗细。"
+    english: "同时调整范例、描红字母和中文提示的字号与粗细。"
   };
   const value = Math.round(Number(config.fontScale) || 100);
   return `
@@ -941,6 +950,8 @@ function renderEnglishConfig(config, typeSpec) {
 }
 
 function renderTemplateConfig(config) {
+  const bookletPageCount = getTemplateBookletPageTarget(config);
+  const pageCount = bookletPageCount || config.pageCount;
   return `
     <section class="config-section">
       <h2>模板类型</h2>
@@ -953,7 +964,8 @@ function renderTemplateConfig(config) {
     <section class="config-section">
       <h2>页面设置</h2>
       ${titleField(config, "例如：今日作业")}
-      <label class="field"><span class="field-label">页数</span><select class="select" data-config="pageCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${config.pageCount === value ? "selected" : ""}>${value} 页</option>`).join("")}</select></label>
+      <label class="field"><span class="field-label">页数</span><select class="select" data-config="pageCount" data-type="number" ${bookletPageCount ? "disabled" : ""}>${[1, 2, 3, 4].map((value) => `<option value="${value}" ${pageCount === value ? "selected" : ""}>${value} 页</option>`).join("")}</select></label>
+      ${bookletPageCount ? `<p class="input-help">小册子模式已按单双面和封面自动补足 ${bookletPageCount} 张内容页，避免拼版留白。</p>` : ""}
       ${toggleRow("showHeader", "显示页面抬头", "包含标题、姓名和日期区域", config.showHeader)}
     </section>
   `;
@@ -1568,10 +1580,8 @@ function renderTemplateBody(kind) {
 }
 
 function renderTemplateSheets(result, config) {
-  const scale = getFontScale(config);
-  const contentWeight = getFontWeight(config);
   return Array.from({ length: result.pageCount }, (_, pageIndex) => `
-    <article class="sheet-page template-sheet template-${result.kind}" style="--font-scale:${scale};--content-weight:${contentWeight}">
+    <article class="sheet-page template-sheet template-${result.kind}" style="--font-scale:1;--content-weight:400">
       ${config.showHeader ? renderSheetHeader(result.title, "A4 打印模板", true, result.kind === "composition" ? ["班级", "姓名", "日期"] : ["姓名", "日期", "班级"]) : ""}
       ${renderTemplateBody(result.kind)}
       ${renderSheetFooter(pageIndex + 1, result.pageCount)}
@@ -1580,10 +1590,11 @@ function renderTemplateSheets(result, config) {
 }
 
 function renderTemplateBookletSheets(result, config) {
-  const fontStyle = `--font-scale:${getFontScale(config)};--content-weight:${getFontWeight(config)}`;
+  const fontStyle = "--font-scale:1;--content-weight:400";
   const symbols = { tianzige: "田", composition: "作", fourline: "Aa", cornell: "C", mistake: "错", reading: "读" };
   const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, symbols[result.kind] || "纸", fontStyle, config.showHeader !== false)] : [];
-  for (let pageIndex = 0; pageIndex < result.pageCount; pageIndex += 1) {
+  const contentPageCount = getTemplateBookletPageTarget(config) || result.pageCount;
+  for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
     rawPages.push(renderBookletPageFrame(`
       ${config.showHeader ? renderBookletPageHeader(result.title, true) : ""}
       <div class="booklet-template-body">${renderTemplateBody(result.kind)}</div>
@@ -1640,7 +1651,10 @@ function updatePreview() {
     else if (category === "chinese" && result.kind === "pictureWriting") detail = `共 ${result.total} 道看图写话 · ${result.pages.length} 页 A4`;
     else if (category === "chinese") detail = `共 ${result.total} 个练习项 · ${result.pages.length} 页 A4`;
     else if (category === "english") detail = `共 ${result.total} 项内容 · ${result.pages.length} 页 A4`;
-    else detail = `${result.kindName} · ${result.pageCount} 页${category === "template" && config.printLayout === "booklet32" ? "" : " A4"}`;
+    else {
+      const displayedPageCount = category === "template" ? getTemplateBookletPageTarget(config) || result.pageCount : result.pageCount;
+      detail = `${result.kindName} · ${displayedPageCount} 页${category === "template" && config.printLayout === "booklet32" ? "" : " A4"}`;
+    }
     if ((category === "chinese" || category === "template") && config.printLayout === "booklet32") detail += " · 32开小册子拼版";
     metaNode.textContent = detail;
   }
@@ -1717,6 +1731,20 @@ function applyControlValue(control, category) {
       config.pictureCount = targetCount;
       const pictureCountControl = document.querySelector('[data-config="pictureCount"]');
       if (pictureCountControl) pictureCountControl.value = String(targetCount);
+    }
+  }
+
+  if (category === "template") {
+    const targetCount = getTemplateBookletPageTarget(config);
+    const pageCountControl = document.querySelector('[data-config="pageCount"]');
+    if (targetCount) {
+      config.pageCount = targetCount;
+      if (pageCountControl) {
+        pageCountControl.value = String(targetCount);
+        pageCountControl.disabled = true;
+      }
+    } else if (pageCountControl) {
+      pageCountControl.disabled = false;
     }
   }
 
