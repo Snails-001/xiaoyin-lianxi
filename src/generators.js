@@ -44,7 +44,8 @@ export const mathOptions = {
     { value: "half", label: "一半问题" },
     { value: "chickenRabbit", label: "鸡兔同笼问题" },
     { value: "cowGrass", label: "牛吃草问题" },
-    { value: "digits", label: "组数问题" }
+    { value: "digits", label: "组数问题" },
+    { value: "mixed", label: "混合题" }
   ],
   timeLevels: [
     { value: "basic", label: "基础换算（天／时／分／秒）" },
@@ -779,7 +780,12 @@ function makeWordProblem(type, prompt, answer, explanation) {
 }
 
 function createWordProblem(random, config) {
-  const type = mathOptions.wordProblemTypes.some((item) => item.value === config.wordProblemType) ? config.wordProblemType : "queue";
+  const requestedType = mathOptions.wordProblemTypes.some((item) => item.value === config.wordProblemType) ? config.wordProblemType : "queue";
+  if (requestedType === "mixed") {
+    const pool = mathOptions.wordProblemTypes.filter((item) => item.value !== "mixed");
+    return createWordProblem(random, { ...config, wordProblemType: pick(random, pool).value });
+  }
+  const type = requestedType;
   const variant = randomInt(random, 0, 2);
   const context = randomInt(random, 0, 1);
 

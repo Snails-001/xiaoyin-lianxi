@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-41";
+} from "./generators.js?v=20261229-42";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -57,7 +57,7 @@ const MATH_TYPES = [
   { slug: "clock-read", operation: "clockRead", name: "认识钟表", symbol: "钟", description: "随机生成模拟钟面，练习整时、半时和几时几分。" },
   { slug: "mul", operation: "mul", name: "乘法练习", symbol: "×", description: "表内乘法口算，可设置最大因数、题量与版式。" },
   { slug: "div", operation: "div", name: "除法练习", symbol: "÷", description: "表内除法口算，自动生成能够整除的题目。" },
-  { slug: "word-problems", operation: "wordProblem", name: "一年级应用题", symbol: "题", description: "排队、植树、年龄、间隔、盈亏、鸡兔同笼等18类应用题。" }
+  { slug: "word-problems", operation: "wordProblem", name: "一年级应用题", symbol: "题", description: "排队、植树、年龄、间隔、盈亏、鸡兔同笼等18类应用题及混合题。" }
 ];
 const MATH_TYPE_BY_SLUG = {};
 const MATH_TYPE_BY_OPERATION = {};
@@ -847,7 +847,7 @@ function renderMathConfig(config, mathSpec) {
   } else if (operation === "wordProblem") {
     topicSettings = `
       <label class="field"><span class="field-label">应用题类型</span><select class="select" data-config="wordProblemType">${mathOptions.wordProblemTypes.map((item) => `<option value="${item.value}" ${config.wordProblemType === item.value ? "selected" : ""}>${item.label}</option>`).join("")}</select></label>
-      <p class="input-help">每次随机生成情境和数字，题目会自动去重；开启“显示参考答案”后会同时显示答案和简短解题思路。</p>
+      <p class="input-help">支持 18 类题型和混合题；每次随机生成情境和数字，题目会自动去重；开启“显示参考答案”后会同时显示答案和简短解题思路。</p>
     `;
   } else {
     topicSettings = `

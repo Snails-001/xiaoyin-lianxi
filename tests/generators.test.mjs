@@ -87,8 +87,8 @@ test("数学口算在窄约束下仍会补足题量，且同页遵循行列分�
   assert.equal(mathOptions.operations.length, 10);
 });
 
-test("一年级应用题支持 18 类题型且同页题目不重复", () => {
-  assert.equal(mathOptions.wordProblemTypes.length, 18);
+test("一年级应用题支持 18 类题型和混合题且同页题目不重复", () => {
+  assert.equal(mathOptions.wordProblemTypes.length, 19);
   for (const [index, item] of mathOptions.wordProblemTypes.entries()) {
     const result = generateMath({ operations: ["wordProblem"], wordProblemType: item.value, count: 20, columns: 2, rows: 10, seed: 500 + index });
     const problems = result.pages.flat();
@@ -97,6 +97,11 @@ test("一年级应用题支持 18 类题型且同页题目不重复", () => {
     assert.equal(new Set(problems.map((problem) => problem.prompt)).size, 20);
     assert.ok(problems.every((problem) => problem.kind === "word" && problem.answer && problem.explanation));
   }
+  const mixed = generateMath({ operations: ["wordProblem"], wordProblemType: "mixed", count: 30, columns: 2, rows: 15, seed: 909 });
+  const mixedProblems = mixed.pages.flat();
+  assert.equal(new Set(mixedProblems.map((problem) => problem.prompt)).size, 30);
+  assert.ok(new Set(mixedProblems.map((problem) => problem.wordType)).size >= 5);
+  assert.ok(mixedProblems.every((problem) => problem.wordType !== "mixed"));
 });
 
 test("数学练习支持扩展后的列数、行数和题量选项", () => {
