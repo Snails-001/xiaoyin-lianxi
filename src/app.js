@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-32";
+} from "./generators.js?v=20261229-33";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -80,8 +80,17 @@ const CHINESE_TYPES = [
   { slug: "custom", preset: "custom", name: "自定义字帖", symbol: "写", description: "自行输入汉字、词语、拼音和组词，适合姓名与听写练习。" }
 ];
 const ENGLISH_TYPES = [
-  { slug: "uppercase", preset: "upper", name: "大写字母", symbol: "A", description: "26 个大写英文字母四线三格书写练习。" },
-  { slug: "lowercase", preset: "lower", name: "小写字母", symbol: "a", description: "26 个小写英文字母描红与独立书写练习。" },
+  {
+    slug: "letters",
+    name: "字母书写",
+    symbol: "Aa",
+    description: "26 个大写或小写英文字母四线三格书写练习。",
+    defaultPreset: "upper",
+    options: [
+      { slug: "uppercase", label: "大写字母", preset: "upper" },
+      { slug: "lowercase", label: "小写字母", preset: "lower" }
+    ]
+  },
   { slug: "sight-words", preset: "words", name: "高频基础词", symbol: "W", description: "the、and、look、good 等高频基础词。" },
   { slug: "colors", preset: "colors", name: "颜色单词", symbol: "C", description: "red、blue、green、yellow 等常用颜色词。" },
   { slug: "sentences", preset: "sentences", name: "日常短句", symbol: "S", description: "问候和学习相关的常用英语短句。" },
@@ -90,8 +99,19 @@ const ENGLISH_TYPES = [
 const SUBJECT_TYPES = { math: MATH_TYPES, chinese: CHINESE_TYPES, english: ENGLISH_TYPES };
 const CHINESE_TYPE_BY_SLUG = Object.fromEntries(CHINESE_TYPES.map((type) => [type.slug, type]));
 const CHINESE_TYPE_BY_PRESET = Object.fromEntries(CHINESE_TYPES.map((type) => [type.preset, type]));
-const ENGLISH_TYPE_BY_SLUG = Object.fromEntries(ENGLISH_TYPES.map((type) => [type.slug, type]));
-const ENGLISH_TYPE_BY_PRESET = Object.fromEntries(ENGLISH_TYPES.map((type) => [type.preset, type]));
+const ENGLISH_TYPE_BY_SLUG = {};
+const ENGLISH_TYPE_BY_PRESET = {};
+const ENGLISH_PRESET_BY_SLUG = {};
+for (const type of ENGLISH_TYPES) {
+  ENGLISH_TYPE_BY_SLUG[type.slug] = type;
+  if (type.options) ENGLISH_PRESET_BY_SLUG[type.slug] = type.defaultPreset || type.options[0].preset;
+  const options = type.options || [{ slug: type.slug, preset: type.preset }];
+  for (const option of options) {
+    ENGLISH_TYPE_BY_SLUG[option.slug] = type;
+    ENGLISH_TYPE_BY_PRESET[option.preset] = type;
+    ENGLISH_PRESET_BY_SLUG[option.slug] = option.preset;
+  }
+}
 
 function resolveMathType(value) {
   if (value && typeof value === "object") {
@@ -127,8 +147,15 @@ function resolveChineseType(value) {
 }
 
 function resolveEnglishType(value) {
-  if (value && typeof value === "object") return ENGLISH_TYPE_BY_SLUG[value.slug] || ENGLISH_TYPE_BY_PRESET[value.preset] || ENGLISH_TYPES[0];
+  if (value && typeof value === "object") return ENGLISH_TYPE_BY_SLUG[value.slug] || ENGLISH_TYPE_BY_SLUG[value.topicType] || ENGLISH_TYPE_BY_PRESET[value.preset] || ENGLISH_TYPES[0];
   return ENGLISH_TYPE_BY_SLUG[value] || ENGLISH_TYPE_BY_PRESET[value] || ENGLISH_TYPES[0];
+}
+
+function normalizeEnglishPreset(type, value = {}) {
+  if (!type.options) return type.preset;
+  const raw = typeof value === "string" ? value : value.preset ?? value.topicType;
+  const mapped = ENGLISH_PRESET_BY_SLUG[raw] || (type.options.some((option) => option.preset === raw) ? raw : null);
+  return type.options.some((option) => option.preset === mapped) ? mapped : type.defaultPreset;
 }
 
 function resolveSubjectType(category, value) {
@@ -193,11 +220,12 @@ function defaultConfig(category, subjectType = null) {
   }
   if (category === "english") {
     const type = resolveEnglishType(subjectType);
+    const preset = normalizeEnglishPreset(type, typeof subjectType === "string" ? subjectType : subjectType || {});
     return {
       title: "",
       topicType: type.slug,
-      preset: type.preset,
-      content: type.preset === "custom" ? "" : englishPresets[type.preset]?.content || "",
+      preset,
+      content: preset === "custom" ? "" : englishPresets[preset]?.content || "",
       traceCount: 3,
       rowsPerPage: 9,
       showHint: true,
@@ -244,7 +272,9 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   }
   if (category === "english") {
     const type = resolveEnglishType(subjectType || value.topicType || value.preset);
-    const merged = { ...defaultConfig("english", type), ...value, topicType: type.slug, preset: type.preset };
+    const source = typeof subjectType === "string" && !value.topicType && !value.preset ? { ...value, topicType: subjectType } : value;
+    const preset = normalizeEnglishPreset(type, source);
+    const merged = { ...defaultConfig("english", type), ...value, topicType: type.slug, preset };
     return normalizeFontFields(merged);
   }
   const merged = { ...defaultConfig(category), ...value };
@@ -295,7 +325,7 @@ const subjectConfigs = {
 };
 initialConfigs.math = subjectConfigs.math["add-sub"];
 initialConfigs.chinese = subjectConfigs.chinese.basic;
-initialConfigs.english = subjectConfigs.english.uppercase;
+initialConfigs.english = subjectConfigs.english.letters;
 
 const state = {
   configs: initialConfigs,
@@ -385,8 +415,9 @@ function parseRoute() {
   if (topicMatch) {
     const type = resolveSubjectType(topicMatch[1], topicMatch[2]);
     const legacyMathOperations = topicMatch[1] === "math" && topicMatch[2] !== type.slug ? MATH_OPERATIONS_BY_SLUG[topicMatch[2]] : null;
-    if (type.slug === topicMatch[2] || legacyMathOperations) {
-      return { name: "studio", category: topicMatch[1], typeSlug: type.slug, legacyMathOperations };
+    const legacyEnglishPreset = topicMatch[1] === "english" && topicMatch[2] !== type.slug ? ENGLISH_PRESET_BY_SLUG[topicMatch[2]] : null;
+    if (type.slug === topicMatch[2] || legacyMathOperations || legacyEnglishPreset) {
+      return { name: "studio", category: topicMatch[1], typeSlug: type.slug, legacyMathOperations, legacyEnglishPreset };
     }
   }
   if (raw === "create/template") return { name: "studio", category: "template" };
@@ -471,6 +502,11 @@ function render() {
         config.mathPreset = getMathPresetSlug(typeSpec, config.operations);
         if (config.autoLayout) applyAutoMathLayout(config);
         window.history.replaceState(null, "", `#/create/math/${typeSpec.slug}`);
+      }
+      if (route.category === "english" && route.legacyEnglishPreset) {
+        config.preset = route.legacyEnglishPreset;
+        config.content = englishPresets[config.preset]?.content || "";
+        window.history.replaceState(null, "", `#/create/english/${typeSpec.slug}`);
       }
       state.configs[route.category] = config;
       document.title = `${typeSpec.name} - 小印练习`;
@@ -634,7 +670,7 @@ function renderSubjectHub(category) {
   const info = {
     math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "六种练习页面覆盖加减、连加连减、时间换算、钟表和乘除法，打开后即可调整题型、题量、版式并打印 A4 练习纸。", facts: [["6", "种数学练习"], ["A4", "自动排版"], ["随机", "重新出题"]] },
     chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "六种语文练习分别使用独立页面，包含字帖、描红、拼音例词和一年级看图写话。", facts: [["6", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
-    english: { label: "英语书写练习", title: "选择一种书写内容", intro: "六种英语练习分别使用独立页面，统一采用四线三格并支持多遍描红和自定义内容。", facts: [["6", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
+    english: { label: "英语书写练习", title: "选择一种书写内容", intro: "五种英语练习统一采用四线三格，字母书写卡片可切换大写与小写，并支持多遍描红和自定义内容。", facts: [["5", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
   }[category];
   const types = SUBJECT_TYPES[category];
   return `
@@ -879,6 +915,7 @@ function renderChinesePrintLayoutConfig(config) {
 
 function renderEnglishConfig(config, typeSpec) {
   return `
+    ${typeSpec.options ? `<section class="config-section"><h2>字母设置</h2><div class="field"><span class="field-label">练习类型</span><div class="chip-group">${typeSpec.options.map((item) => choiceChip({ name: "preset", value: item.preset, label: item.label, checked: config.preset === item.preset, type: "radio" })).join("")}</div></div><p class="input-help">切换后会同步更新 26 个英文字母的练习内容。</p></section>` : ""}
     <section class="config-section">
       <h2>书写页信息</h2>
       ${titleField(config, typeSpec.slug === "custom" ? "例如：Unit 1 单词" : "例如：周一英语书写")}

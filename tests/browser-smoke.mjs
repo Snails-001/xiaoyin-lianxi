@@ -339,11 +339,18 @@ try {
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-page-number-below')].map((node) => node.textContent).sort().join(',') === '01,02'"), "Six-element booklet should also show centered 01 and 02 below the footer");
 
   await evaluate("location.hash = '#/create/english'");
-  await waitFor("document.querySelectorAll('.math-type-card').length === 6");
-  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '大写字母,小写字母,高频基础词,颜色单词,日常短句,自定义内容'"), "English hub should list six independent worksheet pages");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 5");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '字母书写,高频基础词,颜色单词,日常短句,自定义内容'"), "English hub should merge uppercase and lowercase into one letter-writing card");
+  assert(await evaluate("document.querySelector('.math-hub-facts b').textContent === '5'"), "English hub should show the updated five-card count");
   await evaluate("location.hash = '#/create/english/uppercase'");
-  await waitFor("document.querySelectorAll('#preview-sheets .english-row').length === 26");
+  await waitFor("location.hash === '#/create/english/letters' && document.querySelectorAll('#preview-sheets .english-row').length === 26");
   assert(await evaluate("document.querySelector('#preview-title').textContent === '大写字母书写练习' && document.querySelector('[data-config=\"content\"]').value.startsWith('A')"), "Uppercase page should load its own English content");
+  assert(await evaluate("[...document.querySelectorAll('input[name=\"preset\"]')].map((node) => node.value + ':' + node.parentElement.textContent.trim()).join(',') === 'upper:大写字母,lower:小写字母' && document.querySelector('input[name=\"preset\"][value=\"upper\"]').checked"), "Letter-writing card should offer uppercase and lowercase choices");
+  await evaluate("(() => { const node = document.querySelector('input[name=\"preset\"][value=\"lower\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-title').textContent === '小写字母书写练习' && document.querySelector('[data-config=\"content\"]').value.startsWith('a')");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .english-row').length === 26"), "Lowercase choice should load 26 lowercase letters");
+  await evaluate("(() => { const node = document.querySelector('input[name=\"preset\"][value=\"upper\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-title').textContent === '大写字母书写练习' && document.querySelector('[data-config=\"content\"]').value.startsWith('A')");
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .english-trace')).fontSize) > 35");
 
