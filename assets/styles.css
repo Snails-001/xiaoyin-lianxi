@@ -2351,7 +2351,6 @@ svg {
   border-bottom-color: var(--template-line, #202522);
 }
 
-.template-sheet .sheet-kicker,
 .template-sheet .sheet-meta,
 .template-sheet .composition-info {
   color: var(--template-line, #202522);
@@ -2388,7 +2387,7 @@ svg {
 .template-frame {
   --template-frame-line-style: solid;
   position: absolute;
-  inset: var(--template-frame-inset, 4.5mm);
+  inset: var(--template-frame-top, 4.5mm) var(--template-frame-right, 4.5mm) var(--template-frame-bottom, 4.5mm) var(--template-frame-left, 4.5mm);
   z-index: 3;
   border: 0;
   pointer-events: none;
@@ -3185,7 +3184,7 @@ svg {
 }
 
 .booklet-template-page .template-frame {
-  inset: var(--template-frame-inset, 3.2mm);
+  inset: var(--template-frame-top, 7mm) var(--template-frame-right, 7mm) var(--template-frame-bottom, 17mm) var(--template-frame-left, 7mm);
 }
 
 .booklet-template-page .template-frame-rounded {

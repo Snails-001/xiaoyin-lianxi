@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-60";
+} from "./generators.js?v=20261229-62";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1218,9 +1218,10 @@ function syncTemplateBackgroundControls(config) {
 
 function renderSheetHeader(title, kicker, showMeta, metaLabels = ["姓名", "日期", "用时"]) {
   if (!showMeta) return "";
+  const kickerHtml = kicker ? `<div class="sheet-kicker">${escapeHtml(kicker)}</div>` : "";
   return `
     <header class="sheet-header">
-      <div class="sheet-title-wrap"><div class="sheet-kicker">${escapeHtml(kicker)}</div><h1 class="sheet-title">${escapeHtml(title)}</h1></div>
+      <div class="sheet-title-wrap">${kickerHtml}<h1 class="sheet-title">${escapeHtml(title)}</h1></div>
       <div class="sheet-meta">${metaLabels.map((label, index) => `<span>${label}<i class="meta-blank${index === 2 ? " short" : ""}"></i></span>`).join("")}</div>
     </header>
   `;
@@ -1907,10 +1908,17 @@ function renderEnglishSheets(result, config) {
 }
 
 function templateStyleVars(config) {
-  const frameInset = (config.pageFrameScope === "page" ? 0 : config.printLayout === "booklet32" ? 7 : Number(config.margin) || 15) + (Number(config.pageFrameInset) || 0);
+  const booklet = config.printLayout === "booklet32";
+  const margin = Number(config.margin) || 15;
+  const extraInset = Number(config.pageFrameInset) || 0;
+  const contentFrame = config.pageFrameScope !== "page";
+  const frameTop = (contentFrame ? (booklet ? 7 : margin) : 0) + extraInset;
+  const frameRight = (contentFrame ? (booklet ? 7 : margin) : 0) + extraInset;
+  const frameBottom = (contentFrame ? (booklet ? 17 : 15) : 0) + extraInset;
+  const frameLeft = (contentFrame ? (booklet ? 7 : margin) : 0) + extraInset;
   const requestedFrameWidth = Number(config.pageFrameWidth) || 0.8;
   const frameWidth = config.pageFrame === "double" ? Math.max(3, requestedFrameWidth * 3) : requestedFrameWidth;
-  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm;--template-frame-color:${config.pageFrameColor};--template-frame-width:${frameWidth.toFixed(2)}px;--template-frame-inset:${frameInset.toFixed(1)}mm`;
+  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm;--template-frame-color:${config.pageFrameColor};--template-frame-width:${frameWidth.toFixed(2)}px;--template-frame-top:${frameTop.toFixed(1)}mm;--template-frame-right:${frameRight.toFixed(1)}mm;--template-frame-bottom:${frameBottom.toFixed(1)}mm;--template-frame-left:${frameLeft.toFixed(1)}mm`;
 }
 
 function getTemplatePageMetrics(config) {
@@ -1998,7 +2006,7 @@ function renderTemplateSheets(result, config) {
   return Array.from({ length: result.pageCount }, (_, pageIndex) => `
     <article class="sheet-page template-sheet template-${result.kind} paper-lines-${config.lineStyle} paper-columns-${config.paperColumns}" style="${templateStyleVars(config)}">
       ${renderTemplateOverlays(config)}
-      ${config.showHeader ? renderSheetHeader(result.title, "A4 打印模板", true, result.kind === "composition" ? ["班级", "姓名", "日期"] : ["姓名", "日期", "班级"]) : ""}
+      ${config.showHeader ? renderSheetHeader(result.title, "", true, result.kind === "composition" ? ["班级", "姓名", "日期"] : ["姓名", "日期", "班级"]) : ""}
       <div class="template-body">${renderTemplateBody(result.kind, config)}</div>
       ${renderSheetFooter(pageIndex + 1, result.pageCount, config.showPageNumbers !== false)}
     </article>
