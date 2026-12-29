@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-42";
+} from "./generators.js?v=20261229-43";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";

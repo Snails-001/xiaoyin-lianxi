@@ -779,6 +779,10 @@ function makeWordProblem(type, prompt, answer, explanation) {
   return { kind: "word", wordType: type, typeLabel: label, expression: prompt, prompt, answer: String(answer), explanation };
 }
 
+function makeWordSteps(...steps) {
+  return steps.map((text, index) => `${["①", "②", "③", "④", "⑤"][index]}${text}`).join("；") + "。";
+}
+
 function createWordProblem(random, config) {
   const requestedType = mathOptions.wordProblemTypes.some((item) => item.value === config.wordProblemType) ? config.wordProblemType : "queue";
   if (requestedType === "mixed") {
@@ -794,67 +798,85 @@ function createWordProblem(random, config) {
       const before = randomInt(random, 1, 12);
       const after = randomInt(random, 1, 12);
       const prompt = context === 0 ? `同学们排成一队，小明前面有${before}人，后面有${after}人。这一队一共有多少人？` : `做操时，小红站的这一列前面有${before}人，后面有${after}人。这一列一共有多少人？`;
-      return makeWordProblem(type, prompt, `${before + after + 1}人`, `${before}＋${after}＋自己1人，共${before + after + 1}人。`);
+      return makeWordProblem(type, prompt, `${before + after + 1}人`, makeWordSteps(`先数前面${before}人，再数后面${after}人`, "小明自己也要算进队伍里", `所以一共有${before}＋${after}＋1＝${before + after + 1}人`));
     }
     if (variant === 1) {
       const front = randomInt(random, 2, 12);
       const back = randomInt(random, 2, 12);
       const prompt = context === 0 ? `排队时，小红从前面数是第${front}个，从后面数是第${back}个。这一队一共有多少人？` : `买票的队伍里，小刚从前面数是第${front}个，从后面数是第${back}个。队伍一共有多少人？`;
-      return makeWordProblem(type, prompt, `${front + back - 1}人`, `这个人被数了两次，要减去1，${front}＋${back}－1＝${front + back - 1}人。`);
+      return makeWordProblem(type, prompt, `${front + back - 1}人`, makeWordSteps(`从前面数到第${front}个，从后面数到第${back}个时，这个人都被数了1次`, "同一个人不能算两次，所以要减去1", `${front}＋${back}－1＝${front + back - 1}人`));
     }
     const total = randomInt(random, 8, 20);
     const position = randomInt(random, 1, total);
     const prompt = context === 0 ? `一排有${total}名同学，小刚从左边数是第${position}个。他的右边有多少人？` : `候场时有${total}名同学坐成一排，小丽从右边数是第${position}个。她的左边有多少人？`;
-    return makeWordProblem(type, prompt, `${total - position}人`, `从总数里去掉这一侧和本人：${total}－${position}＝${total - position}人。`);
+    return makeWordProblem(type, prompt, `${total - position}人`, makeWordSteps(`这一排共有${total}人`, "从总数里去掉数到的人和这个人自己", `${total}－${position}＝${total - position}人`));
   }
 
   if (type === "planting") {
     const spacing = randomInt(random, 2, 5);
     const intervals = randomInt(random, 3, 7);
     const length = spacing * intervals;
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `在一条长${length}米的小路一边栽树，每隔${spacing}米栽一棵，两端都栽。一共要栽多少棵？` : `走廊长${length}米，每隔${spacing}米摆一盆绿植，两头都摆。一共摆多少盆？`, `${intervals + 1}棵`, `间隔数是${length}÷${spacing}＝${intervals}，两端都栽要多加1棵。`);
-    if (variant === 1) return makeWordProblem(type, context === 0 ? `小路长${length}米，每隔${spacing}米栽一棵树，只有一端栽。一共要栽多少棵？` : `电脑室一边长${length}米，每隔${spacing}米放一台电脑，只有一头放。一共放多少台？`, `${intervals}棵`, `只栽一端时，棵数等于间隔数：${length}÷${spacing}＝${intervals}棵。`);
-    return makeWordProblem(type, context === 0 ? `一个圆形花坛一周长${length}米，每隔${spacing}米放一盆花。一共要放多少盆？` : `圆形跑道一周长${length}米，每隔${spacing}米插一面彩旗。一共要插多少面？`, `${intervals}盆`, `围成一圈时，盆数等于间隔数：${length}÷${spacing}＝${intervals}盆。`);
+    if (variant === 0) {
+      const unit = context === 0 ? "棵" : "盆";
+      return makeWordProblem(type, context === 0 ? `在一条长${length}米的小路一边栽树，每隔${spacing}米栽一棵，两端都栽。一共要栽多少棵？` : `走廊长${length}米，每隔${spacing}米摆一盆绿植，两头都摆。一共摆多少盆？`, `${intervals + 1}${unit}`, makeWordSteps(`每${spacing}米是一段，${length}米里有${intervals}个间隔`, `两端都有时，数量比间隔数多1`, `${intervals}＋1＝${intervals + 1}${unit}`));
+    }
+    if (variant === 1) {
+      const unit = context === 0 ? "棵" : "台";
+      return makeWordProblem(type, context === 0 ? `小路长${length}米，每隔${spacing}米栽一棵树，只有一端栽。一共要栽多少棵？` : `电脑室一边长${length}米，每隔${spacing}米放一台电脑，只有一头放。一共放多少台？`, `${intervals}${unit}`, makeWordSteps(`每${spacing}米是一个间隔，共有${intervals}个间隔`, "只有一端有时，每个间隔正好对应1个", `所以有${intervals}${unit}`));
+    }
+    {
+      const unit = context === 0 ? "盆" : "面";
+      return makeWordProblem(type, context === 0 ? `一个圆形花坛一周长${length}米，每隔${spacing}米放一盆花。一共要放多少盆？` : `圆形跑道一周长${length}米，每隔${spacing}米插一面彩旗。一共要插多少面？`, `${intervals}${unit}`, makeWordSteps(`围着圆圈放，一共有${intervals}个间隔`, `首尾相接，每个间隔正好对应1${unit}`, `所以一共有${intervals}${unit}`));
+    }
   }
 
   if (type === "age") {
     if (variant === 0) {
       const child = randomInt(random, 3, 10);
       const parent = randomInt(random, 25, 40);
-      return makeWordProblem(type, context === 0 ? `今年小明${child}岁，爸爸${parent}岁。爸爸比小明大多少岁？` : `今年妹妹${child}岁，爷爷${parent}岁。爷爷比妹妹大多少岁？`, `${parent - child}岁`, `求年龄差用减法：${parent}－${child}＝${parent - child}岁。`);
+      return makeWordProblem(type, context === 0 ? `今年小明${child}岁，爸爸${parent}岁。爸爸比小明大多少岁？` : `今年妹妹${child}岁，爷爷${parent}岁。爷爷比妹妹大多少岁？`, `${parent - child}岁`, makeWordSteps(`求年龄差，就是用年龄大的减去年龄小的`, `${parent}－${child}＝${parent - child}岁`));
     }
     if (variant === 1) {
       const child = randomInt(random, 3, 10);
       const diff = randomInt(random, 22, 32);
-      return makeWordProblem(type, context === 0 ? `今年小红${child}岁，妈妈比她大${diff}岁。妈妈今年多少岁？` : `今年弟弟${child}岁，姐姐比他大${diff}岁。姐姐今年多少岁？`, `${child + diff}岁`, `用较小的年龄加上年龄差：${child}＋${diff}＝${child + diff}岁。`);
+      return makeWordProblem(type, context === 0 ? `今年小红${child}岁，妈妈比她大${diff}岁。妈妈今年多少岁？` : `今年弟弟${child}岁，姐姐比他大${diff}岁。姐姐今年多少岁？`, `${child + diff}岁`, makeWordSteps(`妈妈或姐姐的年龄更大`, `用较小的年龄加上相差的${diff}岁`, `${child}＋${diff}＝${child + diff}岁`));
     }
     const older = randomInt(random, 7, 13);
     const younger = randomInt(random, 2, older - 2);
-    return makeWordProblem(type, context === 0 ? `今年哥哥${older}岁，弟弟${younger}岁。3年后哥哥比弟弟大多少岁？` : `今年姐姐${older}岁，妹妹${younger}岁。5年后姐姐比妹妹大多少岁？`, `${older - younger}岁`, `两人的年龄差不会随时间改变，仍是${older}－${younger}＝${older - younger}岁。`);
+    return makeWordProblem(type, context === 0 ? `今年哥哥${older}岁，弟弟${younger}岁。3年后哥哥比弟弟大多少岁？` : `今年姐姐${older}岁，妹妹${younger}岁。5年后姐姐比妹妹大多少岁？`, `${older - younger}岁`, makeWordSteps("过一年，两个人都会长大1岁", "所以两人的年龄差一直不变", `${older}－${younger}＝${older - younger}岁`));
   }
 
   if (type === "interval") {
     const spacing = randomInt(random, 2, 5);
     if (variant === 0) {
       const pieces = randomInt(random, 3, 8);
-      return makeWordProblem(type, context === 0 ? `一根木条长${spacing * pieces}米，每${spacing}米锯成一段。一共要锯多少次？` : `一根彩带长${spacing * pieces}米，每${spacing}米剪成一段。一共要剪多少次？`, `${pieces - 1}次`, `可以分成${pieces}段，剪的次数比段数少1：${pieces}－1＝${pieces - 1}次。`);
+      return makeWordProblem(type, context === 0 ? `一根木条长${spacing * pieces}米，每${spacing}米锯成一段。一共要锯多少次？` : `一根彩带长${spacing * pieces}米，每${spacing}米剪成一段。一共要剪多少次？`, `${pieces - 1}次`, makeWordSteps(`每${spacing}米一段，一共能分成${pieces}段`, "最后一段不用再锯，次数比段数少1", `${pieces}－1＝${pieces - 1}次`));
     }
     if (variant === 1) {
       const posts = randomInt(random, 4, 10);
-      return makeWordProblem(type, context === 0 ? `从第1盆花到第${posts}盆花，每两盆之间相隔${spacing}米。第1盆到第${posts}盆相距多少米？` : `从第1棵树到第${posts}棵树，每两棵树之间相隔${spacing}米。第1棵到第${posts}棵相距多少米？`, `${(posts - 1) * spacing}米`, `${posts}个物体之间有${posts - 1}个间隔：${posts - 1}×${spacing}＝${(posts - 1) * spacing}米。`);
+      return makeWordProblem(type, context === 0 ? `从第1盆花到第${posts}盆花，每两盆之间相隔${spacing}米。第1盆到第${posts}盆相距多少米？` : `从第1棵树到第${posts}棵树，每两棵树之间相隔${spacing}米。第1棵到第${posts}棵相距多少米？`, `${(posts - 1) * spacing}米`, makeWordSteps(`${posts}盆之间比盆数少1个间隔，共有${posts - 1}个间隔`, `每个间隔长${spacing}米`, `${posts - 1}×${spacing}＝${(posts - 1) * spacing}米`));
     }
     const strikes = randomInt(random, 4, 8);
     const seconds = randomInt(random, 1, 3);
-    return makeWordProblem(type, context === 0 ? `钟敲${strikes}下，每两下之间相隔${seconds}秒。从第一下到最后一下一共经过多少秒？` : `路灯从第1盏亮到第${strikes}盏，每两盏间隔${seconds}秒。一共经过多少秒？`, `${(strikes - 1) * seconds}秒`, `${strikes}次之间有${strikes - 1}个间隔：${strikes - 1}×${seconds}＝${(strikes - 1) * seconds}秒。`);
+    return makeWordProblem(type, context === 0 ? `钟敲${strikes}下，每两下之间相隔${seconds}秒。从第一下到最后一下一共经过多少秒？` : `路灯从第1盏亮到第${strikes}盏，每两盏间隔${seconds}秒。一共经过多少秒？`, `${(strikes - 1) * seconds}秒`, makeWordSteps(`${strikes}次之间一共有${strikes - 1}个间隔`, `每个间隔用${seconds}秒`, `${strikes - 1}×${seconds}＝${(strikes - 1) * seconds}秒`));
   }
 
   if (type === "multiple") {
     const base = randomInt(random, 2, 9);
     const times = randomInt(random, 2, 4);
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `一盒彩笔有${base}支，${times}盒彩笔的数量是一盒的${times}倍。${times}盒一共有多少支？` : `每盘放${base}个苹果，${times}盘的总数是每盘的${times}倍。一共有多少个苹果？`, `${base * times}支`, `求一个数的几倍是多少，用乘法：${base}×${times}＝${base * times}。`);
-    if (variant === 1) return makeWordProblem(type, context === 0 ? `小红有${base}颗糖，小明的糖是小红的${times}倍。小明比小红多多少颗？` : `书架一层有${base}本书，二层是一层的${times}倍。二层比一层多多少本？`, `${base * (times - 1)}颗`, `较多的数量是${base}×${times}＝${base * times}，再减去较少的${base}，多${base * (times - 1)}。`);
+    if (variant === 0) {
+      const unit = context === 0 ? "支" : "个";
+      return makeWordProblem(type, context === 0 ? `一盒彩笔有${base}支，${times}盒彩笔的数量是一盒的${times}倍。${times}盒一共有多少支？` : `每盘放${base}个苹果，${times}盘的总数是每盘的${times}倍。一共有多少个苹果？`, `${base * times}${unit}`, makeWordSteps(`${times}倍就是有${times}个${base}`, "求几个相同加数的和，用乘法更简便", `${base}×${times}＝${base * times}${unit}`));
+    }
+    if (variant === 1) {
+      const unit = context === 0 ? "颗" : "本";
+      return makeWordProblem(type, context === 0 ? `小红有${base}颗糖，小明的糖是小红的${times}倍。小明比小红多多少颗？` : `书架一层有${base}本书，二层是一层的${times}倍。二层比一层多多少本？`, `${base * (times - 1)}${unit}`, makeWordSteps(`先把一份数${base}看成1份`, `${times}倍就是${times}份，比1份多${times - 1}份`, `${base}×${times - 1}＝${base * (times - 1)}${unit}`));
+    }
     const baskets = times;
-    return makeWordProblem(type, context === 0 ? `${base * baskets}个苹果平均放进${baskets}个盘子，每盘放几个？` : `${base * baskets}本书平均分给${baskets}个小组，每组几本？`, `${base}个`, `把${base * baskets}平均分成${baskets}份：${base * baskets}÷${baskets}＝${base}个。`);
+    {
+      const unit = context === 0 ? "个" : "本";
+      return makeWordProblem(type, context === 0 ? `${base * baskets}个苹果平均放进${baskets}个盘子，每盘放几个？` : `${base * baskets}本书平均分给${baskets}个小组，每组几本？`, `${base}${unit}`, makeWordSteps(`总数是${base * baskets}`, `平均分成${baskets}份`, `每份是${base * baskets}÷${baskets}＝${base}${unit}`));
+    }
   }
 
   if (type === "inclusion") {
@@ -870,16 +892,23 @@ function createWordProblem(random, config) {
       `参加书法组的有${a}人，参加棋类组的有${b}人，两组都参加的有${both}人。一共有多少人？`,
       `喜欢足球的有${a}人，喜欢篮球的有${b}人，两种都喜欢的有${both}人。至少喜欢一种的有多少人？`
     ];
-    return makeWordProblem(type, prompts[variant * 2 + context], `${answer}人`, `两项人数相加后，“两项都会”的${both}人被算了两次，要减去：${a}＋${b}－${both}＝${answer}人。`);
+    return makeWordProblem(type, prompts[variant * 2 + context], `${answer}人`, makeWordSteps(`先把第一组${a}人和第二组${b}人相加`, `两项都会的${both}人被重复算了1次，要减去`, `${a}＋${b}－${both}＝${answer}人`));
   }
 
   if (type === "profitLoss") {
     const more = randomInt(random, 1, 8);
     const less = randomInt(random, 1, 8);
     const count = more + less;
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `老师给小朋友分糖：每人分2颗，多${more}颗；每人分3颗，少${less}颗。有几个小朋友？` : `分贴纸时，每人2张多${more}张，每人3张少${less}张。一共有多少人？`, `${count}个`, `第二次每人多分1颗，前后相差${more}＋${less}＝${count}颗，所以有${count}个小朋友。`);
-    if (variant === 1) return makeWordProblem(type, context === 0 ? `分铅笔时，每人分1支，多${more}支；每人分2支，少${less}支。一共有多少人？` : `分橡皮时，每人1块多${more}块，每人2块少${less}块。一共有多少人？`, `${count}人`, `每人多分1支，前后相差${more}＋${less}＝${count}支，所以有${count}人。`);
-    return makeWordProblem(type, context === 0 ? `分练习本时，每人分3本，多${more}本；每人分4本，少${less}本。一共有多少人？` : `分故事书时，每人3本多${more}本，每人4本少${less}本。一共有多少人？`, `${count}人`, `每人多分1本，相差${more}＋${less}＝${count}本，所以有${count}人。`);
+    if (variant === 0) {
+      const unit = context === 0 ? "颗" : "张";
+      const target = context === 0 ? "个" : "人";
+      return makeWordProblem(type, context === 0 ? `老师给小朋友分糖：每人分2颗，多${more}颗；每人分3颗，少${less}颗。有几个小朋友？` : `分贴纸时，每人2张多${more}张，每人3张少${less}张。一共有多少人？`, `${count}${target}`, makeWordSteps(`第二种分法每人多1${unit}，才会从多${more}${unit}变成少${less}${unit}`, `两次相差的总数是${more}＋${less}＝${count}${unit}`, `每人相差1${unit}，所以一共有${count}${target}`));
+    }
+    if (variant === 1) {
+      const unit = context === 0 ? "支" : "块";
+      return makeWordProblem(type, context === 0 ? `分铅笔时，每人分1支，多${more}支；每人分2支，少${less}支。一共有多少人？` : `分橡皮时，每人1块多${more}块，每人2块少${less}块。一共有多少人？`, `${count}人`, makeWordSteps(`第二次每人多分1${unit}`, `多出的${more}${unit}和缺少的${less}${unit}合起来是${count}${unit}`, `每人多1${unit}，所以有${count}人`));
+    }
+    return makeWordProblem(type, context === 0 ? `分练习本时，每人分3本，多${more}本；每人分4本，少${less}本。一共有多少人？` : `分故事书时，每人3本多${more}本，每人4本少${less}本。一共有多少人？`, `${count}人`, makeWordSteps(`第二次每人多分1本`, `前后相差的总数是${more}＋${less}＝${count}本`, `每人多1本，所以有${count}人`));
   }
 
   if (type === "sumDiff") {
@@ -887,40 +916,49 @@ function createWordProblem(random, config) {
     const diff = randomInt(random, 1, 8);
     const big = small + diff;
     const sum = big + small;
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `两筐苹果一共有${sum}个，大筐比小筐多${diff}个。大筐有多少个？` : `两个书架共有${sum}本书，上层比下层多${diff}本。上层有多少本？`, `${big}个`, `从总数中去掉多出的${diff}个后平均分，再加回${diff}个：（${sum}－${diff}）÷2＋${diff}＝${big}个。`);
-    if (variant === 1) return makeWordProblem(type, context === 0 ? `哥哥和弟弟一共有${sum}元，哥哥比弟弟多${diff}元。弟弟有多少元？` : `姐姐和妹妹一共有${sum}张卡片，姐姐比妹妹多${diff}张。妹妹有多少张？`, `${small}元`, `先去掉多出的${diff}元，再平均分成两份：（${sum}－${diff}）÷2＝${small}元。`);
-    return makeWordProblem(type, context === 0 ? `小明和小红一共有${sum}朵花，小明比小红少${diff}朵。小明有多少朵？` : `一班和二班共有${sum}根跳绳，一班比二班少${diff}根。一班有多少根？`, `${small}朵`, `给较少的补上${diff}朵后同样多，再平均分：(${sum}＋${diff})÷2＝${big}朵，原来是${big}－${diff}＝${small}朵。`);
+    if (variant === 0) {
+      const unit = context === 0 ? "个" : "本";
+      return makeWordProblem(type, context === 0 ? `两筐苹果一共有${sum}个，大筐比小筐多${diff}个。大筐有多少个？` : `两个书架共有${sum}本书，上层比下层多${diff}本。上层有多少本？`, `${big}${unit}`, makeWordSteps(`先从总数中去掉多出的${diff}${unit}：${sum}－${diff}＝${sum - diff}${unit}`, `剩下的可以平均分成2份，每份${small}${unit}`, `较多的那份再加上${diff}${unit}，是${small}＋${diff}＝${big}${unit}`));
+    }
+    if (variant === 1) {
+      const unit = context === 0 ? "元" : "张";
+      return makeWordProblem(type, context === 0 ? `哥哥和弟弟一共有${sum}元，哥哥比弟弟多${diff}元。弟弟有多少元？` : `姐姐和妹妹一共有${sum}张卡片，姐姐比妹妹多${diff}张。妹妹有多少张？`, `${small}${unit}`, makeWordSteps(`去掉多出的${diff}${unit}，剩下的就一样多`, `${sum}－${diff}＝${sum - diff}${unit}，再平均分成2份`, `较少的一份是${sum - diff}÷2＝${small}${unit}`));
+    }
+    {
+      const unit = context === 0 ? "朵" : "根";
+      return makeWordProblem(type, context === 0 ? `小明和小红一共有${sum}朵花，小明比小红少${diff}朵。小明有多少朵？` : `一班和二班共有${sum}根跳绳，一班比二班少${diff}根。一班有多少根？`, `${small}${unit}`, makeWordSteps(`先给较少的一份补上${diff}${unit}，两份就一样多`, `这时总数是${sum}＋${diff}＝${sum + diff}${unit}`, `同样多时每份${big}${unit}，原来较少的一份是${big}－${diff}＝${small}${unit}`));
+    }
   }
 
   if (type === "payment") {
     if (variant === 0) {
       const given = randomInt(random, 1, 30);
-      return makeWordProblem(type, context === 0 ? `小明给小红${given}元后，两人的钱同样多。原来小明比小红多多少元？` : `哥哥给弟弟${given}元后，两人的零花钱同样多。原来哥哥比弟弟多多少元？`, `${given * 2}元`, `给出的钱使一方减少、另一方增加相同的数，原来相差${given}×2＝${given * 2}元。`);
+      return makeWordProblem(type, context === 0 ? `小明给小红${given}元后，两人的钱同样多。原来小明比小红多多少元？` : `哥哥给弟弟${given}元后，两人的零花钱同样多。原来哥哥比弟弟多多少元？`, `${given * 2}元`, makeWordSteps(`给钱的人少了${given}元，收钱的人多了${given}元`, `这一少一多，两人的差就缩小了2个${given}元`, `原来相差${given}×2＝${given * 2}元`));
     }
     if (variant === 1) {
       const price = randomInt(random, 3, 18);
       const paid = randomInt(random, price + 1, 25);
-      return makeWordProblem(type, context === 0 ? `买一本书要${price}元，小明付了${paid}元。应找回多少元？` : `买一个文具盒要${price}元，小红付了${paid}元。应找回多少元？`, `${paid - price}元`, `用付出的钱减去商品价格：${paid}－${price}＝${paid - price}元。`);
+      return makeWordProblem(type, context === 0 ? `买一本书要${price}元，小明付了${paid}元。应找回多少元？` : `买一个文具盒要${price}元，小红付了${paid}元。应找回多少元？`, `${paid - price}元`, makeWordSteps(`付出的钱是${paid}元，商品只要${price}元`, "多付的钱就是要找回的钱", `${paid}－${price}＝${paid - price}元`));
     }
     const pen = randomInt(random, 2, 9);
     const eraser = randomInt(random, 1, 9);
-    return makeWordProblem(type, context === 0 ? `一支笔${pen}元，一块橡皮${eraser}元。付了20元，应找回多少元？` : `一本练习本${pen}元，一把尺子${eraser}元。付了20元，应找回多少元？`, `${20 - pen - eraser}元`, `先算一共花了${pen}＋${eraser}＝${pen + eraser}元，再找回20－${pen + eraser}＝${20 - pen - eraser}元。`);
+    return makeWordProblem(type, context === 0 ? `一支笔${pen}元，一块橡皮${eraser}元。付了20元，应找回多少元？` : `一本练习本${pen}元，一把尺子${eraser}元。付了20元，应找回多少元？`, `${20 - pen - eraser}元`, makeWordSteps(`先算两样东西一共多少元：${pen}＋${eraser}＝${pen + eraser}元`, `付出的钱比总价多多少，就找回多少`, `20－${pen + eraser}＝${20 - pen - eraser}元`));
   }
 
   if (type === "grocery") {
     if (variant === 0) {
       const price = randomInt(random, 2, 9);
       const weight = randomInt(random, 2, 6);
-      return makeWordProblem(type, context === 0 ? `白菜每千克${price}元，妈妈买了${weight}千克。一共要付多少元？` : `苹果每千克${price}元，爸爸买了${weight}千克。一共要付多少元？`, `${price * weight}元`, `单价乘数量：${price}×${weight}＝${price * weight}元。`);
+      return makeWordProblem(type, context === 0 ? `白菜每千克${price}元，妈妈买了${weight}千克。一共要付多少元？` : `苹果每千克${price}元，爸爸买了${weight}千克。一共要付多少元？`, `${price * weight}元`, makeWordSteps(`每千克${price}元，买1千克就付${price}元`, `买${weight}千克就是求${weight}个${price}元`, `${price}×${weight}＝${price * weight}元`));
     }
     if (variant === 1) {
       const potato = randomInt(random, 3, 15);
       const tomato = randomInt(random, 3, 15);
-      return makeWordProblem(type, context === 0 ? `妈妈买了${potato}千克土豆和${tomato}千克西红柿。一共买了多少千克？` : `食堂买了${potato}千克黄瓜和${tomato}千克茄子。一共买了多少千克？`, `${potato + tomato}千克`, `把两种蔬菜的质量相加：${potato}＋${tomato}＝${potato + tomato}千克。`);
+      return makeWordProblem(type, context === 0 ? `妈妈买了${potato}千克土豆和${tomato}千克西红柿。一共买了多少千克？` : `食堂买了${potato}千克黄瓜和${tomato}千克茄子。一共买了多少千克？`, `${potato + tomato}千克`, makeWordSteps(`第一种买了${potato}千克，第二种买了${tomato}千克`, "求一共多少，要把两部分合起来", `${potato}＋${tomato}＝${potato + tomato}千克`));
     }
     const money = randomInt(random, 12, 30);
     const cost = randomInt(random, 2, money - 1);
-    return makeWordProblem(type, context === 0 ? `妈妈带了${money}元，买菜用了${cost}元。还剩多少元？` : `奶奶带了${money}元，买水果用了${cost}元。还剩多少元？`, `${money - cost}元`, `用带的钱减去用掉的钱：${money}－${cost}＝${money - cost}元。`);
+    return makeWordProblem(type, context === 0 ? `妈妈带了${money}元，买菜用了${cost}元。还剩多少元？` : `奶奶带了${money}元，买水果用了${cost}元。还剩多少元？`, `${money - cost}元`, makeWordSteps(`原来带了${money}元，用掉了${cost}元`, "从原来的钱里去掉用掉的钱", `${money}－${cost}＝${money - cost}元`));
   }
 
   if (type === "stairs") {
@@ -928,63 +966,66 @@ function createWordProblem(random, config) {
     if (variant === 0) {
       const start = randomInt(random, 2, 5);
       const end = randomInt(random, start + 2, 8);
-      return makeWordProblem(type, context === 0 ? `小明从1楼走到${start}楼用了${(start - 1) * perFloor}分钟。照这样的速度，从1楼走到${end}楼要用多少分钟？` : `小丽从1楼走到${start}楼用了${(start - 1) * perFloor}分钟。按同样速度走到${end}楼，要用多少分钟？`, `${(end - 1) * perFloor}分钟`, `每上一层用${perFloor}分钟，从1楼到${end}楼要走${end - 1}层：${end - 1}×${perFloor}＝${(end - 1) * perFloor}分钟。`);
+      return makeWordProblem(type, context === 0 ? `小明从1楼走到${start}楼用了${(start - 1) * perFloor}分钟。照这样的速度，从1楼走到${end}楼要用多少分钟？` : `小丽从1楼走到${start}楼用了${(start - 1) * perFloor}分钟。按同样速度走到${end}楼，要用多少分钟？`, `${(end - 1) * perFloor}分钟`, makeWordSteps(`从1楼到${start}楼只走了${start - 1}层，每层用${perFloor}分钟`, `从1楼到${end}楼要走${end - 1}层`, `${end - 1}×${perFloor}＝${(end - 1) * perFloor}分钟`));
     }
     if (variant === 1) {
       const steps = randomInt(random, 2, 5);
-      return makeWordProblem(type, context === 0 ? `每层楼有${steps}级台阶。从1楼走到5楼，一共要走多少级台阶？` : `每两层之间有${steps}级台阶。从1楼走到5楼，一共要走多少级？`, `${steps * 4}级`, `从1楼到5楼要走4层，${steps}×4＝${steps * 4}级。`);
+      return makeWordProblem(type, context === 0 ? `每层楼有${steps}级台阶。从1楼走到5楼，一共要走多少级台阶？` : `每两层之间有${steps}级台阶。从1楼走到5楼，一共要走多少级？`, `${steps * 4}级`, makeWordSteps(`从1楼到5楼不是走5层，而是走5－1＝4层`, `每层有${steps}级台阶`, `${steps}×4＝${steps * 4}级`));
     }
     const end = randomInt(random, 5, 9);
-    return makeWordProblem(type, context === 0 ? `小丽每走一层楼用${perFloor}分钟。她从1楼走到${end}楼要用多少分钟？` : `小明每上一层楼用${perFloor}分钟。他从1楼走到${end}楼要用多少分钟？`, `${(end - 1) * perFloor}分钟`, `从1楼到${end}楼要走${end - 1}层：${end - 1}×${perFloor}＝${(end - 1) * perFloor}分钟。`);
+    return makeWordProblem(type, context === 0 ? `小丽每走一层楼用${perFloor}分钟。她从1楼走到${end}楼要用多少分钟？` : `小明每上一层楼用${perFloor}分钟。他从1楼走到${end}楼要用多少分钟？`, `${(end - 1) * perFloor}分钟`, makeWordSteps(`从1楼到${end}楼要走${end - 1}层`, `每层用${perFloor}分钟`, `${end - 1}×${perFloor}＝${(end - 1) * perFloor}分钟`));
   }
 
   if (type === "rope") {
     if (variant === 0) {
       const pieces = randomInt(random, 3, 10);
       const length = randomInt(random, 2, 6);
-      return makeWordProblem(type, context === 0 ? `一根绳子长${pieces * length}米，每${length}米剪成一段。一共要剪多少次？` : `一根彩带长${pieces * length}米，每${length}米剪一段。一共要剪多少次？`, `${pieces - 1}次`, `能剪成${pieces}段，剪的次数比段数少1：${pieces}－1＝${pieces - 1}次。`);
+      return makeWordProblem(type, context === 0 ? `一根绳子长${pieces * length}米，每${length}米剪成一段。一共要剪多少次？` : `一根彩带长${pieces * length}米，每${length}米剪一段。一共要剪多少次？`, `${pieces - 1}次`, makeWordSteps(`每${length}米一段，一共能分成${pieces}段`, "最后一段已经分开，不用再剪", `${pieces}－1＝${pieces - 1}次`));
     }
     if (variant === 1) {
       const cuts = randomInt(random, 2, 8);
       const length = randomInt(random, 2, 6);
-      return makeWordProblem(type, context === 0 ? `一根绳子剪了${cuts}次，剪成同样长的小段，每段长${length}米。这根绳子原来长多少米？` : `一根丝带剪了${cuts}次，每段长${length}米。这根丝带原来长多少米？`, `${(cuts + 1) * length}米`, `剪${cuts}次得到${cuts + 1}段：${cuts + 1}×${length}＝${(cuts + 1) * length}米。`);
+      return makeWordProblem(type, context === 0 ? `一根绳子剪了${cuts}次，剪成同样长的小段，每段长${length}米。这根绳子原来长多少米？` : `一根丝带剪了${cuts}次，每段长${length}米。这根丝带原来长多少米？`, `${(cuts + 1) * length}米`, makeWordSteps(`剪1次要得到2段，所以剪${cuts}次得到${cuts + 1}段`, `每段长${length}米`, `${cuts + 1}×${length}＝${(cuts + 1) * length}米`));
     }
     const pieces = randomInt(random, 4, 12);
-    return makeWordProblem(type, context === 0 ? `把一根绳子剪成${pieces}段，一共要剪多少次？` : `把一根彩带分成${pieces}段，一共要剪多少次？`, `${pieces - 1}次`, `剪的次数比段数少1：${pieces}－1＝${pieces - 1}次。`);
+    return makeWordProblem(type, context === 0 ? `把一根绳子剪成${pieces}段，一共要剪多少次？` : `把一根彩带分成${pieces}段，一共要剪多少次？`, `${pieces - 1}次`, makeWordSteps(`剪成${pieces}段，最后一段不用再剪`, "剪的次数总比段数少1", `${pieces}－1＝${pieces - 1}次`));
   }
 
   if (type === "overlap") {
     const a = randomInt(random, 5, 15);
     const b = randomInt(random, 5, 15);
     const overlap = randomInt(random, 1, Math.min(a, b) - 1);
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `两根同样长的纸条各长${a}厘米，粘在一起重叠${overlap}厘米。粘好后长多少厘米？` : `两条同样长的彩带各长${a}厘米，重叠${overlap}厘米后粘在一起。粘好后长多少厘米？`, `${a * 2 - overlap}厘米`, `两根总长${a}×2＝${a * 2}厘米，重叠的${overlap}厘米算了两次，要减去。`);
-    if (variant === 1) return makeWordProblem(type, context === 0 ? `两根木条分别长${a}厘米和${b}厘米，重叠${overlap}厘米后接在一起。接好后长多少厘米？` : `两块纸板分别长${a}厘米和${b}厘米，重叠${overlap}厘米后拼在一起。拼好后长多少厘米？`, `${a + b - overlap}厘米`, `两根木条长度相加，再减去重叠部分：${a}＋${b}－${overlap}＝${a + b - overlap}厘米。`);
+    if (variant === 0) return makeWordProblem(type, context === 0 ? `两根同样长的纸条各长${a}厘米，粘在一起重叠${overlap}厘米。粘好后长多少厘米？` : `两条同样长的彩带各长${a}厘米，重叠${overlap}厘米后粘在一起。粘好后长多少厘米？`, `${a * 2 - overlap}厘米`, makeWordSteps(`两根纸条不重叠时一共长${a}×2＝${a * 2}厘米`, `重叠的${overlap}厘米被算了两次`, `只能算一次，所以减去${overlap}，得${a * 2 - overlap}厘米`));
+    if (variant === 1) return makeWordProblem(type, context === 0 ? `两根木条分别长${a}厘米和${b}厘米，重叠${overlap}厘米后接在一起。接好后长多少厘米？` : `两块纸板分别长${a}厘米和${b}厘米，重叠${overlap}厘米后拼在一起。拼好后长多少厘米？`, `${a + b - overlap}厘米`, makeWordSteps(`先把两根长度相加：${a}＋${b}＝${a + b}厘米`, `重叠部分被计算了两次`, `减去一次${overlap}，得${a + b - overlap}厘米`));
     const small = randomInt(random, 3, 10);
     const gap = randomInt(random, 1, Math.min(3, small - 1));
-    return makeWordProblem(type, context === 0 ? `三根纸条各长${small}厘米，粘在一起时每处重叠${gap}厘米。粘好后长多少厘米？` : `三根彩带各长${small}厘米，每两处重叠${gap}厘米。连起来一共多长？`, `${small * 3 - gap * 2}厘米`, `三根共${small * 3}厘米，两处重叠共减去${gap * 2}厘米，结果是${small * 3 - gap * 2}厘米。`);
+    return makeWordProblem(type, context === 0 ? `三根纸条各长${small}厘米，粘在一起时每处重叠${gap}厘米。粘好后长多少厘米？` : `三根彩带各长${small}厘米，每两处重叠${gap}厘米。连起来一共多长？`, `${small * 3 - gap * 2}厘米`, makeWordSteps(`三根纸条一共${small}×3＝${small * 3}厘米`, `三根粘在一起有2处重叠，每处重叠${gap}厘米`, `减去重复的${gap}×2＝${gap * 2}厘米，得${small * 3 - gap * 2}厘米`));
   }
 
   if (type === "returnTrip") {
     if (variant === 0) {
       const minutes = randomInt(random, 4, 20);
-      return makeWordProblem(type, context === 0 ? `小明从家到学校要走${minutes}分钟。到学校后发现忘带书，又走回家。他一共走了多少分钟？` : `小丽从家到图书馆要走${minutes}分钟。到门口发现没带借书卡，又返回家。她一共走了多少分钟？`, `${minutes * 2}分钟`, `去一次，再返回一次，一共走了两个${minutes}分钟：${minutes}×2＝${minutes * 2}分钟。`);
+      return makeWordProblem(type, context === 0 ? `小明从家到学校要走${minutes}分钟。到学校后发现忘带书，又走回家。他一共走了多少分钟？` : `小丽从家到图书馆要走${minutes}分钟。到门口发现没带借书卡，又返回家。她一共走了多少分钟？`, `${minutes * 2}分钟`, makeWordSteps(`去学校或图书馆走了一次，用了${minutes}分钟`, `回家又走了一次，还是${minutes}分钟`, `两次合起来：${minutes}×2＝${minutes * 2}分钟`));
     }
     if (variant === 1) {
       const go = randomInt(random, 5, 20);
       const back = randomInt(random, 1, go - 1);
-      return makeWordProblem(type, context === 0 ? `小红从家向东走了${go}米，又向西返回了${back}米。现在她离家多少米？` : `小刚从家向前走了${go}米，又原路返回了${back}米。现在他离家多少米？`, `${go - back}米`, `返回后要减去往回走的距离：${go}－${back}＝${go - back}米。`);
+      return makeWordProblem(type, context === 0 ? `小红从家向东走了${go}米，又向西返回了${back}米。现在她离家多少米？` : `小刚从家向前走了${go}米，又原路返回了${back}米。现在他离家多少米？`, `${go - back}米`, makeWordSteps(`先离家走了${go}米`, `往回走${back}米，离家就少了${back}米`, `${go}－${back}＝${go - back}米`));
     }
     const distance = randomInt(random, 3, 15);
     const again = randomInt(random, 1, 15);
-    return makeWordProblem(type, context === 0 ? `小猫从家走了${distance}米，发现玩具没带，返回家后又走到${again}米处。它一共走了多少米？` : `小明走了${distance}米，想起水杯没带，回家取后又走了${again}米。他一共走了多少米？`, `${distance * 2 + again}米`, `第一次往返是${distance}×2＝${distance * 2}米，再加后来走的${again}米。`);
+    return makeWordProblem(type, context === 0 ? `小猫从家走了${distance}米，发现玩具没带，返回家后又走到${again}米处。它一共走了多少米？` : `小明走了${distance}米，想起水杯没带，回家取后又走了${again}米。他一共走了多少米？`, `${distance * 2 + again}米`, makeWordSteps(`先走出去${distance}米，再返回家，往返是${distance}×2＝${distance * 2}米`, `后来又向外走了${again}米`, `一共走了${distance * 2}＋${again}＝${distance * 2 + again}米`));
   }
 
   if (type === "half") {
     const total = randomInt(random, 2, 15) * 2;
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `篮子里有${total}个苹果，吃掉一半后还剩多少个？` : `盘子里有${total}块饼干，吃掉一半后还剩多少块？`, `${total / 2}个`, `${total}的一半是${total}÷2＝${total / 2}个。`);
-    if (variant === 1) return makeWordProblem(type, context === 0 ? `一本书有${total}页，小明看了一半。还剩多少页没有看？` : `一本画册有${total}页，小红看了一半。还剩多少页？`, `${total / 2}页`, `已经看的和剩下的一样多：${total}÷2＝${total / 2}页。`);
+    if (variant === 0) {
+      const unit = context === 0 ? "个" : "块";
+      return makeWordProblem(type, context === 0 ? `篮子里有${total}个苹果，吃掉一半后还剩多少个？` : `盘子里有${total}块饼干，吃掉一半后还剩多少块？`, `${total / 2}${unit}`, makeWordSteps(`一半就是把${total}平均分成2份`, "吃掉其中1份，剩下另1份", `${total}÷2＝${total / 2}${unit}`));
+    }
+    if (variant === 1) return makeWordProblem(type, context === 0 ? `一本书有${total}页，小明看了一半。还剩多少页没有看？` : `一本画册有${total}页，小红看了一半。还剩多少页？`, `${total / 2}页`, makeWordSteps(`看了一半，说明看了和没看的一样多`, `把总页数平均分成2份`, `${total}÷2＝${total / 2}页`));
     const blocks = randomInt(random, 2, 10) * 4;
-    return makeWordProblem(type, context === 0 ? `妈妈买了${blocks}个橘子，第一天吃了一半，第二天吃了剩下的一半。还剩多少个？` : `果园里有${blocks}个梨，上午送走一半，下午又送走剩下的一半。还剩多少个？`, `${blocks / 4}个`, `第一天后剩${blocks / 2}个，第二天再取一半，剩下${blocks / 2}÷2＝${blocks / 4}个。`);
+    return makeWordProblem(type, context === 0 ? `妈妈买了${blocks}个橘子，第一天吃了一半，第二天吃了剩下的一半。还剩多少个？` : `果园里有${blocks}个梨，上午送走一半，下午又送走剩下的一半。还剩多少个？`, `${blocks / 4}个`, makeWordSteps(`第一次取走一半后，还剩${blocks / 2}个`, `第二次再取走剩下的一半`, `最后剩下${blocks / 2}÷2＝${blocks / 4}个`));
   }
 
   if (type === "chickenRabbit") {
@@ -992,8 +1033,8 @@ function createWordProblem(random, config) {
     const chickens = randomInt(random, 1, 10);
     const heads = rabbits + chickens;
     const legs = rabbits * 4 + chickens * 2;
-    if (variant === 0) return makeWordProblem(type, context === 0 ? `笼子里有鸡和兔共${heads}只，一共有${legs}条腿。兔有多少只？` : `农场里的鸡和兔共${heads}只，数一数共有${legs}条腿。兔有多少只？`, `${rabbits}只`, `假设全是鸡，有${heads * 2}条腿，少了${legs - heads * 2}条；每只兔比鸡多2条腿，兔有${rabbits}只。`);
-    return makeWordProblem(type, context === 0 ? `鸡和兔一共有${heads}只，从下面数共有${legs}条腿。鸡有多少只？` : `院里养着鸡和兔共${heads}只，一共有${legs}条腿。鸡有多少只？`, `${chickens}只`, `假设全是兔，有${heads * 4}条腿，多了${heads * 4 - legs}条；每只鸡比兔少2条腿，鸡有${chickens}只。`);
+    if (variant === 0) return makeWordProblem(type, context === 0 ? `笼子里有鸡和兔共${heads}只，一共有${legs}条腿。兔有多少只？` : `农场里的鸡和兔共${heads}只，数一数共有${legs}条腿。兔有多少只？`, `${rabbits}只`, makeWordSteps(`先假设全是鸡，应该有${heads}×2＝${heads * 2}条腿`, `实际多了${legs}－${heads * 2}＝${legs - heads * 2}条腿`, `每只兔比鸡多2条腿，多出的腿每2条对应1只兔，所以兔有${rabbits}只`));
+    return makeWordProblem(type, context === 0 ? `鸡和兔一共有${heads}只，从下面数共有${legs}条腿。鸡有多少只？` : `院里养着鸡和兔共${heads}只，一共有${legs}条腿。鸡有多少只？`, `${chickens}只`, makeWordSteps(`先假设全是兔，应该有${heads}×4＝${heads * 4}条腿`, `实际少了${heads * 4}－${legs}＝${heads * 4 - legs}条腿`, `每只鸡比兔少2条腿，少出的腿每2条对应1只鸡，所以鸡有${chickens}只`));
   }
 
   if (type === "cowGrass") {
@@ -1019,7 +1060,7 @@ function createWordProblem(random, config) {
     }
     const item = pick(random, candidates);
     const scenarios = ["草地", "牧场", "公园草坪"];
-    return makeWordProblem(type, `${scenarios[randomInt(random, 0, 2)]}每天新长${item.growth}份草。现有草够${item.firstCows}头牛吃${item.firstDays}天，也够${item.secondCows}头牛吃${item.secondDays}天。够${item.thirdCows}头牛吃几天？`, `${item.answerDays}天`, `原有草量是${item.firstCows}×${item.firstDays}－${item.growth}×${item.firstDays}＝${item.original}份；${item.thirdCows}头牛每天实际减少${item.thirdCows - item.growth}份，${item.original}÷${item.thirdCows - item.growth}＝${item.answerDays}天。`);
+    return makeWordProblem(type, `${scenarios[randomInt(random, 0, 2)]}每天新长${item.growth}份草。现有草够${item.firstCows}头牛吃${item.firstDays}天，也够${item.secondCows}头牛吃${item.secondDays}天。够${item.thirdCows}头牛吃几天？`, `${item.answerDays}天`, makeWordSteps(`${item.firstCows}头牛${item.firstDays}天共吃${item.firstCows}×${item.firstDays}份，其中新长${item.growth}×${item.firstDays}份`, `原有草量是${item.original}份`, `${item.thirdCows}头牛每天吃掉${item.thirdCows}份，同时新长${item.growth}份，实际每天减少${item.thirdCows - item.growth}份`, `${item.original}÷${item.thirdCows - item.growth}＝${item.answerDays}天`));
   }
 
   const digits = Array.from({ length: 9 }, (_, index) => index + 1);
@@ -1029,14 +1070,14 @@ function createWordProblem(random, config) {
   }
   if (variant === 0) {
     const chosen = digits.slice(0, 3).sort((a, b) => a - b);
-    return makeWordProblem(type, context === 0 ? `用数字卡片${chosen.join("、")}中的两张组成两位数，每个数字只能用一次。能组成多少个不同的两位数？` : `从数字卡片${chosen.join("、")}中选两张摆出两位数，每张只用一次。一共能摆出多少个？`, "6个", `十位有3种选择，个位有剩下2种选择：3×2＝6个。`);
+    return makeWordProblem(type, context === 0 ? `用数字卡片${chosen.join("、")}中的两张组成两位数，每个数字只能用一次。能组成多少个不同的两位数？` : `从数字卡片${chosen.join("、")}中选两张摆出两位数，每张只用一次。一共能摆出多少个？`, "6个", makeWordSteps("先摆十位，3张卡片都可以选，有3种", "十位选好后还剩2张，个位有2种选择", "一共有3×2＝6个不同的两位数"));
   }
   if (variant === 1) {
     const chosen = digits.slice(0, 2).sort((a, b) => a - b);
-    return makeWordProblem(type, context === 0 ? `用数字卡片0、${chosen[0]}、${chosen[1]}中的两张组成两位数，每个数字只能用一次。能组成多少个不同的两位数？` : `用卡片0、${chosen[0]}、${chosen[1]}中的两张摆两位数，每张只能用一次。能摆出多少个？`, "4个", `十位不能是0，有2种选择；个位再从剩下2个数字中选，共2×2＝4个。`);
+    return makeWordProblem(type, context === 0 ? `用数字卡片0、${chosen[0]}、${chosen[1]}中的两张组成两位数，每个数字只能用一次。能组成多少个不同的两位数？` : `用卡片0、${chosen[0]}、${chosen[1]}中的两张摆两位数，每张只能用一次。能摆出多少个？`, "4个", makeWordSteps("十位不能放0，只能从另外2个数字中选，有2种", "十位选好后还剩2个数字，个位有2种", "一共有2×2＝4个不同的两位数"));
   }
   const chosen = digits.slice(0, 3).sort((a, b) => a - b);
-  return makeWordProblem(type, context === 0 ? `用数字卡片${chosen.join("、")}组成三位数，每个数字只能用一次。能组成多少个不同的三位数？` : `从卡片${chosen.join("、")}中选三张摆三位数，每张只用一次。一共能摆出多少个？`, "6个", `百位有3种选择，十位有2种，个位有1种：3×2×1＝6个。`);
+  return makeWordProblem(type, context === 0 ? `用数字卡片${chosen.join("、")}组成三位数，每个数字只能用一次。能组成多少个不同的三位数？` : `从卡片${chosen.join("、")}中选三张摆三位数，每张只用一次。一共能摆出多少个？`, "6个", makeWordSteps("百位有3种选择", "十位还剩2个数字可选，个位只剩1个", "一共有3×2×1＝6个不同的三位数"));
 }
 
 function mathTitle(config) {
