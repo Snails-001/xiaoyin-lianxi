@@ -345,9 +345,12 @@ test("英语书写支持字母、自定义内容和分页", () => {
   assert.equal(custom.total, 2);
 });
 
-test("打印模板提供六种有效纸面并限制页数范围", () => {
-  assert.equal(templateList.length, 6);
+test("打印模板提供十种有效纸面并限制页数范围", () => {
+  assert.equal(templateList.length, 10);
   assert.equal(generateWorksheet("template", { kind: "cornell", pageCount: 20, showHeader: false }).pageCount, 4);
   assert.equal(generateWorksheet("template", { kind: "not-exist", pageCount: 0 }).kind, "tianzige");
   assert.equal(generateWorksheet("template", { kind: "reading", pageCount: 2 }).pageCount, 2);
+  for (const kind of ["pinyin-tian", "lined", "dotted", "blank"]) {
+    assert.equal(generateWorksheet("template", { kind }).kind, kind);
+  }
 });

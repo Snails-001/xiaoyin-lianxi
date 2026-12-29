@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-52";
+} from "./generators.js?v=20261229-53";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -27,6 +27,17 @@ const PAGE_TITLES = {
   template: "空白打印模板 - 小印练习",
   history: "我的记录 - 小印练习"
 };
+
+const TEMPLATE_THEMES = {
+  classic: { label: "经典白", backgroundColor: "#ffffff", lineColor: "#77837d" },
+  cream: { label: "暖纸黄", backgroundColor: "#fffaf0", lineColor: "#9a8972" },
+  eye: { label: "护眼绿", backgroundColor: "#f4f8ec", lineColor: "#81917b" },
+  mint: { label: "薄荷绿", backgroundColor: "#f2fbf7", lineColor: "#76988a" },
+  ocean: { label: "海盐蓝", backgroundColor: "#f2f7ff", lineColor: "#7890ad" },
+  rose: { label: "淡粉", backgroundColor: "#fff5f7", lineColor: "#a8848e" }
+};
+
+const TEMPLATE_SYMBOLS = { tianzige: "田", composition: "作", fourline: "Aa", cornell: "C", mistake: "错", reading: "读", "pinyin-tian": "拼", lined: "线", dotted: "点", blank: "空" };
 
 const MATH_TYPES = [
   {
@@ -243,6 +254,17 @@ function defaultConfig(category, subjectType = null) {
     kind: "tianzige",
     pageCount: 1,
     showHeader: true,
+    paperTheme: "classic",
+    backgroundColor: "#ffffff",
+    lineColor: "#77837d",
+    lineStyle: "solid",
+    lineWidth: 0.65,
+    lineSpacing: 8,
+    margin: 13,
+    pageFrame: "none",
+    paperColumns: "one",
+    watermark: "",
+    showPageNumbers: true,
     printLayout: "standard",
     bookletDuplex: "double",
     bookletCover: true,
@@ -287,6 +309,24 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     return normalizeFontFields(merged);
   }
   const merged = { ...defaultConfig(category), ...value };
+  const theme = TEMPLATE_THEMES[merged.paperTheme];
+  if (theme) {
+    merged.backgroundColor = theme.backgroundColor;
+    merged.lineColor = theme.lineColor;
+  } else {
+    merged.paperTheme = "custom";
+  }
+  const isHexColor = (color) => /^#[0-9a-f]{6}$/i.test(String(color || ""));
+  if (!isHexColor(merged.backgroundColor)) merged.backgroundColor = "#ffffff";
+  if (!isHexColor(merged.lineColor)) merged.lineColor = "#77837d";
+  merged.lineStyle = ["solid", "dashed", "dotted"].includes(merged.lineStyle) ? merged.lineStyle : "solid";
+  merged.lineWidth = Math.min(1.5, Math.max(0.3, Number(merged.lineWidth) || 0.65));
+  merged.lineSpacing = Math.min(12, Math.max(6, Number(merged.lineSpacing) || 8));
+  merged.margin = Math.min(20, Math.max(8, Number(merged.margin) || 13));
+  merged.pageFrame = ["none", "classic", "rounded", "dashed"].includes(merged.pageFrame) ? merged.pageFrame : "none";
+  merged.paperColumns = merged.paperColumns === "two" ? "two" : "one";
+  merged.watermark = String(merged.watermark || "").trim().slice(0, 24);
+  merged.showPageNumbers = merged.showPageNumbers !== false;
   const templateBookletTarget = getTemplateBookletPageTarget(merged);
   if (templateBookletTarget) merged.pageCount = templateBookletTarget;
   return normalizeFontFields(merged);
@@ -544,7 +584,7 @@ function renderHome() {
     ["算", "口算即时生成", "自选加减乘除、连加连减、时间换算与认识钟表，按难度和题量自由组合。"],
     ["格", "中文字帖排版", "支持田字格、米字格和方格，自动生成拼音、例字、描红与留白位置。"],
     ["Aa", "英语书写训练", "字母、高频词、颜色词或自定义短句，标准四线三格支持多遍描红。"],
-    ["纸", "常用纸面模板", "作文纸、康奈尔笔记、错题本和读书笔记，打开即可打印。"],
+    ["纸", "10 种常用纸面", "田字格、横线、点阵、作文纸和笔记模板，纸色、线条、边框与水印均可调整。"],
     ["印", "A4 直接打印", "实时预览成品版式，一键打开打印窗口，也可在打印对话框中保存为 PDF。"],
     ["存", "本地记录", "配置与历史保存在当前浏览器中，无需注册账号，断网时依然可以继续使用。"]
   ];
@@ -555,8 +595,6 @@ function renderHome() {
     ["03", "英语书写", "从 26 个字母到日常短句，练习标准四线三格。", "english", "Aa"],
     ["04", "打印模板", "作文纸、笔记纸、错题本等常用 A4 模板。", "template", "纸"]
   ];
-
-  const templateSymbols = { tianzige: "田", composition: "作", fourline: "Aa", cornell: "C", mistake: "错", reading: "读" };
 
   return `
     <section class="hero">
@@ -642,7 +680,7 @@ function renderHome() {
         <div class="template-grid">
           ${templateList.map((template) => `
             <a class="template-card" href="#/create/template" data-template-link="${template.id}">
-              <span class="template-thumb">${templateSymbols[template.id]}</span>
+              <span class="template-thumb">${TEMPLATE_SYMBOLS[template.id]}</span>
               <span><h3>${template.name}</h3><p>${template.description}</p></span>
             </a>
           `).join("")}
@@ -794,7 +832,10 @@ function renderConfigPanel(category, config, typeSpec = null) {
     panel += renderPrintLayoutConfig(config);
   }
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
-  else if (category === "template") panel += renderPrintLayoutConfig(config, "A4 模式按所选页数生成标准纸张；小册子模式生成 130×185mm 小页并拼成 A4 横向版式，按单双面和封面自动补足内容页，避免半张空白。双面按短边翻转打印对折，单面沿中线裁开后叠放。");
+  else if (category === "template") {
+    panel += renderTemplateStyleConfig(config);
+    panel += renderPrintLayoutConfig(config, "A4 模式按所选页数生成标准纸张；小册子模式生成 130×185mm 小页并拼成 A4 横向版式，按单双面和封面自动补足内容页，避免半张空白。双面按短边翻转打印对折，单面沿中线裁开后叠放。");
+  }
   return category === "template" ? panel : `${panel}${renderFontScaleConfig(category, config)}`;
 }
 
@@ -984,6 +1025,38 @@ function renderTemplateConfig(config) {
   `;
 }
 
+function renderTemplateStyleConfig(config) {
+  return `
+    <section class="config-section">
+      <h2>纸张样式</h2>
+      <label class="field"><span class="field-label">纸张主题</span><select class="select" data-config="paperTheme">${Object.entries(TEMPLATE_THEMES).map(([value, item]) => `<option value="${value}" ${config.paperTheme === value ? "selected" : ""}>${item.label}</option>`).join("")}<option value="custom" ${config.paperTheme === "custom" ? "selected" : ""}>自定义</option></select></label>
+      <div class="two-fields">
+        <label class="field"><span class="field-label">背景颜色</span><input class="color-input" type="color" value="${escapeHtml(config.backgroundColor)}" data-config="backgroundColor" /></label>
+        <label class="field"><span class="field-label">线条颜色</span><input class="color-input" type="color" value="${escapeHtml(config.lineColor)}" data-config="lineColor" /></label>
+      </div>
+      <div class="two-fields">
+        <label class="field"><span class="field-label">线条样式</span><select class="select" data-config="lineStyle"><option value="solid" ${config.lineStyle === "solid" ? "selected" : ""}>实线</option><option value="dashed" ${config.lineStyle === "dashed" ? "selected" : ""}>虚线</option><option value="dotted" ${config.lineStyle === "dotted" ? "selected" : ""}>点线</option></select></label>
+        <label class="field"><span class="field-label">线条粗细</span><select class="select" data-config="lineWidth" data-type="number">${[0.4, 0.5, 0.65, 0.8, 1, 1.2, 1.5].map((value) => `<option value="${value}" ${Number(config.lineWidth) === value ? "selected" : ""}>${value} px</option>`).join("")}</select></label>
+      </div>
+      <div class="two-fields">
+        <label class="field"><span class="field-label">横线间距</span><select class="select" data-config="lineSpacing" data-type="number">${[6, 7, 8, 9, 10, 12].map((value) => `<option value="${value}" ${Number(config.lineSpacing) === value ? "selected" : ""}>${value} mm</option>`).join("")}</select></label>
+        <label class="field"><span class="field-label">页边距</span><select class="select" data-config="margin" data-type="number">${[8, 10, 12, 13, 15, 18, 20].map((value) => `<option value="${value}" ${Number(config.margin) === value ? "selected" : ""}>${value} mm</option>`).join("")}</select></label>
+      </div>
+      <p class="input-help">横线间距用于横线纸、点阵纸、康奈尔笔记和读书笔记；页边距用于 A4 模式。</p>
+      <div class="two-fields">
+        <label class="field"><span class="field-label">页面边框</span><select class="select" data-config="pageFrame"><option value="none" ${config.pageFrame === "none" ? "selected" : ""}>无边框</option><option value="classic" ${config.pageFrame === "classic" ? "selected" : ""}>经典边框</option><option value="rounded" ${config.pageFrame === "rounded" ? "selected" : ""}>圆角边框</option><option value="dashed" ${config.pageFrame === "dashed" ? "selected" : ""}>虚线边框</option></select></label>
+        <label class="field"><span class="field-label">纸张分栏</span><select class="select" data-config="paperColumns"><option value="one" ${config.paperColumns !== "two" ? "selected" : ""}>单栏</option><option value="two" ${config.paperColumns === "two" ? "selected" : ""}>左右两栏</option></select></label>
+      </div>
+      <p class="input-help">左右两栏适用于横线纸、点阵纸和空白纸。</p>
+    </section>
+    <section class="config-section">
+      <h2>水印与页码</h2>
+      <label class="field"><span class="field-label">水印文字 <small>留空不显示</small></span><input class="input" type="text" maxlength="24" value="${escapeHtml(config.watermark || "")}" data-config="watermark" placeholder="例如：小印练习" /></label>
+      ${toggleRow("showPageNumbers", "显示页码", "在页脚右侧显示当前页码和总页数", config.showPageNumbers !== false)}
+    </section>
+  `;
+}
+
 function renderSheetHeader(title, kicker, showMeta, metaLabels = ["姓名", "日期", "用时"]) {
   if (!showMeta) return "";
   return `
@@ -994,8 +1067,8 @@ function renderSheetHeader(title, kicker, showMeta, metaLabels = ["姓名", "日
   `;
 }
 
-function renderSheetFooter(pageNumber, totalPages) {
-  return `<footer class="sheet-footer"><span>小印练习 · 可自由打印使用</span><span>第 ${pageNumber} / ${totalPages} 页</span></footer>`;
+function renderSheetFooter(pageNumber, totalPages, showPageNumbers = true) {
+  return `<footer class="sheet-footer"><span>小印练习 · 可自由打印使用</span>${showPageNumbers ? `<span>第 ${pageNumber} / ${totalPages} 页</span>` : ""}</footer>`;
 }
 
 function renderClockSvg(clock) {
@@ -1484,8 +1557,8 @@ function renderPictureWritingSheets(result, config) {
   }).join("");
 }
 
-function renderBookletPageFrame(content, className = "", fontStyle = "") {
-  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习 · 可自由打印使用</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer><div class="booklet-page-number-below">{{PAGE_PAD}}</div></article>`;
+function renderBookletPageFrame(content, className = "", fontStyle = "", showPageNumbers = true) {
+  return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习 · 可自由打印使用</span>${showPageNumbers ? `<span>第 {{PAGE}} / {{TOTAL}} 页</span>` : ""}</footer>${showPageNumbers ? `<div class="booklet-page-number-below">{{PAGE_PAD}}</div>` : ""}</article>`;
 }
 
 function renderBookletPageHeader(title, showMeta = true) {
@@ -1674,7 +1747,23 @@ function renderEnglishSheets(result, config) {
   }).join("");
 }
 
-function renderTemplateBody(kind) {
+function templateStyleVars(config) {
+  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
+}
+
+function renderTemplateOverlays(config) {
+  const watermarkText = String(config.watermark || "").trim();
+  const watermarkSize = Math.max(24, Math.min(72, 540 / Math.max(2, Array.from(watermarkText).length)));
+  const watermark = watermarkText
+    ? `<div class="template-watermark" style="--watermark-font-size:${watermarkSize.toFixed(1)}px" aria-hidden="true">${escapeHtml(watermarkText)}</div>`
+    : "";
+  const frame = config.pageFrame && config.pageFrame !== "none"
+    ? `<div class="template-frame template-frame-${config.pageFrame}" aria-hidden="true"></div>`
+    : "";
+  return `${frame}${watermark}`;
+}
+
+function renderTemplateBody(kind, config = {}) {
   if (kind === "tianzige") {
     return `<div class="tianzi-sheet">${Array.from({ length: 120 }, () => `<div class="grid-cell tian"></div>`).join("")}</div>`;
   }
@@ -1690,29 +1779,49 @@ function renderTemplateBody(kind) {
   if (kind === "mistake") {
     return `<div class="mistake-sheet">${Array.from({ length: 3 }, () => `<div class="mistake-card"><div class="mistake-main"><div class="template-label">题目与我的错误过程</div></div><div class="mistake-side"><div><div class="template-label">错因分析</div></div><div><div class="template-label">正确解法</div></div></div></div>`).join("")}</div>`;
   }
+  if (kind === "pinyin-tian") {
+    const booklet = config.printLayout === "booklet32";
+    const cells = booklet ? 6 : 8;
+    const rows = booklet ? 5 : 6;
+    return `<div class="pinyin-tian-sheet" style="--pinyin-cols:${cells}">${Array.from({ length: rows }, () => `<div class="pinyin-tian-row">${Array.from({ length: cells }, () => `<div class="pinyin-tian-cell"><span class="pinyin-guide"></span><div class="grid-cell tian"></div></div>`).join("")}</div>`).join("")}</div>`;
+  }
+  if (kind === "lined") {
+    const spacing = Math.min(12, Math.max(6, Number(config.lineSpacing) || 8));
+    const height = config.printLayout === "booklet32" ? 136 : config.showHeader === false ? 255 : 228;
+    const lineCount = Math.max(5, Math.floor(height / spacing));
+    const column = `<div class="lined-column">${Array.from({ length: lineCount }, () => "<span></span>").join("")}</div>`;
+    return `<div class="lined-sheet ${config.paperColumns === "two" ? "two-column" : ""}">${column}${config.paperColumns === "two" ? column : ""}</div>`;
+  }
+  if (kind === "dotted") {
+    return `<div class="dotted-sheet ${config.paperColumns === "two" ? "two-column" : ""}"></div>`;
+  }
+  if (kind === "blank") {
+    return `<div class="blank-sheet ${config.paperColumns === "two" ? "two-column" : ""}"></div>`;
+  }
   return `<div class="reading-sheet"><div class="reading-box"><div class="template-label">书名 / 作者 / 阅读时间</div></div><div class="reading-box"><div class="template-label">主要人物与内容摘要</div></div><div class="reading-box wide"><div class="template-label">好词好句摘抄</div></div><div class="reading-box wide" style="min-height:55mm"><div class="template-label">我的感受与思考</div></div></div>`;
 }
 
 function renderTemplateSheets(result, config) {
   return Array.from({ length: result.pageCount }, (_, pageIndex) => `
-    <article class="sheet-page template-sheet template-${result.kind}" style="--font-scale:1;--content-weight:400">
+    <article class="sheet-page template-sheet template-${result.kind} paper-lines-${config.lineStyle} paper-columns-${config.paperColumns}" style="${templateStyleVars(config)}">
+      ${renderTemplateOverlays(config)}
       ${config.showHeader ? renderSheetHeader(result.title, "A4 打印模板", true, result.kind === "composition" ? ["班级", "姓名", "日期"] : ["姓名", "日期", "班级"]) : ""}
-      ${renderTemplateBody(result.kind)}
-      ${renderSheetFooter(pageIndex + 1, result.pageCount)}
+      <div class="template-body">${renderTemplateBody(result.kind, config)}</div>
+      ${renderSheetFooter(pageIndex + 1, result.pageCount, config.showPageNumbers !== false)}
     </article>
   `).join("");
 }
 
 function renderTemplateBookletSheets(result, config) {
-  const fontStyle = "--font-scale:1;--content-weight:400";
-  const symbols = { tianzige: "田", composition: "作", fourline: "Aa", cornell: "C", mistake: "错", reading: "读" };
-  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, symbols[result.kind] || "纸", fontStyle, config.showHeader !== false)] : [];
+  const fontStyle = templateStyleVars(config);
+  const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, TEMPLATE_SYMBOLS[result.kind] || "纸", fontStyle, config.showHeader !== false)] : [];
   const contentPageCount = getTemplateBookletPageTarget(config) || result.pageCount;
   for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
     rawPages.push(renderBookletPageFrame(`
+      ${renderTemplateOverlays(config)}
       ${config.showHeader ? renderBookletPageHeader(result.title, true) : ""}
-      <div class="booklet-template-body">${renderTemplateBody(result.kind)}</div>
-    `, `booklet-template-page template-${result.kind}`, fontStyle));
+      <div class="booklet-template-body">${renderTemplateBody(result.kind, config)}</div>
+    `, `booklet-template-page template-${result.kind} paper-lines-${config.lineStyle} paper-columns-${config.paperColumns}`, fontStyle, config.showPageNumbers !== false));
   }
   return imposeBookletPages(rawPages, config.bookletDuplex === "single" ? "single" : "double");
 }
@@ -1856,6 +1965,21 @@ function applyControlValue(control, category) {
   }
 
   if (category === "template") {
+    if (key === "paperTheme") {
+      const palette = TEMPLATE_THEMES[config.paperTheme];
+      if (palette) {
+        config.backgroundColor = palette.backgroundColor;
+        config.lineColor = palette.lineColor;
+        const backgroundControl = document.querySelector('[data-config="backgroundColor"]');
+        const lineControl = document.querySelector('[data-config="lineColor"]');
+        if (backgroundControl) backgroundControl.value = config.backgroundColor;
+        if (lineControl) lineControl.value = config.lineColor;
+      }
+    } else if (key === "backgroundColor" || key === "lineColor") {
+      config.paperTheme = "custom";
+      const themeControl = document.querySelector('[data-config="paperTheme"]');
+      if (themeControl) themeControl.value = "custom";
+    }
     const targetCount = getTemplateBookletPageTarget(config);
     const pageCountControl = document.querySelector('[data-config="pageCount"]');
     if (targetCount) {

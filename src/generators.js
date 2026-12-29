@@ -536,7 +536,11 @@ export const templateList = [
   { id: "fourline", name: "英语四线三格", description: "标准四线三格英语书写纸。" },
   { id: "cornell", name: "康奈尔笔记", description: "线索栏、笔记栏与总结区。" },
   { id: "mistake", name: "错题整理本", description: "题目、错因、正解与复盘分区。" },
-  { id: "reading", name: "读书笔记", description: "摘要、好词好句与读后感受。" }
+  { id: "reading", name: "读书笔记", description: "摘要、好词好句与读后感受。" },
+  { id: "pinyin-tian", name: "拼音田字格", description: "拼音练习与田字格汉字书写组合。" },
+  { id: "lined", name: "横线纸", description: "适合日常书写、摘抄和课堂笔记。" },
+  { id: "dotted", name: "点阵纸", description: "适合手账、思维整理与自由记录。" },
+  { id: "blank", name: "空白纸", description: "无格线空白页，适合绘画和自由排版。" }
 ];
 
 function hashString(value) {

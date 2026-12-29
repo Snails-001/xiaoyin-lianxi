@@ -423,19 +423,56 @@ try {
   await waitFor("document.querySelector('#preview-sheets .cornell-sheet')");
   assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]') === null && document.querySelector('[data-config=\"fontWeight\"]') === null && Math.abs(parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cornell-label')).fontSize) - 9) < 0.2"), "Template pages should not expose font size or weight controls and should keep fixed typography");
   assert(await evaluate("document.querySelector('[data-config=\"printLayout\"]').value === 'standard' && document.querySelector('[data-config=\"bookletDuplex\"]').value === 'double' && document.querySelector('[data-config=\"bookletCover\"]').checked"), "Template pages should expose A4 and booklet layout controls matching Chinese pages");
+  assert(await evaluate("document.querySelector('[data-config=\"paperTheme\"]').value === 'classic' && document.querySelector('[data-config=\"backgroundColor\"]').value === '#ffffff' && document.querySelector('[data-config=\"lineColor\"]').value === '#77837d'"), "Template paper style controls should start with the classic palette");
+  await evaluate("(() => { const node = document.querySelector('[data-config=\"paperTheme\"]'); node.value = 'cream'; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelector('#preview-sheets .template-sheet').style.getPropertyValue('--template-bg') === '#fffaf0' && document.querySelector('[data-config=\"backgroundColor\"]').value === '#fffaf0'");
+  await evaluate("(() => { for (const [key, value] of [['backgroundColor', '#eef5ff'], ['lineColor', '#456789']]) { const node = document.querySelector('[data-config=\"' + key + '\"]'); node.value = value; node.dispatchEvent(new Event('input', { bubbles: true })); } })()");
+  await waitFor("document.querySelector('#preview-sheets .template-sheet').style.getPropertyValue('--template-bg') === '#eef5ff' && document.querySelector('[data-config=\"paperTheme\"]').value === 'custom'");
+  await evaluate(`(() => {
+    for (const [key, value] of [['lineStyle', 'dashed'], ['lineWidth', '1.2'], ['lineSpacing', '10'], ['margin', '18'], ['pageFrame', 'classic'], ['paperColumns', 'two']]) {
+      const node = document.querySelector('[data-config="' + key + '"]');
+      node.value = value;
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const watermark = document.querySelector('[data-config="watermark"]');
+    watermark.value = '小印练习';
+    watermark.dispatchEvent(new Event('input', { bubbles: true }));
+    const pageNumbers = document.querySelector('[data-config="showPageNumbers"]');
+    pageNumbers.checked = false;
+    pageNumbers.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await waitFor("document.querySelector('#preview-sheets .template-sheet .template-frame-classic') && document.querySelector('#preview-sheets .template-watermark')?.textContent === '小印练习'");
+  assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .template-sheet'); return sheet.classList.contains('paper-lines-dashed') && sheet.classList.contains('paper-columns-two') && sheet.style.getPropertyValue('--template-line-width') === '1.20px' && sheet.style.getPropertyValue('--template-line-spacing') === '10.0mm' && sheet.style.getPropertyValue('--template-margin') === '18.0mm' && getComputedStyle(sheet).backgroundColor === 'rgb(238, 245, 255)' && sheet.querySelectorAll('.sheet-footer span').length === 1; })()"), "Paper color, line settings, frame, columns, watermark, and page-number visibility should update the A4 preview");
+  await evaluate("(() => { const node = document.querySelector('input[name=\"kind\"][value=\"lined\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .template-lined .lined-sheet.two-column .lined-column').length === 2");
+  assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .template-lined'); const line = sheet.querySelector('.lined-column span'); const style = getComputedStyle(line); return sheet.querySelectorAll('.lined-column span').length === 44 && style.borderBottomStyle === 'dashed' && style.borderBottomColor === 'rgb(69, 103, 137)' && sheet.scrollHeight <= sheet.clientHeight + 2; })()"), "Lined paper should apply custom line style, color, spacing, and two-column layout without overflowing");
+  for (const [kind, selector, count] of [["pinyin-tian", ".pinyin-tian-cell", 48], ["dotted", ".dotted-sheet.two-column", 1], ["blank", ".blank-sheet.two-column", 1]]) {
+    await evaluate(`(() => { const node = document.querySelector('input[name="kind"][value="${kind}"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await waitFor(`document.querySelector('#preview-sheets .template-${kind} ${selector}')`);
+    assert(await evaluate(`(() => { const sheet = document.querySelector('#preview-sheets .template-${kind}'); return sheet.querySelectorAll('${selector}').length === ${count} && sheet.scrollHeight <= sheet.clientHeight + 2; })()`), `New A4 template ${kind} should render its paper structure without overflowing`);
+  }
   await evaluate(`(() => { const layout = document.querySelector('[data-config="printLayout"]'); layout.value = 'booklet32'; layout.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-spread-sheet').length === 2 && document.querySelectorAll('#preview-sheets .booklet-cover').length === 1 && document.querySelectorAll('#preview-sheets .booklet-template-page').length === 3 && document.querySelectorAll('#preview-sheets .booklet-blank-slot').length === 0");
   assert(await evaluate("document.querySelector('[data-config=\"pageCount\"]').value === '3' && document.querySelector('[data-config=\"pageCount\"]').disabled"), "Double-sided template booklets with a cover should automatically generate three content pages");
   assert(await evaluate("document.querySelector('#dynamic-print-page').textContent.includes('A4 landscape') && document.querySelector('#preview-meta').textContent.includes('32开小册子拼版')"), "Template booklet should switch print output to A4 landscape");
   assert(await evaluate("(() => { const page = document.querySelector('#preview-sheets .booklet-template-page'); const width = page.getBoundingClientRect().width / 96 * 25.4; const height = page.getBoundingClientRect().height / 96 * 25.4; return Math.abs(width - 130) < 2 && Math.abs(height - 185) < 2; })()"), "Template booklet pages should use the 130 by 185 millimetre exercise-book size");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .booklet-template-page .template-frame-classic').length === 3 && document.querySelectorAll('#preview-sheets .booklet-template-page .template-watermark').length === 3 && document.querySelectorAll('#preview-sheets .booklet-template-page .booklet-page-number-below').length === 0 && [...document.querySelectorAll('#preview-sheets .booklet-template-page .booklet-page-footer')].every((footer) => footer.children.length === 1) && getComputedStyle(document.querySelector('#preview-sheets .booklet-template-page')).backgroundColor === 'rgb(238, 245, 255)'"), "Template booklet pages should carry the selected paper color, frame, watermark, and hidden page numbers");
+  await evaluate("(() => { const node = document.querySelector('[data-config=\"showPageNumbers\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .booklet-template-page .booklet-page-number-below').length === 3");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-template-page .booklet-page-footer')].every((footer) => footer.children.length === 2)"), "Template booklet page numbers should return when the setting is enabled");
   await evaluate(`(() => { const duplex = document.querySelector('[data-config="bookletDuplex"]'); duplex.value = 'single'; duplex.dispatchEvent(new Event('change', { bubbles: true })); const cover = document.querySelector('[data-config="bookletCover"]'); cover.checked = false; cover.dispatchEvent(new Event('change', { bubbles: true })); const count = document.querySelector('[data-config="pageCount"]'); count.value = '2'; count.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-spread-sheet.single-sided').length === 1 && document.querySelectorAll('#preview-sheets .booklet-template-page').length === 2 && document.querySelectorAll('#preview-sheets .booklet-cover').length === 0 && document.querySelectorAll('#preview-sheets .booklet-blank-slot').length === 0");
   assert(await evaluate("document.querySelector('[data-config=\"pageCount\"]').value === '2' && document.querySelector('[data-config=\"pageCount\"]').disabled"), "Single-sided template booklets without a cover should automatically generate two content pages");
-  for (const kind of ["tianzige", "composition", "fourline", "cornell", "mistake", "reading"]) {
+  for (const kind of ["tianzige", "composition", "fourline", "cornell", "mistake", "reading", "pinyin-tian", "lined", "dotted", "blank"]) {
     await evaluate(`(() => { const node = document.querySelector('input[name="kind"][value="${kind}"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await waitFor(`document.querySelectorAll('#preview-sheets .booklet-template-page.template-${kind}').length === 2`);
     assert(await evaluate(`[...document.querySelectorAll('#preview-sheets .booklet-template-page.template-${kind}')].every((page) => page.scrollHeight <= page.clientHeight + 2)`), `Template booklet page ${kind} should fit inside the 130 by 185 millimetre frame`);
   }
+  await evaluate(`(() => { const layout = document.querySelector('[data-config="printLayout"]'); layout.value = 'standard'; layout.dispatchEvent(new Event('change', { bubbles: true })); const count = document.querySelector('[data-config="pageCount"]'); count.value = '2'; count.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .template-sheet.template-blank').length === 2");
+  const templatePrinted = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
+  const templatePdf = Buffer.from(templatePrinted.data, "base64").toString("latin1");
+  assert((templatePdf.match(/\/Type\s*\/Page\b/g) || []).length === 2, "Two styled template pages should print as exactly two A4 pages without a trailing blank page");
 
   await evaluate("location.hash = '#/create/math/time-convert'");
   await waitFor("document.querySelectorAll('#print-root .sheet-page').length === 1");
