@@ -1559,6 +1559,10 @@ svg {
   flex-wrap: nowrap;
 }
 
+.arithmetic-problem .problem-number {
+  width: 5mm;
+}
+
 .math-problem .problem-number {
   flex: 0 0 auto;
   width: 8mm;
@@ -1573,8 +1577,8 @@ svg {
 }
 
 .arithmetic-problem .math-expression {
-  word-spacing: -0.08em;
-  letter-spacing: -0.025em;
+  word-spacing: -0.09em;
+  letter-spacing: -0.03em;
 }
 
 .math-problem .answer {
@@ -1640,7 +1644,7 @@ svg {
 }
 
 .math-grid.compact .arithmetic-problem .problem-number {
-  width: 4.5mm;
+  width: 4mm;
 }
 
 .math-grid.dense .problem-number {

@@ -9,6 +9,7 @@ import {
   generatePictureWriting,
   generateWorksheet,
   getAutoMathLayout,
+  getResponsiveMathLayout,
   mathOptions,
   pictureWritingScenes,
   templateList
@@ -114,6 +115,20 @@ test("选择题量时自动分配平衡的列数与行数", () => {
   assert.deepEqual(getAutoMathLayout(50, ["timeConvert"]), { columns: 3, rows: 18 });
   assert.deepEqual(getAutoMathLayout(80, ["timeConvert", "clockRead"]), { columns: 3, rows: 14 });
   assert.deepEqual(getAutoMathLayout(120, ["clockRead"]), { columns: 4, rows: 16 });
+});
+
+test("数学字体超过 140% 时自动减少列数并增加页数", () => {
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 140), { columns: 5, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 150), { columns: 3, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 180), { columns: 2, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 150, true), { columns: 2, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 180, true), { columns: 2, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["add"], 180), { columns: 4, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["add"], 150, true), { columns: 3, rows: 10 });
+  const largeChain = getResponsiveMathLayout(200, ["chainMixed"], 200);
+  assert.deepEqual(largeChain, { columns: 2, rows: 20 });
+  assert.equal(Math.ceil(200 / (largeChain.columns * largeChain.rows)), 5);
+  assert.deepEqual(getResponsiveMathLayout(30, ["timeConvert"], 180), getAutoMathLayout(30, ["timeConvert"]));
 });
 
 test("连加、连减和加减混合题库包含三项运算并给出正确答案", () => {

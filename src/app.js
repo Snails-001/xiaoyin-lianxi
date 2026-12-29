@@ -3,10 +3,11 @@ import {
   englishPresets,
   generateWorksheet,
   getAutoMathLayout,
+  getResponsiveMathLayout,
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-18";
+} from "./generators.js?v=20261229-22";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -230,7 +231,11 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     const operations = normalizeMathOperations(type, source);
     const merged = { ...defaultConfig("math", type), ...value, mathType: type.slug, mathPreset: getMathPresetSlug(type, operations), operations };
     merged.displayMode = ["horizontal", "vertical"].includes(merged.displayMode) ? merged.displayMode : "horizontal";
-    return normalizeFontFields(merged);
+    const normalized = normalizeFontFields(merged);
+    if (normalized.fontScale > 140) {
+      normalized.columns = Math.min(normalized.columns, getResponsiveMathLayout(normalized.count, normalized.operations, normalized.fontScale, normalized.showAnswers).columns);
+    }
+    return normalized;
   }
   if (category === "chinese") {
     const type = resolveChineseType(subjectType || value.topicType || value.preset);
@@ -264,13 +269,22 @@ function getBookletPictureTarget(config) {
 }
 
 function applyAutoMathLayout(config) {
-  const layout = getAutoMathLayout(config.count, config.operations);
+  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale, config.showAnswers);
   config.columns = layout.columns;
   config.rows = layout.rows;
   const columnsControl = document.querySelector('[data-config="columns"]');
   const rowsControl = document.querySelector('[data-config="rows"]');
   if (columnsControl) columnsControl.value = String(layout.columns);
   if (rowsControl) rowsControl.value = String(layout.rows);
+}
+
+function enforceMathColumnLimit(config) {
+  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale, config.showAnswers);
+  if (config.columns <= layout.columns) return false;
+  config.columns = layout.columns;
+  const columnsControl = document.querySelector('[data-config="columns"]');
+  if (columnsControl) columnsControl.value = String(config.columns);
+  return true;
 }
 
 const initialConfigs = Object.fromEntries(CATEGORIES.map((category) => [category, normalizeConfig(category)]));
@@ -801,7 +815,7 @@ function renderMathConfig(config, mathSpec) {
         <label class="field"><span class="field-label">每行列数</span><select class="select" data-config="columns" data-type="number">${mathOptions.columns.map((value) => `<option value="${value}" ${config.columns === value ? "selected" : ""}>${value} 列</option>`).join("")}</select></label>
       </div>
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rows" data-type="number">${mathOptions.rows.map((value) => `<option value="${value}" ${config.rows === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
-      <p class="input-help">选择题量时会自动设置合适的列数和行数，自动分配后仍可手动调整。</p>
+      <p class="input-help">选择题量时会自动设置合适的列数和行数，自动分配后仍可手动调整；字体超过 140% 时会自动减少列数并按需增加页数，避免算式换行。</p>
       ${toggleRow("showAnswers", "显示参考答案", "在题目或钟面下方直接标出答案", config.showAnswers)}
     </section>
   `;
@@ -1589,6 +1603,7 @@ function applyControlValue(control, category) {
   if (!key) return;
   const config = state.configs[category];
   const type = control.dataset.type;
+  const previousFontScale = category === "math" ? Number(config.fontScale) || 100 : 100;
 
   if (control.dataset.multi !== undefined) {
     const values = [...document.querySelectorAll(`[data-config="${key}"][data-multi="true"]:checked`)].map((item) => item.value);
@@ -1613,15 +1628,33 @@ function applyControlValue(control, category) {
     if (preset) {
       config.operations = [...preset.operations];
       if (config.autoLayout) applyAutoMathLayout(config);
+      else if (category === "math" && config.fontScale > 140) enforceMathColumnLimit(config);
     }
   }
 
   if (category === "math" && (key === "columns" || key === "rows")) config.autoLayout = false;
 
+  if (category === "math" && key === "columns" && config.fontScale > 140 && enforceMathColumnLimit(config)) {
+    showToast("超过 140% 字号时会自动减少列数，避免算式换行");
+  }
+
   if (key === "fontScale") {
     config.fontScale = Math.min(200, Math.max(60, Number(config.fontScale) || 100));
     const output = document.querySelector("[data-font-output]");
     if (output) output.textContent = `${config.fontScale}%`;
+    if (category === "math") {
+      if (config.fontScale > 140) {
+        if (config.autoLayout) applyAutoMathLayout(config);
+        else enforceMathColumnLimit(config);
+      } else if (previousFontScale > 140 && config.autoLayout) {
+        applyAutoMathLayout(config);
+      }
+    }
+  }
+
+  if (key === "showAnswers" && category === "math" && config.fontScale > 140) {
+    if (config.autoLayout) applyAutoMathLayout(config);
+    else enforceMathColumnLimit(config);
   }
 
   if (key === "count" && category === "math") {
