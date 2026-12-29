@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-57";
+} from "./generators.js?v=20261229-58";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -29,13 +29,34 @@ const PAGE_TITLES = {
 };
 
 const TEMPLATE_THEMES = {
-  classic: { label: "经典白", backgroundColor: "#ffffff", lineColor: "#77837d" },
-  cream: { label: "暖纸黄", backgroundColor: "#fffaf0", lineColor: "#9a8972" },
-  eye: { label: "护眼绿", backgroundColor: "#f4f8ec", lineColor: "#81917b" },
-  mint: { label: "薄荷绿", backgroundColor: "#f2fbf7", lineColor: "#76988a" },
-  ocean: { label: "海盐蓝", backgroundColor: "#f2f7ff", lineColor: "#7890ad" },
-  rose: { label: "淡粉", backgroundColor: "#fff5f7", lineColor: "#a8848e" }
+  default: { label: "默认主题", backgroundColor: "#ffffff", lineColor: "#808080", textColor: "#202522" },
+  night: { label: "夜间主题", backgroundColor: "#182230", lineColor: "#93c5fd", textColor: "#e5e7eb" },
+  vintageBrown: { label: "复古棕", backgroundColor: "#f4e8d5", lineColor: "#8b5e3c", textColor: "#3e3027" },
+  vintage: { label: "复古风", backgroundColor: "#f7f0df", lineColor: "#8c6d46", textColor: "#42372b" },
+  pastel: { label: "柔和色", backgroundColor: "#fff4f8", lineColor: "#bd7a90", textColor: "#4a3440" },
+  classic: { label: "经典风", backgroundColor: "#ffffff", lineColor: "#77837d", textColor: "#202522" },
+  minimal: { label: "极简风", backgroundColor: "#ffffff", lineColor: "#94a3b8", textColor: "#202522" },
+  ocean: { label: "海洋风", backgroundColor: "#eff7ff", lineColor: "#3b82f6", textColor: "#1e3a5f" },
+  forest: { label: "森林风", backgroundColor: "#f0f7f0", lineColor: "#4b7f52", textColor: "#243d2b" },
+  sunset: { label: "日落风", backgroundColor: "#fff1e8", lineColor: "#d97757", textColor: "#4c2f24" },
+  tech: { label: "科技风", backgroundColor: "#f2f6ff", lineColor: "#4f6bed", textColor: "#1f2a56" },
+  elegant: { label: "优雅风", backgroundColor: "#f7f3fb", lineColor: "#8b6fb3", textColor: "#382c4a" },
+  creative: { label: "创意风", backgroundColor: "#ffffff", lineColor: "#5b8def", textColor: "#202522" },
+  cream: { label: "暖纸黄", backgroundColor: "#fffaf0", lineColor: "#9a8972", textColor: "#3f392f" },
+  eye: { label: "护眼绿", backgroundColor: "#f4f8ec", lineColor: "#81917b", textColor: "#273128" },
+  mint: { label: "薄荷绿", backgroundColor: "#f2fbf7", lineColor: "#76988a", textColor: "#20302a" },
+  rose: { label: "淡粉", backgroundColor: "#fff5f7", lineColor: "#a8848e", textColor: "#4a3038" }
 };
+
+const TEMPLATE_BACKGROUND_SWATCHES = [
+  { value: "#ffffff", label: "白色" },
+  { value: "#fffaf0", label: "米色" },
+  { value: "#f3f4f6", label: "浅灰" },
+  { value: "#eff7ff", label: "浅蓝" },
+  { value: "#f0f7f0", label: "浅绿" },
+  { value: "#fff4f8", label: "浅粉" },
+  { value: "#fff8dc", label: "浅黄" }
+];
 
 const TEMPLATE_SYMBOLS = { tianzige: "田", composition: "作", fourline: "Aa", cornell: "C", mistake: "错", reading: "读", "pinyin-tian": "拼", lined: "线", dotted: "点", blank: "空" };
 
@@ -64,6 +85,17 @@ function getTemplateKindDefaults(kind) {
 function clampTemplateNumber(value, min, max, fallback) {
   const numeric = Number(value);
   return Math.min(max, Math.max(min, Number.isFinite(numeric) ? numeric : fallback));
+}
+
+function getTemplateTextColor(backgroundColor, fallback = "#202522") {
+  const match = /^#([0-9a-f]{6})$/i.exec(String(backgroundColor || ""));
+  if (!match) return fallback;
+  const value = Number.parseInt(match[1], 16);
+  const red = (value >> 16) & 255;
+  const green = (value >> 8) & 255;
+  const blue = value & 255;
+  const luminance = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+  return luminance < 0.5 ? "#f8fafc" : "#202522";
 }
 
 function applyTemplateKindDefaults(config, previousKind = config.kind) {
@@ -296,6 +328,7 @@ function defaultConfig(category, subjectType = null) {
     paperTheme: "classic",
     backgroundColor: "#ffffff",
     lineColor: "#77837d",
+    textColor: "#202522",
     lineStyle: "solid",
     lineWidth: 0.5,
     lineSpacing: 15,
@@ -358,12 +391,15 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   if (theme) {
     merged.backgroundColor = theme.backgroundColor;
     merged.lineColor = theme.lineColor;
+    merged.textColor = theme.textColor || getTemplateTextColor(theme.backgroundColor);
   } else {
     merged.paperTheme = "custom";
+    if (value.textColor == null) merged.textColor = getTemplateTextColor(merged.backgroundColor);
   }
   const isHexColor = (color) => /^#[0-9a-f]{6}$/i.test(String(color || ""));
   if (!isHexColor(merged.backgroundColor)) merged.backgroundColor = "#ffffff";
   if (!isHexColor(merged.lineColor)) merged.lineColor = "#77837d";
+  if (!isHexColor(merged.textColor)) merged.textColor = getTemplateTextColor(merged.backgroundColor);
   merged.lineStyle = ["solid", "dashed", "dotted"].includes(merged.lineStyle) ? merged.lineStyle : "solid";
   const sizeMeta = getTemplateSizeMeta(normalizedKind);
   merged.lineWidth = clampTemplateNumber(merged.lineWidth, 0.1, 5, kindDefaults.lineWidth);
@@ -1073,28 +1109,35 @@ function renderTemplateConfig(config) {
 
 function renderTemplateStyleConfig(config) {
   const sizeMeta = getTemplateSizeMeta(config.kind);
+  const backgroundColor = String(config.backgroundColor || "").toLowerCase();
+  const hasPresetBackground = TEMPLATE_BACKGROUND_SWATCHES.some((item) => item.value === backgroundColor);
   const numberInput = (key, value, min, max, step, unit, extra = "") => `<div class="unit-input"><input class="input" type="number" min="${min}" max="${max}" step="${step}" value="${value}" data-config="${key}" data-type="number" ${extra} /><span>${unit}</span></div>`;
   return `
     <section class="config-section">
       <h2>纸张样式</h2>
-      <label class="field"><span class="field-label">纸张主题</span><select class="select" data-config="paperTheme">${Object.entries(TEMPLATE_THEMES).map(([value, item]) => `<option value="${value}" ${config.paperTheme === value ? "selected" : ""}>${item.label}</option>`).join("")}<option value="custom" ${config.paperTheme === "custom" ? "selected" : ""}>自定义</option></select></label>
+      <label class="field"><span class="field-label">模板主题</span><select class="select" data-config="paperTheme">${Object.entries(TEMPLATE_THEMES).map(([value, item]) => `<option value="${value}" ${config.paperTheme === value ? "selected" : ""}>${item.label}</option>`).join("")}<option value="custom" ${config.paperTheme === "custom" ? "selected" : ""}>自定义</option></select></label>
+      <p class="input-help">切换主题会同步更新纸张背景、线条和文字颜色，仍可继续自定义颜色。</p>
+      <div class="field">
+        <span class="field-label">背景颜色</span>
+        <div class="color-swatch-grid" role="radiogroup" aria-label="背景颜色">
+          ${TEMPLATE_BACKGROUND_SWATCHES.map((item) => `<label class="color-swatch-option${item.value === backgroundColor ? " selected" : ""}" title="${item.label}"><input type="radio" name="templateBackgroundColor" value="${item.value}" data-config="backgroundColor" ${item.value === backgroundColor ? "checked" : ""} /><span class="color-swatch-chip" style="--swatch-color:${item.value}" aria-hidden="true"></span><small>${item.label}</small></label>`).join("")}
+          <label class="color-swatch-option color-swatch-custom${hasPresetBackground ? "" : " selected"}" title="自定义背景颜色"><input type="color" value="${escapeHtml(config.backgroundColor)}" data-config="backgroundColor" aria-label="自定义背景颜色" /><span class="color-swatch-chip" style="--swatch-color:${escapeHtml(config.backgroundColor)}" aria-hidden="true"></span><small>自定义</small></label>
+        </div>
+      </div>
       <div class="two-fields">
-        <label class="field"><span class="field-label">背景颜色</span><input class="color-input" type="color" value="${escapeHtml(config.backgroundColor)}" data-config="backgroundColor" /></label>
         <label class="field"><span class="field-label">线条颜色</span><input class="color-input" type="color" value="${escapeHtml(config.lineColor)}" data-config="lineColor" /></label>
-      </div>
-      <div class="two-fields">
         <label class="field"><span class="field-label">线条样式</span><select class="select" data-config="lineStyle"><option value="solid" ${config.lineStyle === "solid" ? "selected" : ""}>实线</option><option value="dashed" ${config.lineStyle === "dashed" ? "selected" : ""}>虚线</option><option value="dotted" ${config.lineStyle === "dotted" ? "selected" : ""}>点线</option></select></label>
-        <label class="field"><span class="field-label">线条粗细</span>${numberInput("lineWidth", config.lineWidth, 0.1, 5, 0.1, "px")}</label>
       </div>
       <div class="two-fields">
+        <label class="field"><span class="field-label">线条粗细</span>${numberInput("lineWidth", config.lineWidth, 0.1, 5, 0.1, "px")}</label>
         <label class="field"><span class="field-label" data-template-size-label>${sizeMeta.label}</span>${numberInput("lineSpacing", config.lineSpacing, sizeMeta.min, sizeMeta.max, sizeMeta.step, "mm", config.kind === "blank" ? "disabled" : "")}</label>
+      </div>
+      <div class="two-fields">
         <label class="field"><span class="field-label">页边距</span>${numberInput("margin", config.margin, 8, 30, 1, "mm")}</label>
+        <label class="field"><span class="field-label">页面边框</span><select class="select" data-config="pageFrame"><option value="none" ${config.pageFrame === "none" ? "selected" : ""}>无边框</option><option value="classic" ${config.pageFrame === "classic" ? "selected" : ""}>经典边框</option><option value="rounded" ${config.pageFrame === "rounded" ? "selected" : ""}>圆角边框</option><option value="dashed" ${config.pageFrame === "dashed" ? "selected" : ""}>虚线边框</option></select></label>
       </div>
       <p class="input-help" data-template-size-help>${sizeMeta.help} 页边距用于 A4 模式。</p>
-      <div class="two-fields">
-        <label class="field"><span class="field-label">页面边框</span><select class="select" data-config="pageFrame"><option value="none" ${config.pageFrame === "none" ? "selected" : ""}>无边框</option><option value="classic" ${config.pageFrame === "classic" ? "selected" : ""}>经典边框</option><option value="rounded" ${config.pageFrame === "rounded" ? "selected" : ""}>圆角边框</option><option value="dashed" ${config.pageFrame === "dashed" ? "selected" : ""}>虚线边框</option></select></label>
-        <label class="field"><span class="field-label">纸张分栏</span><select class="select" data-config="paperColumns"><option value="one" ${config.paperColumns !== "two" ? "selected" : ""}>单栏</option><option value="two" ${config.paperColumns === "two" ? "selected" : ""}>左右两栏</option></select></label>
-      </div>
+      <label class="field"><span class="field-label">纸张分栏</span><select class="select" data-config="paperColumns"><option value="one" ${config.paperColumns !== "two" ? "selected" : ""}>单栏</option><option value="two" ${config.paperColumns === "two" ? "selected" : ""}>左右两栏</option></select></label>
       <p class="input-help">左右两栏适用于横线纸、点阵纸和空白纸。</p>
     </section>
     <section class="config-section">
@@ -1123,6 +1166,22 @@ function syncTemplateStyleControls(config) {
   }
   if (marginInput) marginInput.value = String(config.margin);
   if (widthInput) widthInput.value = String(config.lineWidth);
+}
+
+function syncTemplateBackgroundControls(config) {
+  const backgroundColor = String(config.backgroundColor || "").toLowerCase();
+  let matchedPreset = false;
+  document.querySelectorAll('input[type="radio"][data-config="backgroundColor"]').forEach((control) => {
+    const selected = control.value.toLowerCase() === backgroundColor;
+    control.checked = selected;
+    control.closest(".color-swatch-option")?.classList.toggle("selected", selected);
+    if (selected) matchedPreset = true;
+  });
+  const customControl = document.querySelector('input[type="color"][data-config="backgroundColor"]');
+  if (customControl) {
+    customControl.value = backgroundColor;
+    customControl.closest(".color-swatch-option")?.classList.toggle("selected", !matchedPreset);
+  }
 }
 
 function renderSheetHeader(title, kicker, showMeta, metaLabels = ["姓名", "日期", "用时"]) {
@@ -1816,7 +1875,7 @@ function renderEnglishSheets(result, config) {
 }
 
 function templateStyleVars(config) {
-  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
+  return `--font-scale:1;--content-weight:400;--template-bg:${config.backgroundColor};--template-line:${config.lineColor};--template-text:${config.textColor || getTemplateTextColor(config.backgroundColor)};--template-line-style:${config.lineStyle};--template-line-width:${Number(config.lineWidth).toFixed(2)}px;--template-line-spacing:${Number(config.lineSpacing).toFixed(1)}mm;--template-margin:${Number(config.margin).toFixed(1)}mm`;
 }
 
 function getTemplatePageMetrics(config) {
@@ -2080,12 +2139,18 @@ function applyControlValue(control, category) {
       if (palette) {
         config.backgroundColor = palette.backgroundColor;
         config.lineColor = palette.lineColor;
-        const backgroundControl = document.querySelector('[data-config="backgroundColor"]');
+        config.textColor = palette.textColor || getTemplateTextColor(palette.backgroundColor);
         const lineControl = document.querySelector('[data-config="lineColor"]');
-        if (backgroundControl) backgroundControl.value = config.backgroundColor;
+        syncTemplateBackgroundControls(config);
         if (lineControl) lineControl.value = config.lineColor;
       }
-    } else if (key === "backgroundColor" || key === "lineColor") {
+    } else if (key === "backgroundColor") {
+      config.paperTheme = "custom";
+      config.textColor = getTemplateTextColor(config.backgroundColor);
+      const themeControl = document.querySelector('[data-config="paperTheme"]');
+      if (themeControl) themeControl.value = "custom";
+      syncTemplateBackgroundControls(config);
+    } else if (key === "lineColor") {
       config.paperTheme = "custom";
       const themeControl = document.querySelector('[data-config="paperTheme"]');
       if (themeControl) themeControl.value = "custom";
