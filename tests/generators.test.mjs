@@ -117,11 +117,13 @@ test("选择题量时自动分配平衡的列数与行数", () => {
   assert.deepEqual(getAutoMathLayout(120, ["clockRead"]), { columns: 4, rows: 16 });
 });
 
-test("数学字体超过 140% 时自动减少列数并增加页数", () => {
-  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 140), { columns: 5, rows: 10 });
+test("数学字体达到 140% 时自动减少列数并增加页数", () => {
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 130), { columns: 5, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 140), { columns: 3, rows: 10 });
   assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 150), { columns: 3, rows: 10 });
   assert.deepEqual(getResponsiveMathLayout(50, ["chainMixed"], 180), { columns: 2, rows: 10 });
   assert.deepEqual(getResponsiveMathLayout(50, ["add"], 180), { columns: 4, rows: 10 });
+  assert.deepEqual(getResponsiveMathLayout(50, ["add"], 140), { columns: 5, rows: 10 });
   const largeChain = getResponsiveMathLayout(200, ["chainMixed"], 200);
   assert.deepEqual(largeChain, { columns: 2, rows: 20 });
   assert.equal(Math.ceil(200 / (largeChain.columns * largeChain.rows)), 5);
