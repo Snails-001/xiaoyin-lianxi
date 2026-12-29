@@ -133,7 +133,7 @@ export const englishPresets = {
   }
 };
 
-export const pictureWritingScenes = [
+const basePictureWritingScenes = [
   {
     id: "spring-planting",
     title: "春天植树",
@@ -267,6 +267,202 @@ export const pictureWritingScenes = [
     ],
     story: { cause: "周末，同学们想利用休息时间读一些课外书。", process: "大家来到安静的图书馆，选好书后坐在桌边认真阅读。", result: "同学们遵守规则，度过了一个有收获的下午。" }
   }
+];
+
+const pictureTimeOptions = [
+  { text: "星期天上午", py: "xīng qī tiān shàng wǔ", word: "阳光正好" },
+  { text: "星期六下午", py: "xīng qī liù xià wǔ", word: "轻松愉快" },
+  { text: "周末早晨", py: "zhōu mò zǎo chén", word: "空气清新" },
+  { text: "放学后", py: "fàng xué hòu", word: "夕阳西下" },
+  { text: "午饭后", py: "wǔ fàn hòu", word: "饭后闲暇" },
+  { text: "傍晚", py: "bàng wǎn", word: "晚霞满天" },
+  { text: "体育课上", py: "tǐ yù kè shàng", word: "精神饱满" },
+  { text: "自习课上", py: "zì xí kè shàng", word: "安静专注" }
+];
+
+const pictureWeatherOptions = [
+  { text: "晴朗", py: "qíng lǎng", word: "阳光明媚" },
+  { text: "有微风", py: "yǒu wēi fēng", word: "微风习习" },
+  { text: "多云", py: "duō yún", word: "云淡风轻" },
+  { text: "小雨", py: "xiǎo yǔ", word: "细雨绵绵" }
+];
+
+const pictureMoodOptions = [
+  { text: "开心", py: "kāi xīn", word: "喜笑颜开" },
+  { text: "自豪", py: "zì háo", word: "自豪满满" },
+  { text: "温暖", py: "wēn nuǎn", word: "暖意融融" },
+  { text: "满足", py: "mǎn zú", word: "心满意足" }
+];
+
+const pictureVariationSpecs = {
+  "spring-planting": {
+    people: [
+      { text: "小明和小红", py: "xiǎo míng hé xiǎo hóng", names: ["小明", "小红"] },
+      { text: "小刚和小丽", py: "xiǎo gāng hé xiǎo lì", names: ["小刚", "小丽"] },
+      { text: "我和妹妹", py: "wǒ hé mèi mei", names: ["我", "妹妹"] },
+      { text: "小宇和小花", py: "xiǎo yǔ hé xiǎo huā", names: ["小宇", "小花"] }
+    ],
+    places: [
+      { text: "公园里", py: "gōng yuán lǐ", short: "公园里" },
+      { text: "校园花坛边", py: "xiào yuán huā tán biān", short: "花坛边" },
+      { text: "河边草地上", py: "hé biān cǎo dì shàng", short: "河边" },
+      { text: "社区花园里", py: "shè qū huā yuán lǐ", short: "花园里" }
+    ],
+    events: [
+      { text: "一起种树", py: "yì qǐ zhòng shù", short: "种树", word: "兴致勃勃", process: "先挖坑，再扶正树苗、培土浇水", processPy: "xiān wā kēng, zài fú zhèng shù miáo, péi tǔ jiāo shuǐ" },
+      { text: "一起给花浇水", py: "yì qǐ gěi huā jiāo shuǐ", short: "浇花", word: "细心认真", process: "提来清水，轻轻浇在花根旁", processPy: "tí lái qīng shuǐ, qīng qīng jiāo zài huā gēn páng" },
+      { text: "一起播种", py: "yì qǐ bō zhǒng", short: "播种", word: "满怀期待", process: "先松土，再撒下种子并盖好薄土", processPy: "xiān sōng tǔ, zài sǎ xià zhǒng zi bìng gài hǎo báo tǔ" }
+    ]
+  },
+  "classroom-cleaning": {
+    people: [
+      { text: "小明和小红", py: "xiǎo míng hé xiǎo hóng", names: ["小明", "小红"] },
+      { text: "小刚和小花", py: "xiǎo gāng hé xiǎo huā", names: ["小刚", "小花"] },
+      { text: "小宇和小丽", py: "xiǎo yǔ hé xiǎo lì", names: ["小宇", "小丽"] },
+      { text: "我和同桌", py: "wǒ hé tóng zhuō", names: ["我", "同桌"] }
+    ],
+    places: [
+      { text: "教室里", py: "jiào shì lǐ", short: "教室里" },
+      { text: "图书角", py: "tú shū jiǎo", short: "图书角" },
+      { text: "走廊上", py: "zǒu láng shàng", short: "走廊" },
+      { text: "活动室里", py: "huó dòng shì lǐ", short: "活动室" }
+    ],
+    events: [
+      { text: "打扫卫生", py: "dǎ sǎo wèi shēng", short: "打扫", word: "分工合作", process: "有的擦桌子，有的扫地，还有的整理物品", processPy: "yǒu de cā zhuō zi, yǒu de sǎo dì, hái yǒu de zhěng lǐ wù pǐn" },
+      { text: "整理图书", py: "zhěng lǐ tú shū", short: "整理图书", word: "整整齐齐", process: "把书本按大小摆放整齐，再擦净书架", processPy: "bǎ shū běn àn dà xiǎo bǎi fàng zhěng qí, zài cā jìng shū jià" },
+      { text: "擦洗桌椅", py: "cā xǐ zhuō yǐ", short: "擦洗", word: "认真细致", process: "先擦桌面，再把椅子摆成一条直线", processPy: "xiān cā zhuō miàn, zài bǎ yǐ zi bǎi chéng yì tiáo zhí xiàn" }
+    ]
+  },
+  "park-kite": {
+    people: [
+      { text: "我和妹妹", py: "wǒ hé mèi mei", names: ["我", "妹妹"] },
+      { text: "小明和小红", py: "xiǎo míng hé xiǎo hóng", names: ["小明", "小红"] },
+      { text: "小刚和小丽", py: "xiǎo gāng hé xiǎo lì", names: ["小刚", "小丽"] },
+      { text: "小宇和小花", py: "xiǎo yǔ hé xiǎo huā", names: ["小宇", "小花"] }
+    ],
+    places: [
+      { text: "公园草地上", py: "gōng yuán cǎo dì shàng", short: "草地" },
+      { text: "河堤边", py: "hé dī biān", short: "河堤" },
+      { text: "广场上", py: "guǎng chǎng shàng", short: "广场" },
+      { text: "山坡草地上", py: "shān pō cǎo dì shàng", short: "山坡" }
+    ],
+    events: [
+      { text: "一起放风筝", py: "yì qǐ fàng fēng zheng", short: "放风筝", word: "欢呼雀跃", process: "一个人举着风筝，一个人拉着线迎风奔跑", processPy: "yí gè rén jǔ zhe fēng zheng, yí gè rén lā zhe xiàn yíng fēng bēn pǎo" },
+      { text: "一起做游戏", py: "yì qǐ zuò yóu xì", short: "做游戏", word: "你追我赶", process: "在草地上你追我赶，笑声传得很远", processPy: "zài cǎo dì shàng nǐ zhuī wǒ gǎn, xiào shēng chuán de hěn yuǎn" },
+      { text: "一起找春天", py: "yì qǐ zhǎo chūn tiān", short: "找春天", word: "兴致盎然", process: "看看新芽，闻闻花香，把发现记在心里", processPy: "kàn kan xīn yá, wén wen huā xiāng, bǎ fā xiàn jì zài xīn lǐ" }
+    ]
+  },
+  "helping-home": {
+    people: [
+      { text: "小红和妈妈", py: "xiǎo hóng hé mā ma", names: ["小红", "妈妈"] },
+      { text: "小明和爸爸", py: "xiǎo míng hé bà ba", names: ["小明", "爸爸"] },
+      { text: "我和奶奶", py: "wǒ hé nǎi nai", names: ["我", "奶奶"] },
+      { text: "小刚和姐姐", py: "xiǎo gāng hé jiě jie", names: ["小刚", "姐姐"] }
+    ],
+    places: [
+      { text: "家里", py: "jiā lǐ", short: "家里" },
+      { text: "厨房里", py: "chú fáng lǐ", short: "厨房" },
+      { text: "客厅里", py: "kè tīng lǐ", short: "客厅" },
+      { text: "阳台上", py: "yáng tái shàng", short: "阳台" }
+    ],
+    events: [
+      { text: "一起洗碗", py: "yì qǐ xǐ wǎn", short: "洗碗", word: "亮晶晶", process: "先把碗认真擦洗，再用清水冲干净", processPy: "xiān bǎ wǎn rèn zhēn cā xǐ, zài yòng qīng shuǐ chōng gān jìng" },
+      { text: "一起整理房间", py: "yì qǐ zhěng lǐ fáng jiān", short: "整理房间", word: "井井有条", process: "把玩具收进箱子，把衣服叠放整齐", processPy: "bǎ wán jù shōu jìn xiāng zi, bǎ yī fu dié fàng zhěng qí" },
+      { text: "一起择菜", py: "yì qǐ zhái cài", short: "择菜", word: "干干净净", process: "把黄叶摘掉，再用清水洗得干干净净", processPy: "bǎ huáng yè zhāi diào, zài yòng qīng shuǐ xǐ de gān gān jìng jìng" }
+    ]
+  },
+  "rainy-umbrella": {
+    people: [
+      { text: "小刚和小花", py: "xiǎo gāng hé xiǎo huā", names: ["小刚", "小花"] },
+      { text: "小明和小红", py: "xiǎo míng hé xiǎo hóng", names: ["小明", "小红"] },
+      { text: "我和同学", py: "wǒ hé tóng xué", names: ["我", "同学"] },
+      { text: "小宇和小丽", py: "xiǎo yǔ hé xiǎo lì", names: ["小宇", "小丽"] }
+    ],
+    places: [
+      { text: "学校门口", py: "xué xiào mén kǒu", short: "校门口" },
+      { text: "公交站旁", py: "gōng jiāo zhàn páng", short: "公交站" },
+      { text: "回家路上", py: "huí jiā lù shàng", short: "回家路" },
+      { text: "图书馆门前", py: "tú shū guǎn mén qián", short: "图书馆" }
+    ],
+    events: [
+      { text: "共撑一把伞", py: "gòng chēng yì bǎ sǎn", short: "共撑伞", word: "互相帮助", process: "把伞举得高高的，一起慢慢向前走", processPy: "bǎ sǎn jǔ de gāo gāo de, yì qǐ màn màn xiàng qián zǒu" },
+      { text: "一起避雨", py: "yì qǐ bì yǔ", short: "避雨", word: "互相照顾", process: "躲在屋檐下等雨小一些，再互相提醒路滑", processPy: "duǒ zài wū yán xià děng yǔ xiǎo yì xiē, zài hù xiāng tí xǐng lù huá" },
+      { text: "互相送回家", py: "hù xiāng sòng huí jiā", short: "送回家", word: "暖暖的", process: "先陪对方走到楼下，再挥手说再见", processPy: "xiān péi duì fāng zǒu dào lóu xià, zài huī shǒu shuō zài jiàn" }
+    ]
+  },
+  "library-reading": {
+    people: [
+      { text: "小明和小红", py: "xiǎo míng hé xiǎo hóng", names: ["小明", "小红"] },
+      { text: "小宇和小花", py: "xiǎo yǔ hé xiǎo huā", names: ["小宇", "小花"] },
+      { text: "我和同桌", py: "wǒ hé tóng zhuō", names: ["我", "同桌"] },
+      { text: "小刚和小丽", py: "xiǎo gāng hé xiǎo lì", names: ["小刚", "小丽"] }
+    ],
+    places: [
+      { text: "图书馆里", py: "tú shū guǎn lǐ", short: "图书馆" },
+      { text: "阅览室里", py: "yuè lǎn shì lǐ", short: "阅览室" },
+      { text: "教室里", py: "jiào shì lǐ", short: "教室" },
+      { text: "社区书屋里", py: "shè qū shū wū lǐ", short: "书屋" }
+    ],
+    events: [
+      { text: "安静地看书", py: "ān jìng de kàn shū", short: "看书", word: "津津有味", process: "各自挑选喜欢的书，坐在桌边认真阅读", processPy: "gè zì tiāo xuǎn xǐ huan de shū, zuò zài zhuō biān rèn zhēn yuè dú" },
+      { text: "整理书架", py: "zhěng lǐ shū jià", short: "整理书架", word: "整整齐齐", process: "把书本按类别放回书架，再把借阅卡摆整齐", processPy: "bǎ shū běn àn lèi bié fàng huí shū jià, zài bǎ jiè yuè kǎ bǎi zhěng qí" },
+      { text: "分享故事", py: "fēn xiǎng gù shi", short: "分享故事", word: "收获满满", process: "读完后轻声交流，把有趣的情节讲给同伴听", processPy: "dú wán hòu qīng shēng jiāo liú, bǎ yǒu qù de qíng jié jiǎng gěi tóng bàn tīng" }
+    ]
+  }
+};
+
+function buildPictureWritingVariations() {
+  const byTemplate = Object.fromEntries(basePictureWritingScenes.map((scene) => [scene.id, scene]));
+  const generated = [];
+  for (const [templateId, spec] of Object.entries(pictureVariationSpecs)) {
+    const base = byTemplate[templateId];
+    for (let index = 1; index <= 24; index += 1) {
+      const people = spec.people[index % spec.people.length];
+      const place = spec.places[Math.floor(index / spec.people.length) % spec.places.length];
+      const event = spec.events[Math.floor(index / (spec.people.length * spec.places.length)) % spec.events.length];
+      const time = pictureTimeOptions[(index * 5 + 1) % pictureTimeOptions.length];
+      const weather = pictureWeatherOptions[(index * 3) % pictureWeatherOptions.length];
+      const mood = pictureMoodOptions[index % pictureMoodOptions.length];
+      const alternativePeople = spec.people[(index + 1) % spec.people.length];
+      const alternativePlace = spec.places[(Math.floor(index / spec.people.length) + 1) % spec.places.length];
+      const alternativeEvent = spec.events[(Math.floor(index / (spec.people.length * spec.places.length)) + 1) % spec.events.length];
+      const title = `${time.text}，${people.text}在${place.short}${event.short}`;
+      generated.push({
+        id: `${templateId}-v${String(index).padStart(2, "0")}`,
+        templateId,
+        paletteIndex: index + 1,
+        title,
+        time: time.text,
+        place: place.text,
+        people: people.text,
+        event: event.text,
+        mood: mood.text,
+        weather: weather.text,
+        personTags: people.names.map((name, tagIndex) => ({ text: name, x: tagIndex === 0 ? 155 : 332, y: 108 })),
+        words: [...new Set([time.word, weather.word, event.word, mood.word, ...base.words])].slice(0, 4),
+        starter: `${time.text}，${people.text}来到${place.text}，……`,
+        choices: { who: [people.text, alternativePeople.text], place: [place.text, alternativePlace.text], event: [event.text, alternativeEvent.text] },
+        sentence: `${people.text}在${place.text}${event.text}。`,
+        modelLines: [
+          { text: `${time.text}，${weather.text}。`, pinyin: `${time.py}, ${weather.py}.` },
+          { text: `${people.text}来到${place.text}。`, pinyin: `${people.py} lái dào ${place.py}.` },
+          { text: `${people.text}${event.text}，${event.process}。`, pinyin: `${people.py} ${event.py}, ${event.processPy}.` },
+          { text: `虽然有些累，但是大家都${mood.text}。`, pinyin: `suī rán yǒu xiē lèi, dàn shì dà jiā dōu ${mood.py}.` }
+        ],
+        story: {
+          cause: `${time.text}，${people.text}在${place.text}${event.text}。`,
+          process: `${people.text}${event.process}，大家互相配合。`,
+          result: `活动结束后，大家都${mood.text}。`
+        }
+      });
+    }
+  }
+  return generated;
+}
+
+export const pictureWritingScenes = [
+  ...basePictureWritingScenes.map((scene) => ({ ...scene, templateId: scene.id, paletteIndex: 0 })),
+  ...buildPictureWritingVariations()
 ];
 
 export const templateList = [

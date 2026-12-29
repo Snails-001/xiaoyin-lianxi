@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-36";
+} from "./generators.js?v=20261229-37";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -909,7 +909,7 @@ function renderPictureWritingConfig(config) {
         <label class="field"><span class="field-label">写话格式</span><select class="select" data-config="writingStyle"><option value="square" ${config.writingStyle === "square" ? "selected" : ""}>写话方格</option><option value="lines" ${config.writingStyle === "lines" ? "selected" : ""}>横线</option></select></label>
         <label class="field"><span class="field-label">训练题数</span><select class="select" data-config="pictureCount" data-type="number">${[1, 2, 3, 4].map((value) => `<option value="${value}" ${Number(config.pictureCount) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
       </div>
-      <p class="input-help">每页一道看图写话，场景会随机分配；点击“重新生成一套”可更换题目。范文模式带拼音和五要素，一句话模式带选择题和句式填空，六要素模式带双图与起因、经过、结果。</p>
+      <p class="input-help">内置 150 道不重复题目，每页一道，场景会随机分配；点击“重新生成一套”可更换题目。范文模式带拼音和五要素，一句话模式带选择题和句式填空，六要素模式带双图与起因、经过、结果。</p>
     </section>
   `;
 }
@@ -1109,31 +1109,58 @@ function pictureSparkle(x, y, color = "#7cc7a0", scale = 1) {
   return `<path transform="translate(${x} ${y}) scale(${scale})" d="M0-10 2.5-2.5 10 0 2.5 2.5 0 10-2.5 2.5-10 0-2.5-2.5Z" fill="${color}" opacity=".8"/>`;
 }
 
+function getPictureScene(sceneOrId) {
+  if (sceneOrId && typeof sceneOrId === "object") return sceneOrId;
+  const id = String(sceneOrId || "").replace(/-outcome$/, "");
+  return pictureWritingScenes.find((scene) => scene.id === id) || pictureWritingScenes.find((scene) => scene.templateId === id) || pictureWritingScenes[0];
+}
+
+function getPicturePalette(scene) {
+  const index = Number(scene?.paletteIndex) || 0;
+  const outfits = ["#ff9d7b", "#6eb5e8", "#7e94e6", "#f49b86", "#79bd82", "#d98fb0", "#e6b85c"];
+  const pants = ["#425b76", "#4b527d", "#76547b", "#79566e", "#5d6c8c"];
+  const accents = ["#f25f5c", "#ef9d45", "#7c6bd8", "#34b6a2", "#ef7da1", "#4a91dc"];
+  const foliage = ["#78c77a", "#67bd78", "#8ccf76", "#5daf6d", "#7fca8c"];
+  return {
+    outfitA: outfits[index % outfits.length],
+    outfitB: outfits[(index + 2) % outfits.length],
+    pantsA: pants[index % pants.length],
+    pantsB: pants[(index + 1) % pants.length],
+    accent: accents[index % accents.length],
+    foliageA: foliage[index % foliage.length],
+    foliageB: foliage[(index + 1) % foliage.length]
+  };
+}
+
 function renderPictureSceneDetails(sceneId) {
-  if (sceneId === "spring-planting") {
+  const scene = getPictureScene(sceneId);
+  const templateId = scene.templateId || scene.id;
+  if (templateId === "spring-planting") {
     return `${pictureBird(305, 76, "#68818d")}${pictureBird(337, 91, "#78919b", .8)}${pictureButterfly(212, 91, "#f6a0bc", .85)}${pictureFlower(24, 219)}${pictureFlower(46, 225, "#ffb36b", "#fff", .82)}${pictureFlower(445, 219, "#f58da1")}${pictureFlower(421, 229, "#b590e5", "#fff", .75)}${pictureGrass(88, 240)}${pictureGrass(286, 241, "#5eaf68")}${pictureGrass(398, 239)}<g fill="#fff" opacity=".8"><circle cx="226" cy="205" r="3"/><circle cx="218" cy="214" r="2"/><circle cx="231" cy="215" r="2"/></g>`;
   }
-  if (sceneId === "classroom-cleaning") {
+  if (templateId === "classroom-cleaning") {
     return `<g><rect x="22" y="34" width="94" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M69 35v65M23 68h92" stroke="#fff" stroke-width="4"/><path d="M22 34h94" stroke="#d6b88e" stroke-width="7"/><circle cx="34" cy="72" r="4" fill="#fff" opacity=".7"/></g><g transform="translate(218 42)"><rect width="48" height="58" rx="4" fill="#fff" stroke="#b78b62" stroke-width="4"/><path d="M8 42 20 24l8 10 6-6 7 14Z" fill="#8bc78e"/><circle cx="35" cy="17" r="6" fill="#f5c15f"/></g><g transform="translate(432 190)"><path d="M0 34h38l-5-22H5Z" fill="#d98669"/><path d="M19 12v-14M19 0c-12-8-19 3-13 8 5 4 9 0 13-8Zm0 0c12-8 19 3 13 8-5 4-9 0-13-8Z" fill="#63b572"/></g>${pictureSparkle(236, 130, "#f0b955", .9)}${pictureSparkle(420, 144, "#6fc29a", .72)}`;
   }
-  if (sceneId === "park-kite") {
+  if (templateId === "park-kite") {
     return `${pictureBird(205, 58, "#718591", .82)}${pictureBird(237, 78, "#81949d", .65)}${pictureButterfly(145, 104, "#f6a0bc", .8)}${pictureButterfly(366, 139, "#f8c35f", .72)}${pictureFlower(25, 218)}${pictureFlower(49, 226, "#f5b56c", "#fff", .82)}${pictureFlower(444, 220, "#b590e5", "#fff")}${pictureFlower(418, 230, "#f58da1", "#ffd35a", .72)}${pictureGrass(107, 242)}${pictureGrass(312, 239)}${pictureGrass(405, 241, "#5eaf68")}`;
   }
-  if (sceneId === "helping-home") {
+  if (templateId === "helping-home") {
     return `<g transform="translate(20 28)"><rect width="215" height="48" rx="5" fill="#d8aa7b"/><path d="M54 0v48M108 0v48M162 0v48" stroke="#b78054" stroke-width="4"/><circle cx="43" cy="25" r="3" fill="#7d5c45"/><circle cx="97" cy="25" r="3" fill="#7d5c45"/><circle cx="151" cy="25" r="3" fill="#7d5c45"/><circle cx="205" cy="25" r="3" fill="#7d5c45"/></g><g transform="translate(26 132)"><path d="M0 7h46l-7 18H7Z" fill="#f1c76b"/><circle cx="12" cy="4" r="6" fill="#ee8f8f"/><circle cx="25" cy="2" r="6" fill="#f0b15d"/><circle cx="37" cy="5" r="6" fill="#8bc78e"/></g><g transform="translate(430 186)"><path d="M0 0h22l5 28H-5Z" fill="#8fc9dd"/><path d="M11-3c-10-16 6-24 11-9" fill="none" stroke="#6da6b8" stroke-width="4"/></g>${pictureSparkle(406, 86, "#f0b955", .8)}${pictureSparkle(244, 122, "#6fc29a", .68)}`;
   }
-  if (sceneId === "rainy-umbrella") {
+  if (templateId === "rainy-umbrella") {
     return `<g fill="#78ad88"><circle cx="35" cy="192" r="24"/><circle cx="66" cy="195" r="20"/><circle cx="430" cy="191" r="24"/><circle cx="401" cy="198" r="18"/></g><g fill="none" stroke="#8fc9dc" stroke-width="3"><ellipse cx="78" cy="232" rx="39" ry="9"/><ellipse cx="405" cy="235" rx="42" ry="8"/><path d="M65 232h26M398 235h16"/></g><g fill="#eaf7ff"><circle cx="388" cy="216" r="3"/><circle cx="398" cy="207" r="2"/><circle cx="83" cy="216" r="2.5"/></g><path d="M31 181c8-19 24-20 27-11 10-14 26-8 25 7Z" fill="#95c49d"/><path d="M414 180c8-17 23-19 26-10 10-13 25-7 24 7Z" fill="#95c49d"/>${pictureFlower(451, 222, "#f58da1", "#ffd35a", .68)}`;
   }
   return `<g transform="translate(231 8)"><path d="M0-5v17" stroke="#8c755f" stroke-width="2"/><path d="M-27 24c4-22 16-31 27-31s23 9 27 31Z" fill="#f2c86c"/><ellipse cx="0" cy="25" rx="27" ry="5" fill="#fff2bd"/></g><g transform="translate(222 202)"><rect width="36" height="8" rx="2" fill="#eab36a"/><rect x="4" y="-8" width="28" height="8" rx="2" fill="#8ebfd9"/><rect x="8" y="-16" width="20" height="8" rx="2" fill="#ef9b8a"/></g><g transform="translate(77 195)"><rect x="0" y="17" width="31" height="22" rx="6" fill="#c97d62"/><path d="M15 17V0c-12-9-20 4-13 11 5 5 10 3 13-4Zm0 0c12-9 20 4 13 11-5 5-10 3-13-4Z" fill="#63b572"/></g><ellipse cx="240" cy="204" rx="164" ry="8" fill="#d9c5d2" opacity=".7"/>${pictureSparkle(407, 146, "#f0b955", .78)}${pictureSparkle(72, 142, "#6fc29a", .7)}`;
 }
 
 function renderPictureOutcomeDetails(sceneId) {
-  if (sceneId === "spring-planting") return `${pictureBird(300, 73, "#68818d", .82)}${pictureFlower(28, 220)}${pictureFlower(449, 220, "#b590e5", "#fff")}${pictureGrass(92, 241)}${pictureGrass(392, 240)}${pictureButterfly(212, 96, "#f6a0bc", .78)}`;
-  if (sceneId === "classroom-cleaning") return `<g><rect x="22" y="34" width="94" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M69 35v65M23 68h92" stroke="#fff" stroke-width="4"/></g><g transform="translate(423 187)"><path d="M0 34h38l-5-22H5Z" fill="#d98669"/><path d="M19 12V-2c-12-8-19 3-13 8 5 4 9 0 13-8Zm0 0c12-8 19 3 13 8-5 4-9 0-13-8Z" fill="#63b572"/></g>${pictureSparkle(112, 118, "#f0b955", .8)}${pictureSparkle(232, 144, "#6fc29a", .72)}`;
-  if (sceneId === "park-kite") return `${pictureBird(123, 58, "#718591", .8)}${pictureBird(151, 79, "#81949d", .6)}${pictureFlower(28, 220)}${pictureFlower(447, 221, "#b590e5", "#fff")}${pictureGrass(92, 240)}${pictureGrass(383, 240, "#5eaf68")}${pictureButterfly(255, 125, "#f8c35f", .74)}`;
-  if (sceneId === "helping-home") return `<g transform="translate(24 32)"><rect width="190" height="44" rx="5" fill="#d8aa7b"/><path d="M48 0v44M96 0v44M144 0v44" stroke="#b78054" stroke-width="4"/></g><g fill="#fff" stroke="#92c8d9" stroke-width="3"><ellipse cx="350" cy="139" rx="24" ry="8"/><ellipse cx="402" cy="138" rx="24" ry="8"/></g>${pictureSparkle(170, 108, "#f0b955", .82)}${pictureSparkle(282, 95, "#6fc29a", .68)}${pictureFlower(28, 222, "#f58da1", "#ffd35a", .72)}`;
-  if (sceneId === "rainy-umbrella") return `<g fill="none" stroke="#8fc9dc" stroke-width="3"><ellipse cx="83" cy="235" rx="40" ry="8"/><ellipse cx="401" cy="236" rx="42" ry="7"/></g>${pictureFlower(27, 220)}${pictureFlower(451, 220, "#f5b56c", "#fff", .8)}${pictureButterfly(108, 104, "#f6a0bc", .8)}${pictureButterfly(379, 111, "#f8c35f", .72)}${pictureBird(142, 58, "#68818d", .72)}`;
+  const scene = getPictureScene(sceneId);
+  const templateId = scene.templateId || scene.id;
+  if (templateId === "spring-planting") return `${pictureBird(300, 73, "#68818d", .82)}${pictureFlower(28, 220)}${pictureFlower(449, 220, "#b590e5", "#fff")}${pictureGrass(92, 241)}${pictureGrass(392, 240)}${pictureButterfly(212, 96, "#f6a0bc", .78)}`;
+  if (templateId === "classroom-cleaning") return `<g><rect x="22" y="34" width="94" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M69 35v65M23 68h92" stroke="#fff" stroke-width="4"/></g><g transform="translate(423 187)"><path d="M0 34h38l-5-22H5Z" fill="#d98669"/><path d="M19 12V-2c-12-8-19 3-13 8 5 4 9 0 13-8Zm0 0c12-8 19 3 13 8-5 4-9 0-13-8Z" fill="#63b572"/></g>${pictureSparkle(112, 118, "#f0b955", .8)}${pictureSparkle(232, 144, "#6fc29a", .72)}`;
+  if (templateId === "park-kite") return `${pictureBird(123, 58, "#718591", .8)}${pictureBird(151, 79, "#81949d", .6)}${pictureFlower(28, 220)}${pictureFlower(447, 221, "#b590e5", "#fff")}${pictureGrass(92, 240)}${pictureGrass(383, 240, "#5eaf68")}${pictureButterfly(255, 125, "#f8c35f", .74)}`;
+  if (templateId === "helping-home") return `<g transform="translate(24 32)"><rect width="190" height="44" rx="5" fill="#d8aa7b"/><path d="M48 0v44M96 0v44M144 0v44" stroke="#b78054" stroke-width="4"/></g><g fill="#fff" stroke="#92c8d9" stroke-width="3"><ellipse cx="350" cy="139" rx="24" ry="8"/><ellipse cx="402" cy="138" rx="24" ry="8"/></g>${pictureSparkle(170, 108, "#f0b955", .82)}${pictureSparkle(282, 95, "#6fc29a", .68)}${pictureFlower(28, 222, "#f58da1", "#ffd35a", .72)}`;
+  if (templateId === "rainy-umbrella") return `<g fill="none" stroke="#8fc9dc" stroke-width="3"><ellipse cx="83" cy="235" rx="40" ry="8"/><ellipse cx="401" cy="236" rx="42" ry="7"/></g>${pictureFlower(27, 220)}${pictureFlower(451, 220, "#f5b56c", "#fff", .8)}${pictureButterfly(108, 104, "#f6a0bc", .8)}${pictureButterfly(379, 111, "#f8c35f", .72)}${pictureBird(142, 58, "#68818d", .72)}`;
   return `<g><rect x="22" y="36" width="92" height="67" rx="4" fill="#b9e1ef" stroke="#fff" stroke-width="5"/><path d="M68 37v65M23 69h90" stroke="#fff" stroke-width="4"/></g><g transform="translate(61 194)"><rect x="0" y="17" width="31" height="22" rx="6" fill="#c97d62"/><path d="M15 17V0c-12-9-20 4-13 11 5 5 10 3 13-4Zm0 0c12-9 20 4 13 11-5 5-10 3-13-4Z" fill="#63b572"/></g><g transform="translate(390 196)"><rect width="29" height="9" rx="2" fill="#eaa965"/><rect x="3" y="-9" width="25" height="9" rx="2" fill="#86bdd7"/><rect x="7" y="-18" width="20" height="9" rx="2" fill="#ea8d8d"/></g>${pictureSparkle(221, 144, "#f0b955", .8)}${pictureSparkle(317, 154, "#6fc29a", .7)}`;
 }
 
@@ -1145,7 +1172,7 @@ function renderPictureLabelPill(text, x, y, align = "start", fontSize = 11.5, fo
 }
 
 function renderPictureLabels(sceneId, { includePersonTags = true, includeGroupTag = false, fontScale = 1, fontWeight = 700, labelScale = 1 } = {}) {
-  const scene = pictureWritingScenes.find((item) => item.id === sceneId) || pictureWritingScenes[0];
+  const scene = getPictureScene(sceneId);
   const fontSize = 11.5 * fontScale * labelScale;
   const pillHeight = Math.max(16, fontSize * 1.9);
   const bottomY = 250 - pillHeight;
@@ -1179,6 +1206,9 @@ function appendPictureDetails(svg, details) {
 }
 
 function renderPictureScene(sceneId, config = {}, labelScale = 1) {
+  const currentScene = getPictureScene(sceneId);
+  const templateId = currentScene.templateId || currentScene.id;
+  const palette = getPicturePalette(currentScene);
   const commonSky = `
     <rect width="480" height="260" fill="#eaf7ff"/>
     <circle cx="414" cy="46" r="25" fill="#ffd76a"/>
@@ -1186,57 +1216,57 @@ function renderPictureScene(sceneId, config = {}, labelScale = 1) {
   `;
   let scene = "";
 
-  if (sceneId === "spring-planting") {
+  if (templateId === "spring-planting") {
     scene = `
       ${commonSky}
       <path d="M0 185c92-24 173-21 265-4 86-17 145-13 215 3v76H0Z" fill="#cfe9bd"/>
-      <circle cx="60" cy="110" r="43" fill="#78c77a"/><circle cx="31" cy="128" r="29" fill="#5fb96b"/><circle cx="88" cy="131" r="32" fill="#8bd184"/>
+      <circle cx="60" cy="110" r="43" fill="${palette.foliageA}"/><circle cx="31" cy="128" r="29" fill="${palette.foliageB}"/><circle cx="88" cy="131" r="32" fill="${palette.foliageA}"/>
       <rect x="54" y="145" width="13" height="63" rx="5" fill="#9a6b45"/>
       <rect x="242" y="163" width="8" height="43" rx="3" fill="#9a6b45"/>
       <path d="M246 165c-23-14-29-32-18-43 16 8 21 25 18 43Z" fill="#59b568"/><path d="M246 174c20-17 32-19 40-8-10 14-24 18-40 8Z" fill="#75c77b"/>
-      ${pictureChild(155, 222, "#ff9c61")}${pictureChild(332, 222, "#6eb5e8")}
-      <path d="M181 186h30l-4 22h-22l-4-12h10Z" fill="#60a8dd"/><path d="M211 191l20-10" stroke="#60a8dd" stroke-width="7" stroke-linecap="round"/>
+      ${pictureChild(155, 222, palette.outfitA, palette.pantsA)}${pictureChild(332, 222, palette.outfitB, palette.pantsB)}
+      <path d="M181 186h30l-4 22h-22l-4-12h10Z" fill="${palette.accent}"/><path d="M211 191l20-10" stroke="${palette.accent}" stroke-width="7" stroke-linecap="round"/>
       <path d="M349 184l32 37M371 179l13 10" stroke="#8b6b4c" stroke-width="6" stroke-linecap="round"/>
     `;
-  } else if (sceneId === "classroom-cleaning") {
+  } else if (templateId === "classroom-cleaning") {
     scene = `
       <rect width="480" height="260" fill="#fff8e9"/><rect y="182" width="480" height="78" fill="#e7d7bd"/>
       <rect x="284" y="34" width="160" height="90" rx="4" fill="#3f665c"/><rect x="293" y="43" width="142" height="72" rx="2" fill="#6c9284"/>
       <path d="M310 62h104M310 78h80M310 94h92" stroke="#d6ece3" stroke-width="4" stroke-linecap="round"/>
       <rect x="35" y="52" width="108" height="24" rx="4" fill="#fff"/><rect x="49" y="84" width="78" height="18" rx="3" fill="#fff"/>
       <rect x="45" y="166" width="130" height="12" rx="4" fill="#c68f5d"/><rect x="58" y="178" width="9" height="44" fill="#9a6b45"/><rect x="151" y="178" width="9" height="44" fill="#9a6b45"/>
-      ${pictureChild(155, 219, "#ff9d7b")}${pictureChild(322, 219, "#7e94e6", "#4b527d")}
+      ${pictureChild(155, 219, palette.outfitA, palette.pantsA)}${pictureChild(322, 219, palette.outfitB, palette.pantsB)}
       <path d="M184 129l17 78" stroke="#b0794c" stroke-width="6" stroke-linecap="round"/><path d="M184 207h31l-6 15h-25Z" fill="#d6a259"/>
       <rect x="346" y="148" width="42" height="28" rx="4" fill="#8cc8db"/><path d="M350 154h34" stroke="#fff" stroke-width="3"/>
       <circle cx="438" cy="216" r="13" fill="#9ed8e8" opacity=".55"/><circle cx="459" cy="229" r="9" fill="#9ed8e8" opacity=".5"/>
     `;
-  } else if (sceneId === "park-kite") {
+  } else if (templateId === "park-kite") {
     scene = `
       ${commonSky}
       <path d="M0 190c97-23 183-22 269-5 77-15 145-10 211 5v70H0Z" fill="#bfe4ad"/>
       <circle cx="64" cy="116" r="41" fill="#78c77a"/><circle cx="35" cy="132" r="29" fill="#61ba6f"/><circle cx="92" cy="135" r="30" fill="#91d58b"/><rect x="58" y="145" width="12" height="62" rx="5" fill="#996a46"/>
-      ${pictureChild(190, 220, "#ffa45f")}${pictureChild(265, 221, "#ec7e9d", "#76547b")}
+      ${pictureChild(190, 220, palette.outfitA, palette.pantsA)}${pictureChild(265, 221, palette.outfitB, palette.pantsB)}
       <path d="M212 142c15-44 58-67 103-61" fill="none" stroke="#7c857c" stroke-width="2"/>
-      <path d="M315 80l31 15-13 34-35 8-13-32Z" fill="#f25f5c"/><path d="M315 80l-17 25 35 24M298 105l-35-10M333 129l-5 32M333 129l22 17" stroke="#ffd166" stroke-width="2.5" fill="none"/>
+      <path d="M315 80l31 15-13 34-35 8-13-32Z" fill="${palette.accent}"/><path d="M315 80l-17 25 35 24M298 105l-35-10M333 129l-5 32M333 129l22 17" stroke="#ffd166" stroke-width="2.5" fill="none"/>
     `;
-  } else if (sceneId === "helping-home") {
+  } else if (templateId === "helping-home") {
     scene = `
       <rect width="480" height="260" fill="#fff3e5"/><rect y="190" width="480" height="70" fill="#e7cfb4"/>
       <rect x="278" y="34" width="146" height="92" rx="5" fill="#b8e1f0"/><path d="M351 34v92M278 80h146" stroke="#fff" stroke-width="4"/>
       <rect x="42" y="148" width="248" height="16" rx="5" fill="#c99261"/><rect x="58" y="164" width="13" height="64" fill="#9f6e49"/><rect x="252" y="164" width="13" height="64" fill="#9f6e49"/>
       <path d="M96 113h92l-12 39H108Z" fill="#8fc9dd"/><path d="M119 112v-26h46v26" fill="none" stroke="#8b9fa8" stroke-width="8"/>
-      ${pictureChild(335, 222, "#d98fb0", "#79566e")}${pictureChild(184, 222, "#79b8e8")}
+      ${pictureChild(335, 222, palette.outfitB, palette.pantsB)}${pictureChild(184, 222, palette.outfitA, palette.pantsA)}
       <circle cx="120" cy="116" r="9" fill="#fff" opacity=".85"/><circle cx="145" cy="106" r="7" fill="#fff" opacity=".85"/><circle cx="165" cy="120" r="5" fill="#fff" opacity=".85"/>
       <ellipse cx="137" cy="140" rx="23" ry="8" fill="#fff"/><ellipse cx="137" cy="137" rx="15" ry="5" fill="#c6e8f2"/>
     `;
-  } else if (sceneId === "rainy-umbrella") {
+  } else if (templateId === "rainy-umbrella") {
     const drops = [[35,68],[70,88],[101,62],[136,96],[178,67],[225,90],[276,65],[319,91],[365,68],[414,88],[453,60]].map(([x,y]) => `<line x1="${x}" y1="${y}" x2="${x-7}" y2="${y+20}" stroke="#84b9db" stroke-width="3" stroke-linecap="round"/>`).join("");
     scene = `
       <rect width="480" height="260" fill="#dcebf3"/>
       <g fill="#a9b8c1"><ellipse cx="100" cy="42" rx="70" ry="26"/><ellipse cx="158" cy="48" rx="55" ry="23"/><ellipse cx="365" cy="38" rx="74" ry="27"/><ellipse cx="311" cy="49" rx="48" ry="20"/></g>
       ${drops}<rect y="206" width="480" height="54" fill="#b6d5bf"/>
-      ${pictureChild(193, 215, "#6fb2e6")}${pictureChild(284, 215, "#f49b86", "#78556a")}
-      <path d="M101 123c29-68 168-78 205 0Z" fill="#f05f5f"/><path d="M101 123c16-22 43-22 55 0 17-23 46-23 62 0 18-22 51-22 68 0 6-9 13-12 20 0" fill="none" stroke="#ffd0c7" stroke-width="5"/>
+      ${pictureChild(193, 215, palette.outfitA, palette.pantsA)}${pictureChild(284, 215, palette.outfitB, palette.pantsB)}
+      <path d="M101 123c29-68 168-78 205 0Z" fill="${palette.accent}"/><path d="M101 123c16-22 43-22 55 0 17-23 46-23 62 0 18-22 51-22 68 0 6-9 13-12 20 0" fill="none" stroke="#ffd0c7" stroke-width="5"/>
       <path d="M203 123v79c0 14-22 14-22 2" fill="none" stroke="#594c48" stroke-width="4" stroke-linecap="round"/>
     `;
   } else {
@@ -1245,11 +1275,11 @@ function renderPictureScene(sceneId, config = {}, labelScale = 1) {
       <g fill="#bd8a5e"><rect x="28" y="34" width="116" height="150" rx="5"/><rect x="344" y="34" width="108" height="150" rx="5"/></g>
       <g fill="#fff"><rect x="39" y="47" width="23" height="32"/><rect x="68" y="47" width="23" height="32" fill="#f7c873"/><rect x="97" y="47" width="23" height="32" fill="#9dd2e4"/><rect x="39" y="86" width="23" height="32" fill="#ed9a92"/><rect x="68" y="86" width="23" height="32"/><rect x="97" y="86" width="23" height="32" fill="#b5d99c"/><rect x="354" y="47" width="22" height="32" fill="#f5c36f"/><rect x="382" y="47" width="22" height="32"/><rect x="410" y="47" width="22" height="32" fill="#a8d5e3"/><rect x="354" y="86" width="22" height="32"/><rect x="382" y="86" width="22" height="32" fill="#ec9b8f"/><rect x="410" y="86" width="22" height="32"/></g>
       <rect x="130" y="170" width="220" height="14" rx="5" fill="#bf895c"/><rect x="146" y="184" width="12" height="46" fill="#966845"/><rect x="322" y="184" width="12" height="46" fill="#966845"/>
-      ${pictureChild(188, 210, "#79b6e6")}${pictureChild(294, 210, "#e995a8", "#73546f")}
+      ${pictureChild(188, 210, palette.outfitA, palette.pantsA)}${pictureChild(294, 210, palette.outfitB, palette.pantsB)}
       <path d="M160 150l20-9 20 9-20 9Z" fill="#f1c75b"/><path d="M220 150l20-9 20 9-20 9Z" fill="#8fc6dd"/>
     `;
   }
-  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, `${renderPictureSceneDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
+  return appendPictureDetails(`<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="一年级看图写话场景">${scene}</svg>`, `${renderPictureSceneDetails(currentScene)}${renderPictureLabels(currentScene, { includePersonTags: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
 }
 
 function highlightPictureWords(text, words = []) {
@@ -1262,27 +1292,31 @@ function highlightPictureWords(text, words = []) {
 }
 
 function renderPictureOutcomeBase(sceneId) {
+  const currentScene = getPictureScene(sceneId);
+  const templateId = currentScene.templateId || currentScene.id;
+  const palette = getPicturePalette(currentScene);
   const sky = `<rect width="480" height="260" fill="#edf9ff"/><circle cx="410" cy="44" r="23" fill="#ffd76a"/><path d="M0 190c100-25 205-21 300-4 72-10 126-8 180 4v70H0Z" fill="#cfe9bd"/>`;
-  if (sceneId === "spring-planting") {
-    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="种好的小树">${sky}<circle cx="240" cy="120" r="45" fill="#75c77a"/><circle cx="211" cy="135" r="30" fill="#5eb86d"/><circle cx="271" cy="138" r="32" fill="#8cd285"/><rect x="234" y="148" width="12" height="59" rx="4" fill="#996a46"/>${pictureChild(140, 223, "#ff9c61")}${pictureChild(345, 223, "#6eb5e8")}<path d="M110 62l8 10 19-24M340 64l8 10 19-24" stroke="#39ad6e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if (templateId === "spring-planting") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="种好的小树">${sky}<circle cx="240" cy="120" r="45" fill="${palette.foliageA}"/><circle cx="211" cy="135" r="30" fill="${palette.foliageB}"/><circle cx="271" cy="138" r="32" fill="${palette.foliageA}"/><rect x="234" y="148" width="12" height="59" rx="4" fill="#996a46"/>${pictureChild(140, 223, palette.outfitA, palette.pantsA)}${pictureChild(345, 223, palette.outfitB, palette.pantsB)}<path d="M110 62l8 10 19-24M340 64l8 10 19-24" stroke="#39ad6e" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
-  if (sceneId === "classroom-cleaning") {
+  if (templateId === "classroom-cleaning") {
     return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="整洁的教室"><rect width="480" height="260" fill="#fff9eb"/><rect y="185" width="480" height="75" fill="#e7d7bd"/><rect x="260" y="34" width="170" height="94" rx="4" fill="#3f665c"/><rect x="269" y="43" width="152" height="76" rx="2" fill="#6c9284"/><path d="M286 66h118M286 84h86M286 102h104" stroke="#e5f3ee" stroke-width="4" stroke-linecap="round"/><rect x="48" y="168" width="142" height="12" rx="4" fill="#c68f5d"/><rect x="61" y="180" width="9" height="42" fill="#9a6b45"/><rect x="167" y="180" width="9" height="42" fill="#9a6b45"/><path d="M78 56l7 9 17-21M160 77l6 8 15-19M338 152l8 10 20-24" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
-  if (sceneId === "park-kite") {
-    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="飞高的风筝">${sky}<path d="M389 69l31 15-13 34-35 8-13-32Z" fill="#f25f5c"/><path d="M389 69l-17 25 35 24M372 94l-35-10M407 118l-5 32M407 118l22 17" stroke="#ffd166" stroke-width="2.5" fill="none"/><path d="M194 153c28-47 76-66 171-72" fill="none" stroke="#788078" stroke-width="2"/>${pictureChild(185, 221, "#ffa45f")}<path d="M180 151l-2-25 17 10Z" fill="#ffd06a"/></svg>`;
+  if (templateId === "park-kite") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="飞高的风筝">${sky}<path d="M389 69l31 15-13 34-35 8-13-32Z" fill="${palette.accent}"/><path d="M389 69l-17 25 35 24M372 94l-35-10M407 118l-5 32M407 118l22 17" stroke="#ffd166" stroke-width="2.5" fill="none"/><path d="M194 153c28-47 76-66 171-72" fill="none" stroke="#788078" stroke-width="2"/>${pictureChild(185, 221, palette.outfitA, palette.pantsA)}<path d="M180 151l-2-25 17 10Z" fill="#ffd06a"/></svg>`;
   }
-  if (sceneId === "helping-home") {
-    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="洗干净的碗筷"><rect width="480" height="260" fill="#fff3e5"/><rect y="190" width="480" height="70" fill="#e7cfb4"/><rect x="42" y="148" width="278" height="16" rx="5" fill="#c99261"/><rect x="60" y="164" width="13" height="64" fill="#9f6e49"/><rect x="282" y="164" width="13" height="64" fill="#9f6e49"/><g fill="#fff" stroke="#92c8d9" stroke-width="3"><ellipse cx="102" cy="137" rx="26" ry="9"/><ellipse cx="158" cy="135" rx="26" ry="9"/><ellipse cx="214" cy="138" rx="26" ry="9"/></g><path d="M248 81l7 9 16-20M116 86l7 9 16-20M301 101l6 8 15-19" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${pictureChild(365, 223, "#d98fb0", "#79566e")}</svg>`;
+  if (templateId === "helping-home") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="洗干净的碗筷"><rect width="480" height="260" fill="#fff3e5"/><rect y="190" width="480" height="70" fill="#e7cfb4"/><rect x="42" y="148" width="278" height="16" rx="5" fill="#c99261"/><rect x="60" y="164" width="13" height="64" fill="#9f6e49"/><rect x="282" y="164" width="13" height="64" fill="#9f6e49"/><g fill="#fff" stroke="${palette.accent}" stroke-width="3"><ellipse cx="102" cy="137" rx="26" ry="9"/><ellipse cx="158" cy="135" rx="26" ry="9"/><ellipse cx="214" cy="138" rx="26" ry="9"/></g><path d="M248 81l7 9 16-20M116 86l7 9 16-20M301 101l6 8 15-19" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${pictureChild(365, 223, palette.outfitB, palette.pantsB)}</svg>`;
   }
-  if (sceneId === "rainy-umbrella") {
-    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="雨后彩虹"><rect width="480" height="260" fill="#e8f5fb"/><g fill="none" stroke-width="10"><path d="M80 190c40-137 273-139 320 0" stroke="#f47a7a"/><path d="M100 190c35-108 232-109 278 0" stroke="#f6bd62"/><path d="M121 190c30-81 188-81 235 0" stroke="#79c983"/><path d="M142 190c25-53 144-53 191 0" stroke="#73b5e6"/></g><rect y="207" width="480" height="53" fill="#b9d9c2"/><path d="M132 130c35-74 199-74 234 0Z" fill="#f05f5f"/>${pictureChild(215, 221, "#6fb2e6")}${pictureChild(293, 221, "#f49b86", "#78556a")}<path d="M238 132v72" stroke="#594c48" stroke-width="4"/></svg>`;
+  if (templateId === "rainy-umbrella") {
+    return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="雨后彩虹"><rect width="480" height="260" fill="#e8f5fb"/><g fill="none" stroke-width="10"><path d="M80 190c40-137 273-139 320 0" stroke="#f47a7a"/><path d="M100 190c35-108 232-109 278 0" stroke="#f6bd62"/><path d="M121 190c30-81 188-81 235 0" stroke="#79c983"/><path d="M142 190c25-53 144-53 191 0" stroke="#73b5e6"/></g><rect y="207" width="480" height="53" fill="#b9d9c2"/><path d="M132 130c35-74 199-74 234 0Z" fill="${palette.accent}"/>${pictureChild(215, 221, palette.outfitA, palette.pantsA)}${pictureChild(293, 221, palette.outfitB, palette.pantsB)}<path d="M238 132v72" stroke="#594c48" stroke-width="4"/></svg>`;
   }
-  return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="认真阅读图书"><rect width="480" height="260" fill="#fff8ed"/><rect y="196" width="480" height="64" fill="#e4d4bd"/><rect x="30" y="36" width="125" height="154" rx="5" fill="#bd8a5e"/><rect x="335" y="36" width="115" height="154" rx="5" fill="#bd8a5e"/><g fill="#fff"><rect x="43" y="50" width="23" height="33"/><rect x="73" y="50" width="23" height="33" fill="#f7c873"/><rect x="103" y="50" width="23" height="33" fill="#9dd2e4"/><rect x="43" y="91" width="23" height="33" fill="#ed9a92"/><rect x="73" y="91" width="23" height="33"/><rect x="103" y="91" width="23" height="33" fill="#b5d99c"/><rect x="348" y="50" width="22" height="33" fill="#f5c36f"/><rect x="378" y="50" width="22" height="33"/><rect x="408" y="50" width="22" height="33" fill="#a8d5e3"/><rect x="348" y="91" width="22" height="33"/><rect x="378" y="91" width="22" height="33" fill="#ec9b8f"/><rect x="408" y="91" width="22" height="33"/></g><rect x="145" y="171" width="200" height="14" rx="5" fill="#bf895c"/><rect x="160" y="185" width="12" height="45" fill="#966845"/><rect x="318" y="185" width="12" height="45" fill="#966845"/>${pictureChild(244, 212, "#79b6e6")}<path d="M211 146l33-15 33 15-33 15Z" fill="#f1c75b"/><path d="M110 76l7 9 17-21M360 146l7 9 17-21" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="picture-scene-svg" viewBox="0 0 480 260" role="img" aria-label="认真阅读图书"><rect width="480" height="260" fill="#fff8ed"/><rect y="196" width="480" height="64" fill="#e4d4bd"/><rect x="30" y="36" width="125" height="154" rx="5" fill="#bd8a5e"/><rect x="335" y="36" width="115" height="154" rx="5" fill="#bd8a5e"/><g fill="#fff"><rect x="43" y="50" width="23" height="33"/><rect x="73" y="50" width="23" height="33" fill="#f7c873"/><rect x="103" y="50" width="23" height="33" fill="#9dd2e4"/><rect x="43" y="91" width="23" height="33" fill="#ed9a92"/><rect x="73" y="91" width="23" height="33"/><rect x="103" y="91" width="23" height="33" fill="#b5d99c"/><rect x="348" y="50" width="22" height="33" fill="#f5c36f"/><rect x="378" y="50" width="22" height="33"/><rect x="408" y="50" width="22" height="33" fill="#a8d5e3"/><rect x="348" y="91" width="22" height="33"/><rect x="378" y="91" width="22" height="33" fill="#ec9b8f"/><rect x="408" y="91" width="22" height="33"/></g><rect x="145" y="171" width="200" height="14" rx="5" fill="#bf895c"/><rect x="160" y="185" width="12" height="45" fill="#966845"/><rect x="318" y="185" width="12" height="45" fill="#966845"/>${pictureChild(244, 212, palette.outfitA, palette.pantsA)}<path d="M211 146l33-15 33 15-33 15Z" fill="${palette.accent}"/><path d="M110 76l7 9 17-21M360 146l7 9 17-21" stroke="#39ad6e" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 function renderPictureOutcome(sceneId, config = {}, labelScale = 1) {
-  return appendPictureDetails(renderPictureOutcomeBase(sceneId), `${renderPictureOutcomeDetails(sceneId)}${renderPictureLabels(sceneId, { includePersonTags: false, includeGroupTag: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
+  const currentScene = getPictureScene(sceneId);
+  return appendPictureDetails(renderPictureOutcomeBase(currentScene), `${renderPictureOutcomeDetails(currentScene)}${renderPictureLabels(currentScene, { includePersonTags: false, includeGroupTag: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
 }
 
 function renderPictureWritingArea(style, rows) {
