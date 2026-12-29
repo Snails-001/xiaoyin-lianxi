@@ -107,7 +107,7 @@ test("一年级应用题支持 18 类题型和混合题且同页题目不重复"
 test("数学练习支持扩展后的列数、行数和题量选项", () => {
   assert.deepEqual(mathOptions.columns, [2, 3, 4, 5, 6, 7, 8]);
   assert.deepEqual(mathOptions.rows, [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 21, 22, 23, 24, 25]);
-  assert.ok(mathOptions.counts.includes(120) && mathOptions.counts.includes(200));
+  assert.ok(mathOptions.counts.includes(10) && mathOptions.counts.includes(120) && mathOptions.counts.includes(200));
 
   const highDensity = generateMath({ operations: ["add"], range: 20, count: 160, columns: 8, rows: 20, seed: 66 });
   assert.equal(highDensity.total, 160);
@@ -135,8 +135,9 @@ test("选择题量时自动分配平衡的列数与行数", () => {
   assert.deepEqual(getAutoMathLayout(200), { columns: 8, rows: 20 });
   assert.deepEqual(getAutoMathLayout(30, ["clockRead"]), { columns: 4, rows: 8 });
   assert.deepEqual(getAutoMathLayout(30, ["timeConvert"]), { columns: 3, rows: 10 });
-  assert.deepEqual(getAutoMathLayout(20, ["wordProblem"]), { columns: 2, rows: 10 });
-  assert.deepEqual(getAutoMathLayout(30, ["wordProblem"]), { columns: 2, rows: 15 });
+  assert.deepEqual(getAutoMathLayout(10, ["wordProblem"]), { columns: 1, rows: 10 });
+  assert.deepEqual(getAutoMathLayout(20, ["wordProblem"]), { columns: 1, rows: 10 });
+  assert.deepEqual(getAutoMathLayout(30, ["wordProblem"]), { columns: 1, rows: 10 });
   assert.deepEqual(getAutoMathLayout(50, ["timeConvert"]), { columns: 3, rows: 18 });
   assert.deepEqual(getAutoMathLayout(80, ["timeConvert", "clockRead"]), { columns: 3, rows: 14 });
   assert.deepEqual(getAutoMathLayout(120, ["clockRead"]), { columns: 4, rows: 16 });

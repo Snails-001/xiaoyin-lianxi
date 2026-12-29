@@ -114,32 +114,41 @@ try {
 
   await evaluate("location.hash = '#/create/math/word-problems'");
   await waitFor("document.querySelectorAll('#preview-sheets .word-problem').length === 20");
-  assert(await evaluate("document.querySelector('#preview-title').textContent === '一年级排队问题练习' && document.querySelector('[data-config=\"columns\"]').value === '2' && document.querySelector('[data-config=\"rows\"]').value === '10'"), "Grade-one word-problem page should default to 20 queue problems in two columns");
+  assert(await evaluate("document.querySelector('#preview-title').textContent === '一年级排队问题练习' && document.querySelector('[data-config=\"columns\"]').value === '1' && document.querySelector('[data-config=\"rows\"]').value === '10' && document.querySelectorAll('#preview-sheets .math-sheet').length === 2"), "Grade-one word-problem page should use a stable one-column ten-row layout");
+  assert(await evaluate("Boolean(document.querySelector('[data-config=\"count\"] option[value=\"10\"]'))"), "Question-count selector should include a 10-question option");
   assert(await evaluate("[...document.querySelectorAll('[data-config=\"wordProblemType\"] option')].map((node) => node.textContent).join(',') === '排队问题,植树问题,年龄问题,间隔问题,倍数问题,容斥问题,盈亏问题,和差问题,给钱问题,买菜问题,爬楼问题,剪绳子问题,重叠问题,返回问题,一半问题,鸡兔同笼问题,牛吃草问题,组数问题,混合题'"), "Grade-one word-problem selector should offer all 18 problem types plus mixed practice");
   assert(await evaluate("(() => { const style = getComputedStyle(document.querySelector('#preview-sheets .word-problem .problem-number')); return style.color === 'rgb(32, 37, 34)' && style.fontSize === '9px' && style.fontWeight === '600'; })()"), "Problem numbers should be black, larger, and stronger");
-  assert(await evaluate("new Set([...document.querySelectorAll('#preview-sheets .word-problem-text')].map((node) => node.textContent)).size === 20"), "Generated word problems on one page should not repeat");
-  const wordLayoutBefore = await evaluate("(() => [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.x, box.y, box.width, box.height, getComputedStyle(problem).fontSize]; }))()");
+  await evaluate("(() => { const node = document.querySelector('[data-config=\"count\"]'); node.value = '10'; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem').length === 10 && document.querySelectorAll('#preview-sheets .math-sheet').length === 1");
+  assert(await evaluate("new Set([...document.querySelectorAll('#preview-sheets .word-problem-text')].map((node) => node.textContent)).size === 10"), "Generated word problems on one page should not repeat");
+  const wordLayoutBefore = await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet').getBoundingClientRect(); return [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.left - sheet.left, box.top - sheet.top, box.width, box.height, getComputedStyle(problem).fontSize]; }); })()");
   await evaluate("(() => { const node = document.querySelector('[data-config=\"showAnswers\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
-  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-answer').length === 20");
-  const wordLayoutAfter = await evaluate("(() => [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.x, box.y, box.width, box.height, getComputedStyle(problem).fontSize]; }))()");
-  assert(JSON.stringify(wordLayoutAfter) === JSON.stringify(wordLayoutBefore), "Showing word-problem answers should not change layout");
-  for (const value of ["planting", "age", "interval", "multiple", "inclusion", "profitLoss", "sumDiff", "payment", "grocery", "stairs", "rope", "overlap", "returnTrip", "half", "chickenRabbit", "cowGrass", "digits", "mixed"]) {
-    await evaluate(`(() => { const node = document.querySelector('[data-config="wordProblemType"]'); node.value = '${value}'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    await waitFor(`document.querySelectorAll('#preview-sheets .word-problem').length === 20 && document.querySelectorAll('#preview-sheets .word-problem-answer').length === 20`);
-    assert(await evaluate("new Set([...document.querySelectorAll('#preview-sheets .word-problem-text')].map((node) => node.textContent)).size === 20"), `Word-problem type ${value} should generate 20 unique prompts`);
-    assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet'); return sheet.scrollHeight <= sheet.clientHeight + 2; })()"), `Word-problem type ${value} should fit inside the A4 page`);
-  }
-  assert(await evaluate("document.querySelector('#preview-title').textContent === '一年级混合题练习'"), "Mixed option should update the worksheet title");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-answer').length === 10");
+  const wordLayoutAfterAnswers = await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet').getBoundingClientRect(); return [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.left - sheet.left, box.top - sheet.top, box.width, box.height, getComputedStyle(problem).fontSize]; }); })()");
+  assert(JSON.stringify(wordLayoutAfterAnswers) === JSON.stringify(wordLayoutBefore), "Showing word-problem answers should not change layout");
   assert(await evaluate("document.querySelector('[data-config=\"wordProblemDiagram\"]') && !document.querySelector('[data-config=\"wordProblemDiagram\"]').checked"), "Word-problem settings should expose a diagram-mode toggle");
   await evaluate("(() => { const node = document.querySelector('[data-config=\"wordProblemDiagram\"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
-  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 20 && document.querySelector('[data-config=\"columns\"]').value === '1' && document.querySelectorAll('#preview-sheets .math-sheet').length === 2");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 10");
+  const wordLayoutAfterDiagram = await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet').getBoundingClientRect(); return [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.left - sheet.left, box.top - sheet.top, box.width, box.height, getComputedStyle(problem).fontSize]; }); })()");
+  assert(JSON.stringify(wordLayoutAfterDiagram) === JSON.stringify(wordLayoutBefore), "Opening diagram mode should not change layout");
+  await evaluate("(() => { const node = document.querySelector('[data-config=\"wordProblemDiagram\"]'); node.checked = false; node.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-diagram').length === 0");
+  const wordLayoutAfterDiagramOff = await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet').getBoundingClientRect(); return [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.left - sheet.left, box.top - sheet.top, box.width, box.height, getComputedStyle(problem).fontSize]; }); })()");
+  assert(JSON.stringify(wordLayoutAfterDiagramOff) === JSON.stringify(wordLayoutBefore), "Closing diagram mode should not change layout");
+  await evaluate("(() => { const answers = document.querySelector('[data-config=\"showAnswers\"]'); answers.checked = false; answers.dispatchEvent(new Event('change', { bubbles: true })); const diagram = document.querySelector('[data-config=\"wordProblemDiagram\"]'); diagram.checked = true; diagram.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-answer').length === 0 && document.querySelectorAll('#preview-sheets .word-problem-diagram').length === 0");
+  const wordLayoutAfterHidden = await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .math-sheet').getBoundingClientRect(); return [...document.querySelectorAll('#preview-sheets .word-problem')].map((problem) => { const box = problem.getBoundingClientRect(); return [box.left - sheet.left, box.top - sheet.top, box.width, box.height, getComputedStyle(problem).fontSize]; }); })()");
+  assert(JSON.stringify(wordLayoutAfterHidden) === JSON.stringify(wordLayoutBefore), "Hiding answers and diagrams should keep the original layout");
+  await evaluate("(() => { const answers = document.querySelector('[data-config=\"showAnswers\"]'); answers.checked = true; answers.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await waitFor("document.querySelectorAll('#preview-sheets .word-problem-answer').length === 10 && document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 10");
   for (const value of ["queue", "planting", "age", "interval", "multiple", "inclusion", "profitLoss", "sumDiff", "payment", "grocery", "stairs", "rope", "overlap", "returnTrip", "half", "chickenRabbit", "cowGrass", "digits", "mixed"]) {
     await evaluate(`(() => { const node = document.querySelector('[data-config="wordProblemType"]'); node.value = '${value}'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    await waitFor(`document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 20`);
-    assert(await evaluate("new Set([...document.querySelectorAll('#preview-sheets .word-problem-text')].map((node) => node.textContent)).size === 20"), `Diagram mode ${value} should keep 20 unique prompts`);
+    await waitFor(`document.querySelectorAll('#preview-sheets .word-problem').length === 10 && document.querySelectorAll('#preview-sheets .word-problem-diagram svg').length === 10`);
+    assert(await evaluate("new Set([...document.querySelectorAll('#preview-sheets .word-problem-text')].map((node) => node.textContent)).size === 10"), `Diagram mode ${value} should keep 10 unique prompts`);
     assert(await evaluate("[...document.querySelectorAll('#preview-sheets .word-problem-diagram svg')].every((svg) => svg.querySelectorAll('path,line,circle,rect').length >= 2)"), `Diagram mode ${value} should render a visual aid for every problem`);
     assert(await evaluate("[...document.querySelectorAll('#preview-sheets .math-sheet')].every((sheet) => sheet.scrollHeight <= sheet.clientHeight + 2)"), `Diagram mode ${value} should fit inside every A4 page`);
   }
+  assert(await evaluate("document.querySelector('#preview-title').textContent === '一年级混合题练习'"), "Mixed option should update the worksheet title");
 
   await evaluate("location.hash = '#/create/math/add'");
   await waitFor("location.hash === '#/create/math/add-sub' && document.querySelectorAll('#preview-sheets .math-problem').length === 30");

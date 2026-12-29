@@ -1624,9 +1624,9 @@ svg {
 }
 
 .word-problem-diagram {
-  flex: 0 0 40mm;
-  width: 40mm;
-  padding: 1mm;
+  flex: 0 0 30mm;
+  width: 30mm;
+  padding: 0.7mm;
   background: #f8fbf9;
   border: 0.6px solid #b8c9bf;
   border-radius: 1.5mm;

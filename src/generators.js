@@ -14,7 +14,7 @@ export const mathOptions = {
     { value: "wordProblem", label: "应用题" }
   ],
   ranges: [10, 20, 50, 100],
-  counts: [20, 30, 40, 50, 60, 80, 100, 120, 150, 160, 200],
+  counts: [10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 160, 200],
   columns: [2, 3, 4, 5, 6, 7, 8],
   rows: [4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 21, 22, 23, 24, 25],
   carryModes: [
@@ -73,7 +73,7 @@ const autoLayoutRanges = [
 export function getAutoMathLayout(count, operations = []) {
   const normalized = Math.max(5, Math.min(200, Number(count) || 30));
   const matched = autoLayoutRanges.find((item) => normalized <= item.max) || autoLayoutRanges[autoLayoutRanges.length - 1];
-  if (operations.includes("wordProblem")) return { columns: 2, rows: Math.min(25, Math.max(10, Math.ceil(normalized / 2))) };
+  if (operations.includes("wordProblem")) return { columns: 1, rows: 10 };
   const hasTimePractice = operations.some((item) => item === "timeConvert" || item === "clockRead");
   if (hasTimePractice) {
     const maxColumns = operations.includes("timeConvert") ? 3 : 4;

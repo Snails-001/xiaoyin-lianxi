@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-45";
+} from "./generators.js?v=20261229-48";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -269,10 +269,6 @@ function normalizeConfig(category, value = {}, subjectType = null) {
     merged.wordProblemType = mathOptions.wordProblemTypes.some((item) => item.value === merged.wordProblemType) ? merged.wordProblemType : "queue";
     merged.wordProblemDiagram = merged.wordProblemDiagram === true;
     const normalized = normalizeFontFields(merged);
-    if (normalized.wordProblemDiagram && normalized.operations.includes("wordProblem")) {
-      normalized.columns = 1;
-      normalized.rows = 10;
-    }
     if (normalized.fontScale >= 140) {
       normalized.columns = Math.min(normalized.columns, getResponsiveMathLayout(normalized.count, normalized.operations, normalized.fontScale).columns);
     }
@@ -322,7 +318,7 @@ function getTemplateBookletPageTarget(config) {
 }
 
 function applyAutoMathLayout(config) {
-  const layout = config.operations.includes("wordProblem") && config.wordProblemDiagram ? { columns: 1, rows: 10 } : getResponsiveMathLayout(config.count, config.operations, config.fontScale);
+  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale);
   config.columns = layout.columns;
   config.rows = layout.rows;
   const columnsControl = document.querySelector('[data-config="columns"]');
@@ -332,7 +328,7 @@ function applyAutoMathLayout(config) {
 }
 
 function enforceMathColumnLimit(config) {
-  const layout = config.operations.includes("wordProblem") && config.wordProblemDiagram ? { columns: 1, rows: 10 } : getResponsiveMathLayout(config.count, config.operations, config.fontScale);
+  const layout = getResponsiveMathLayout(config.count, config.operations, config.fontScale);
   if (config.columns <= layout.columns) return false;
   config.columns = layout.columns;
   const columnsControl = document.querySelector('[data-config="columns"]');
@@ -1125,7 +1121,7 @@ function renderMathSheets(result, config) {
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
   const baseFonts = { 2: 20, 3: 18, 4: 17, 5: 15, 6: 12.5, 7: 11, 8: 9.5 };
-  const wordBaseFonts = { 1: 16, 2: 12, 3: 10 };
+  const wordBaseFonts = { 1: 15, 2: 12, 3: 10 };
   const baseFont = Math.max(8.5, wordMode ? wordBaseFonts[result.columns] || 10 : baseFonts[result.columns] || 17);
   const scaledFont = baseFont * scale;
   const verticalFontCap = Math.max(8.5, ((rowHeight / 25.4) * 96 - 3) / 3.3);
@@ -1834,11 +1830,6 @@ function applyControlValue(control, category) {
         applyAutoMathLayout(config);
       }
     }
-  }
-
-  if (key === "wordProblemDiagram" && category === "math" && config.operations.includes("wordProblem")) {
-    config.autoLayout = true;
-    applyAutoMathLayout(config);
   }
 
   if (key === "count" && category === "math") {
