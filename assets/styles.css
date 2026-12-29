@@ -2588,6 +2588,70 @@ svg {
   text-align: center;
 }
 
+.booklet-template-body {
+  margin-top: 1mm;
+}
+
+.booklet-template-page .tianzi-sheet {
+  gap: 1mm;
+}
+
+.booklet-template-page .composition-info {
+  margin-top: 2mm;
+  font-size: calc(7px * var(--font-scale, 1));
+}
+
+.booklet-template-page .fourline-sheet {
+  gap: 3mm;
+}
+
+.booklet-template-page .fourline-sheet .english-guide {
+  min-height: 13mm;
+}
+
+.booklet-template-page .cornell-sheet {
+  grid-template-rows: minmax(0, 1fr) 26mm;
+  min-height: 128mm;
+}
+
+.booklet-template-page .cornell-box {
+  padding: 3mm;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 6mm, #e2e7e4 6mm 6.35mm);
+}
+
+.booklet-template-page .mistake-sheet {
+  gap: 3mm;
+}
+
+.booklet-template-page .mistake-card {
+  min-height: 34mm;
+}
+
+.booklet-template-page .mistake-main,
+.booklet-template-page .mistake-side > div {
+  padding: 2.5mm;
+}
+
+.booklet-template-page .template-label,
+.booklet-template-page .cornell-label {
+  margin-bottom: 1.5mm;
+  font-size: calc(8px * var(--font-scale, 1));
+}
+
+.booklet-template-page .reading-sheet {
+  gap: 3mm;
+}
+
+.booklet-template-page .reading-box {
+  min-height: 24mm;
+  padding: 3mm;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 6mm, #e1e6e3 6mm 6.35mm);
+}
+
+.booklet-template-page .reading-box.wide {
+  min-height: 32mm;
+}
+
 .booklet-page-header {
   display: flex;
   align-items: end;

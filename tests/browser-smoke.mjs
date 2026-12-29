@@ -360,6 +360,18 @@ try {
   await waitFor("document.querySelector('#preview-sheets .cornell-sheet')");
   await evaluate(`(() => { const node = document.querySelector('[data-config="fontScale"]'); node.value = '140'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .cornell-label')).fontSize) > 12");
+  assert(await evaluate("document.querySelector('[data-config=\"printLayout\"]').value === 'standard' && document.querySelector('[data-config=\"bookletDuplex\"]').value === 'double' && document.querySelector('[data-config=\"bookletCover\"]').checked"), "Template pages should expose A4 and booklet layout controls matching Chinese pages");
+  await evaluate(`(() => { const layout = document.querySelector('[data-config="printLayout"]'); layout.value = 'booklet32'; layout.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .booklet-spread-sheet').length === 2 && document.querySelectorAll('#preview-sheets .booklet-cover').length === 1 && document.querySelectorAll('#preview-sheets .booklet-template-page').length === 1");
+  assert(await evaluate("document.querySelector('#dynamic-print-page').textContent.includes('A4 landscape') && document.querySelector('#preview-meta').textContent.includes('32开小册子拼版')"), "Template booklet should switch print output to A4 landscape");
+  assert(await evaluate("(() => { const page = document.querySelector('#preview-sheets .booklet-template-page'); const width = page.getBoundingClientRect().width / 96 * 25.4; const height = page.getBoundingClientRect().height / 96 * 25.4; return Math.abs(width - 130) < 2 && Math.abs(height - 185) < 2; })()"), "Template booklet pages should use the 130 by 185 millimetre exercise-book size");
+  await evaluate(`(() => { const duplex = document.querySelector('[data-config="bookletDuplex"]'); duplex.value = 'single'; duplex.dispatchEvent(new Event('change', { bubbles: true })); const cover = document.querySelector('[data-config="bookletCover"]'); cover.checked = false; cover.dispatchEvent(new Event('change', { bubbles: true })); const count = document.querySelector('[data-config="pageCount"]'); count.value = '2'; count.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .booklet-spread-sheet.single-sided').length === 1 && document.querySelectorAll('#preview-sheets .booklet-template-page').length === 2 && document.querySelectorAll('#preview-sheets .booklet-cover').length === 0 && document.querySelectorAll('#preview-sheets .booklet-blank-slot').length === 0");
+  for (const kind of ["tianzige", "composition", "fourline", "cornell", "mistake", "reading"]) {
+    await evaluate(`(() => { const node = document.querySelector('input[name="kind"][value="${kind}"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await waitFor(`document.querySelectorAll('#preview-sheets .booklet-template-page.template-${kind}').length === 2`);
+    assert(await evaluate(`[...document.querySelectorAll('#preview-sheets .booklet-template-page.template-${kind}')].every((page) => page.scrollHeight <= page.clientHeight + 2)`), `Template booklet page ${kind} should fit inside the 130 by 185 millimetre frame`);
+  }
 
   await evaluate("location.hash = '#/create/math/time-convert'");
   await waitFor("document.querySelectorAll('#print-root .sheet-page').length === 1");
