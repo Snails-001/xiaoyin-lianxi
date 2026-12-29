@@ -6,7 +6,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-5";
+} from "./generators.js?v=20261229-6";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const CATEGORIES = ["math", "chinese", "english", "template"];
@@ -254,11 +254,39 @@ function loadHistory() {
 }
 
 function persistHistory() {
+  const write = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+    write();
+    return { ok: true, trimmed: false };
+  } catch (error) {
+    const quotaError = error?.name === "QuotaExceededError" || error?.code === 22 || error?.code === 1014;
+    if (!quotaError) {
+      showToast("浏览器未允许本地保存，记录可能无法持久保留");
+      return { ok: false, trimmed: false };
+    }
+  }
+
+  let trimmed = false;
+  while (state.history.length > 1) {
+    state.history.pop();
+    trimmed = true;
+    try {
+      write();
+      return { ok: true, trimmed };
+    } catch (error) {
+      if (error?.name !== "QuotaExceededError" && error?.code !== 22 && error?.code !== 1014) break;
+    }
+  }
+
+  state.history = [];
+  try {
+    write();
   } catch {
     showToast("浏览器未允许本地保存，记录可能无法持久保留");
+    return { ok: false, trimmed };
   }
+  showToast("当前记录内容过大，无法保存到本地");
+  return { ok: false, trimmed };
 }
 
 let toastTimer;
@@ -301,8 +329,14 @@ function updateActiveNav(route) {
 }
 
 function closeMobileMenu() {
-  primaryNav.classList.remove("open");
-  mobileButton.setAttribute("aria-expanded", "false");
+  setMobileMenuState(false);
+}
+
+function setMobileMenuState(isOpen) {
+  primaryNav.classList.toggle("open", isOpen);
+  mobileButton.setAttribute("aria-expanded", String(isOpen));
+  const label = document.querySelector("#mobile-menu-label");
+  if (label) label.textContent = isOpen ? "关闭导航" : "打开导航";
 }
 
 function render() {
@@ -350,7 +384,7 @@ function renderHome() {
 
   const categories = [
     ["01", "数学练习", "口算、连加连减、时间单位换算、认识钟表与表内乘除。", "math", "＋"],
-    ["02", "语文生字", "拼音、例词、描红与空格完整呈现，适合每日书写练习。", "chinese", "字"],
+    ["02", "语文练习", "汉字字帖、拼音例词与一年级看图写话，适合每日语文训练。", "chinese", "字"],
     ["03", "英语书写", "从 26 个字母到日常短句，练习标准四线三格。", "english", "Aa"],
     ["04", "打印模板", "作文纸、笔记纸、错题本等常用 A4 模板。", "template", "纸"]
   ];
@@ -475,7 +509,7 @@ function renderFooter() {
             </a>
             <p>面向小学阶段的免费练习纸生成工具。数学、语文、英语和常用打印模板集中在一个页面中，内容仅在本地生成。</p>
           </div>
-          <div class="footer-col"><h4>生成工具</h4><a href="#/create/math">数学口算</a><a href="#/create/chinese">汉字字帖</a><a href="#/create/english">英语书写</a><a href="#/create/template">空白模板</a></div>
+          <div class="footer-col"><h4>生成工具</h4><a href="#/create/math">数学口算</a><a href="#/create/chinese">语文练习</a><a href="#/create/english">英语书写</a><a href="#/create/template">空白模板</a></div>
           <div class="footer-col"><h4>使用说明</h4><a href="#/history">本地记录</a><a href="#features">功能特点</a><a href="#templates">打印模板</a></div>
         </div>
         <div class="footer-bottom"><span>© ${new Date().getFullYear()} 小印练习 · 本地免费工具</span><span>独立实现 · 与任何商业练习平台无隶属关系</span></div>
@@ -1165,7 +1199,7 @@ function renderBookletPageFrame(content, className = "", fontStyle = "") {
   return `<article class="booklet-page ${className}"${fontStyle ? ` style="${fontStyle}"` : ""}>${content}<footer class="booklet-page-footer"><span>小印练习 · 可自由打印使用</span><span>第 {{PAGE}} / {{TOTAL}} 页</span></footer><div class="booklet-page-number-below">{{PAGE_PAD}}</div></article>`;
 }
 
-function renderBookletPageHeader(title, pageIndex, showMeta = true) {
+function renderBookletPageHeader(title, showMeta = true) {
   return `
     <header class="booklet-page-header${showMeta ? " with-meta" : ""}">
       <h2>${escapeHtml(title)}</h2>
@@ -1192,7 +1226,7 @@ function renderCopybookBookletContent(result, rows, pageIndex, fontStyle = "", s
   const cellSize = Math.min(17, (116 - 18 - Math.max(0, cells - 1) * 0.8) / cells);
   const rowGap = rows.length > 1 ? Math.max(0.7, Math.min(24, (132 - cellSize * rows.length) / (rows.length - 1))) : 2;
   return renderBookletPageFrame(`
-    ${renderBookletPageHeader(result.title, pageIndex, showMeta)}
+    ${renderBookletPageHeader(result.title, showMeta)}
     <div class="booklet-char-list" style="--booklet-row-gap:${rowGap.toFixed(2)}mm">
       ${rows.map((item) => `
         <div class="char-row chinese-row ${result.gridStyle}" style="--char-cells:${cells};--cell-size:${cellSize.toFixed(2)}mm;--trace-font:${charFontSize(item.char)}px;--model-font:${charFontSize(item.char, true)}px">
@@ -1202,23 +1236,6 @@ function renderCopybookBookletContent(result, rows, pageIndex, fontStyle = "", s
       `).join("")}
     </div>
   `, "booklet-copy-page", fontStyle);
-}
-
-function renderCopybookBookletBlank(config) {
-  const style = ["tian", "mi", "square"].includes(config.gridStyle) ? config.gridStyle : "tian";
-  return renderBookletPageFrame(`
-    <header class="booklet-page-header"><h2>继续练习</h2><span>练</span></header>
-    <div class="booklet-blank-grid">${Array.from({ length: 48 }, () => `<div class="grid-cell ${style}"></div>`).join("")}</div>
-  `, "booklet-blank-page");
-}
-
-function renderBookletPictureBlank(result) {
-  const guided = result.pictureMode === "guided";
-  return renderBookletPageFrame(`
-    <header class="booklet-page-header"><h2>${guided ? "一句话练习" : result.pictureMode === "model" ? "好词好句摘抄" : "我的写话练习"}</h2><span>写</span></header>
-    <div class="booklet-writing-title"><b>题目</b><i></i></div>
-    ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 14 : 16)}
-  `, "booklet-picture-blank");
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
@@ -1274,7 +1291,7 @@ function renderChineseBookletSheets(result, config) {
         lineGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingLines));
       }
       rawPages.push(renderBookletPageFrame(`
-        ${renderBookletPageHeader(result.title, index + 1, config.showMeta !== false)}
+        ${renderBookletPageHeader(result.title, config.showMeta !== false)}
         ${body.outerHTML}
       `, "booklet-picture-page picture-mode-" + result.pictureMode, fontStyle));
     });
@@ -1529,8 +1546,8 @@ function saveCurrentToHistory(silent = false) {
   };
   state.history.unshift(entry);
   state.history = state.history.slice(0, 30);
-  persistHistory();
-  if (!silent) showToast("已保存到“我的记录”");
+  const status = persistHistory();
+  if (!silent && status.ok) showToast(status.trimmed ? "存储空间不足，已移除最旧记录并保存" : "已保存到“我的记录”");
 }
 
 function formatDate(value) {
@@ -1599,8 +1616,7 @@ document.addEventListener("click", (event) => {
   }
 
   if (event.target.closest("#mobile-menu-btn")) {
-    const isOpen = primaryNav.classList.toggle("open");
-    mobileButton.setAttribute("aria-expanded", String(isOpen));
+    setMobileMenuState(!primaryNav.classList.contains("open"));
     return;
   }
 

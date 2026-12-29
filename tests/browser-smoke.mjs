@@ -98,6 +98,7 @@ try {
   await send("Page.enable");
   await send("Log.enable");
   await waitFor("document.querySelector('.hero')");
+  assert(await evaluate("document.querySelector('.category-card[href=\"#/create/chinese\"] h3').textContent === '语文练习'"), "Homepage Chinese card should describe the full Chinese practice collection");
 
   await evaluate("location.hash = '#/create/math'");
   await waitFor("document.querySelectorAll('.math-type-card').length === 9");
@@ -135,6 +136,8 @@ try {
   assert(await evaluate("document.querySelectorAll('#preview-sheets .math-problem').length") === 50, "Restored configuration should reproduce 50 problems");
   assert(await evaluate("document.querySelector('[data-config=\"fontScale\"]').value === '180' && document.querySelector('[data-config=\"fontWeight\"]').value === 'bold'"), "Restored configuration should keep the 180% font scale and bold weight");
   assert(await evaluate("parseFloat(getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontSize) > 25 && getComputedStyle(document.querySelector('#preview-sheets .math-problem')).fontWeight === '700'"), "Restored preview should keep enlarged bold text");
+  const quotaSave = await evaluate(`(() => { const storageKey = 'xiaoyin-practice-history-v1'; const original = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (key === storageKey && JSON.parse(value).length > 1) throw new DOMException('quota', 'QuotaExceededError'); return original.call(this, key, value); }; document.querySelector('[data-action="save"]').click(); Storage.prototype.setItem = original; return { stored: JSON.parse(localStorage.getItem(storageKey)).length, toast: document.querySelector('#toast').textContent }; })()`);
+  assert(quotaSave.stored === 1 && quotaSave.toast.includes("移除最旧记录"), "Quota failure should trim the oldest history entry and retry persistence");
   await evaluate(`(() => { for (const [key, value] of [['columns', '8'], ['rows', '20'], ['count', '160']]) { const node = document.querySelector('[data-config="' + key + '"]'); node.value = value; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .math-problem').length === 160");
   assert(await evaluate("document.querySelector('#preview-sheets .math-grid').scrollWidth <= document.querySelector('#preview-sheets .math-grid').clientWidth + 2"), "High-density math columns should stay inside the A4 page");
@@ -282,6 +285,8 @@ try {
   assert(layout.innerWidth === 390, `Mobile viewport should be 390px, got ${layout.innerWidth}`);
   assert(layout.scrollWidth <= 390, `Mobile page should not overflow horizontally, got ${layout.scrollWidth}px`);
   assert(layout.heroRight <= 390, `Mobile hero copy should fit, got right=${layout.heroRight}`);
+  const mobileMenu = await evaluate(`(() => { const button = document.querySelector('#mobile-menu-btn'); button.click(); const opened = { expanded: button.getAttribute('aria-expanded'), label: document.querySelector('#mobile-menu-label').textContent }; button.click(); const closed = { expanded: button.getAttribute('aria-expanded'), label: document.querySelector('#mobile-menu-label').textContent }; return { opened, closed }; })()`);
+  assert(mobileMenu.opened.expanded === "true" && mobileMenu.opened.label === "关闭导航" && mobileMenu.closed.expanded === "false" && mobileMenu.closed.label === "打开导航", "Mobile menu should expose accurate open and close accessible names");
   const mobileShot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
   await writeFile(path.resolve("verification-mobile.png"), Buffer.from(mobileShot.data, "base64"));
 
