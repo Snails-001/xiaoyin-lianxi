@@ -98,7 +98,12 @@ test("数学练习支持扩展后的列数、行数和题量选项", () => {
 
   const clamped = generateMath({ operations: ["sub"], range: 20, count: 20, columns: 99, rows: 99, seed: 66 });
   assert.equal(clamped.columns, 8);
-  assert.equal(clamped.rows, 20);
+  assert.equal(clamped.rows, 25);
+
+  const maxRows = generateMath({ operations: ["chainAdd"], range: 20, count: 50, columns: 2, rows: 25, seed: 67 });
+  assert.equal(maxRows.rows, 25);
+  assert.equal(maxRows.perPage, 50);
+  assert.equal(maxRows.pages.length, 1);
 });
 
 test("选择题量时自动分配平衡的列数与行数", () => {
