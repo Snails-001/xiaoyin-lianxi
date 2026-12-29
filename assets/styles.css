@@ -1294,8 +1294,9 @@ svg {
   display: flex;
   justify-content: space-between;
   padding-top: 2mm;
-  color: #a0a7a3;
+  color: #4f5a54;
   font-size: 7px;
+  font-weight: 600;
   border-top: 0.5px solid #dfe3e1;
 }
 
@@ -2277,8 +2278,9 @@ svg {
   justify-content: space-between;
   gap: 2mm;
   padding-top: 1.4mm;
-  color: #9aa39e;
+  color: #4f5a54;
   font-size: 7px;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   background: #fff;
