@@ -2218,7 +2218,7 @@ svg {
   margin-block: -0.2em;
   color: #4e6258;
   font-family: Arial, sans-serif;
-  font-size: calc(10px * var(--font-scale, 1));
+  font-size: calc(10px * var(--font-scale, 1) * var(--pinyin-prompt-scale, 1));
   font-weight: var(--content-weight, 400);
   line-height: 1.15;
   text-overflow: ellipsis;
@@ -3674,7 +3674,7 @@ svg {
 }
 
 .booklet-pinyin-paren-grid .pinyin-paren-prompt {
-  font-size: calc(11px * var(--font-scale, 1));
+  font-size: calc(11px * var(--font-scale, 1) * var(--pinyin-prompt-scale, 1));
 }
 
 .booklet-page .char-row {

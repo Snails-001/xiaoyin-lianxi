@@ -404,6 +404,12 @@ try {
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'bange'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'bàn gè'");
   assert(await evaluate("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt').textContent === 'bàn gè'"), "Joined bange should be segmented into ban and ge with both tone marks");
+  await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'you4lai2le'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'yòu lái lè'");
+  assert(await evaluate("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt').textContent === 'yòu lái lè'"), "Three joined pinyin syllables with mixed numeric tones should display tone marks");
+  await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'kai1men2jian4kang1'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'kāi mén jiàn kāng'");
+  assert(await evaluate("(() => { const prompt = document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt'); const item = prompt.closest('.pinyin-paren-item'); return prompt.textContent === 'kāi mén jiàn kāng' && prompt.scrollWidth <= prompt.clientWidth + 1 && parseFloat(getComputedStyle(prompt).fontSize) <= 11 && parseFloat(item.style.getPropertyValue('--pinyin-answer-width')) > 3; })()"), "Four joined pinyin syllables should widen the bracket and fit completely without truncation");
 
   await evaluate("location.hash = '#/create/chinese/picture-writing'");
   await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");

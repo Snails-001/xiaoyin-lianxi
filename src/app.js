@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-79";
+} from "./generators.js?v=20261229-80";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1873,13 +1873,27 @@ function renderPinyinTianGrid(result, rows, booklet = false) {
   return `<div class="pinyin-tian-grid${booklet ? " booklet-pinyin-tian-grid" : ""}">${display.map((cell) => renderPinyinTianPair(cell, result)).join("")}</div>`;
 }
 
-function renderPinyinParenItem(item, result) {
+function pinyinPromptUnits(prompt) {
+  return Array.from(prompt).reduce((total, character) => total + (character === " " ? 0.3 : /[ilI]/i.test(character) ? 0.35 : /[mw]/i.test(character) ? 0.8 : 0.58), 0);
+}
+
+function pinyinPromptScale(units, booklet, fontScale) {
+  if (!units) return 1;
+  const available = (booklet ? 8.5 : 9.8) / Math.max(0.6, fontScale);
+  return Math.min(1, Math.max(0.35, available / units));
+}
+
+function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, answerWidthUnit = 5.2, maxAnswerWidth = 18.5 } = {}) {
   const characters = Array.from(item?.char || "");
   const prompt = String(item?.pinyin || "").trim();
   const answer = item && result.showAnswer ? escapeHtml(item.char) : "";
   const hint = result.showWord ? `<div class="pinyin-paren-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
+  const promptUnits = pinyinPromptUnits(prompt);
+  const promptScale = pinyinPromptScale(promptUnits, booklet, fontScale);
+  const promptWidth = promptUnits * (booklet ? 11 : 10) * fontScale * promptScale / (96 / 25.4);
+  const answerWidth = Math.min(maxAnswerWidth / answerWidthUnit, Math.max(2, characters.length, promptWidth / answerWidthUnit));
   return `
-    <div class="pinyin-paren-item${item ? "" : " is-placeholder"}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-answer-width:${Math.max(2, characters.length)}">
+    <div class="pinyin-paren-item${item ? "" : " is-placeholder"}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-answer-width:${answerWidth.toFixed(2)};--pinyin-prompt-scale:${promptScale.toFixed(2)}">
       <div class="pinyin-paren-prompt">${prompt ? escapeHtml(prompt) : "&nbsp;"}</div>
       <div class="pinyin-paren-line"><span>（</span><span class="pinyin-paren-answer">${answer}</span><span>）</span></div>
       ${hint}
@@ -1895,7 +1909,10 @@ function renderPinyinParenGrid(result, rows, { booklet = false, columns = bookle
   const preferredWidth = Math.min(24, Math.max(10, Number(result.parenSize) || 18));
   const answerWidthUnit = (5.2 * preferredWidth) / 18;
   const displayRows = Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
-  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item) => renderPinyinParenItem(item, result)).join("")}</div>`;
+  const columnWidth = ((booklet ? 116 : 184) - (booklet ? 2 : 4) * (columns - 1)) / columns;
+  const parenGlyphsWidth = ((booklet ? 16 : 22) * scale * 2) / (96 / 25.4);
+  const maxAnswerWidth = Math.max(8, columnWidth - parenGlyphsWidth - 0.5);
+  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth })).join("")}</div>`;
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
