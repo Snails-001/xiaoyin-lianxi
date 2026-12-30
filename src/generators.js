@@ -181,6 +181,7 @@ for (const preset of Object.values(chinesePresets)) {
     indexPinyinWord(word, pinyin);
   }
 }
+commonSyllableTones.set("you", "yǒu");
 
 function applyPinyinTone(syllable, tone) {
   const letters = Array.from(String(syllable).toLowerCase().replace(/u:/g, "ü").replace(/v/g, "ü"));
@@ -1278,18 +1279,28 @@ export function generateMath(config = {}) {
 function parseChineseContent(content = "", autoTone = false) {
   const items = [];
   for (const rawLine of String(content).split(/\r?\n/)) {
-    const line = rawLine.trim();
+    const line = rawLine.trim().replaceAll("｜", "|");
     if (!line) continue;
     if (line.includes("|")) {
       const [char = "", rawPinyin = "", word = ""] = line.split("|").map((item) => item.trim());
       if (char) items.push({ char, pinyin: autoTone ? autoTonePinyin(rawPinyin, char) : rawPinyin, word });
       continue;
     }
-    const compact = line.replace(/\s+/g, "");
-    if (autoTone && /^[\u3400-\u9fff]+$/u.test(compact)) {
-      items.push({ char: compact, pinyin: autoTonePinyin("", compact), word: "" });
+    if (autoTone) {
+      const hanCharacters = (line.match(/[\u3400-\u9fff]+/gu) || []).join("");
+      if (hanCharacters) {
+        const rawPinyin = line.replace(hanCharacters, "").replace(/[\t,，]/g, " ").trim();
+        items.push({ char: hanCharacters, pinyin: autoTonePinyin(rawPinyin, hanCharacters), word: "" });
+        continue;
+      }
+      const rawPinyin = line.replace(/[\t,，]/g, " ").trim();
+      if (/^[a-züÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ0-9\s'’-]+$/i.test(rawPinyin)) {
+        const pinyin = autoTonePinyin(rawPinyin, "");
+        if (pinyin) items.push({ char: "", pinyin, word: "" });
+      }
       continue;
     }
+    const compact = line.replace(/\s+/g, "");
     for (const char of Array.from(compact)) {
       if (/[\u3400-\u9fff]/u.test(char)) items.push({ char, pinyin: commonPinyin[char] || "", word: "" });
     }

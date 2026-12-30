@@ -369,6 +369,9 @@ try {
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .pinyin-writing-row:not(.is-placeholder) .pinyin-writing-syllables')].map((node) => [...node.children].map((item) => item.textContent).filter(Boolean).join(' ')).join('|') === 'péng you|xué xiào|píng guǒ' && document.querySelectorAll('#preview-sheets .pinyin-answer').length === 0"), "Custom pinyin writing should auto-add tone marks and fill remaining rows with blank grids");
   await evaluate(`(() => { const node = document.querySelector('[data-config="showAnswer"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .pinyin-answer').length === 6");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="content"]'); node.value = '苹果\\n朋友 peng you\\npeng you'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .pinyin-writing-row:not(.is-placeholder)').length === 3");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .pinyin-writing-row:not(.is-placeholder) .pinyin-writing-syllables')].map((node) => [...node.children].map((item) => item.textContent).filter(Boolean).join(' ')).join('|') === 'píng guǒ|péng you|péng yǒu'"), "Flexible custom input should immediately show Chinese-only, Chinese-plus-pinyin, and pinyin-only lines in the preview");
 
   await evaluate("location.hash = '#/create/chinese/picture-writing'");
   await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");
