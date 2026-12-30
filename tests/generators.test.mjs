@@ -303,6 +303,9 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.equal(autoTonePinyin("xue2 xiao4", "学校"), "xué xiào");
   assert.equal(autoTonePinyin("", "苹果"), "píng guǒ");
   assert.equal(autoTonePinyin("gong1gong"), "gōng gōng");
+  assert.equal(autoTonePinyin("ban"), "bàn");
+  assert.equal(autoTonePinyin("ge"), "gè");
+  assert.equal(autoTonePinyin("bange"), "bàn gè");
   const custom = generateChinese({ preset: "pinyin-writing-custom", content: "朋友|peng you|一起学习、玩耍的人\n学校|xue2 xiao4|学习的地方", rowsPerPage: 6, showWord: true, showAnswer: true });
   assert.equal(custom.kind, "pinyinWriting");
   assert.equal(custom.title, "自定义看拼音写字");
@@ -317,6 +320,10 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.deepEqual(spaced.pages.flat().map((item) => item.pinyin), ["zhōng lì", "fēng yuè"]);
   const spacedPlaceholder = generateChinese({ preset: "pinyin-writing-custom", content: "zhong1li4  feng1yue4", rowsPerPage: 8 });
   assert.deepEqual(spacedPlaceholder.pages.flat().map((item) => item.pinyin), ["zhōng lì", "", "fēng yuè"]);
+  const separatedBange = generateChinese({ preset: "pinyin-writing-custom", content: "ban ge", rowsPerPage: 8 });
+  assert.deepEqual(separatedBange.pages.flat().map((item) => item.pinyin), ["bàn", "gè"]);
+  const joinedBange = generateChinese({ preset: "pinyin-writing-custom", content: "bange", rowsPerPage: 8 });
+  assert.deepEqual(joinedBange.pages.flat().map((item) => item.pinyin), ["bàn gè"]);
 
   const parentheses = generateChinese({ preset: "pinyin-writing", gridStyle: "paren", parenSize: 22, rowsPerPage: 8 });
   assert.equal(parentheses.gridStyle, "paren");

@@ -398,6 +398,12 @@ try {
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'gong1gong'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'gōng gōng'");
   assert(await evaluate("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt').textContent === 'gōng gōng'"), "Repeated joined gong input should receive tone marks and display completely");
+  await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'ban ge'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("[...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')][0]?.querySelectorAll('.pinyin-paren-prompt')[1]?.textContent === 'gè'");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')].slice(0, 2).map((node) => node.textContent).join(' ') === 'bàn gè'"), "Separated ban ge should fill two brackets with their tone marks");
+  await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'bange'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'bàn gè'");
+  assert(await evaluate("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt').textContent === 'bàn gè'"), "Joined bange should be segmented into ban and ge with both tone marks");
 
   await evaluate("location.hash = '#/create/chinese/picture-writing'");
   await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");

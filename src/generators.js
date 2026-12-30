@@ -161,6 +161,29 @@ function pinyinBase(value = "") {
 
 const commonPinyinWords = new Map();
 const commonSyllableTones = new Map();
+const DEFAULT_PINYIN_TONES = `
+a1 ai4 an1 ang2 ao4 ba1 bai2 ban4 bang4 bao4 bei4 ben3 beng1 bi4 bian4 biang2 biao3 bie2 bin1 bing1 bo2 bong4
+bu4 ca1 cai2 can1 cang2 cao3 ce4 cei4 cen1 ceng2 cha2 chai1 chan3 chang2 chao2 che1 chen2 cheng2 chi3 chong2
+chou2 chu1 chua1 chuai3 chuan2 chuang4 chui2 chun2 chuo4 ci2 cong2 cou4 cu4 cuan2 cui1 cun4 cuo4 da4 dai4 dan1
+dang1 dao4 de2 dei3 den4 deng1 di4 dia3 dian4 diao4 die2 din4 ding4 diu1 dong4 dou4 du2 duan3 dui4 dun4 duo1
+e4 ei2 en1 eng1 er2 fa1 fan3 fang1 fei1 fen1 feng1 fiao4 fo2 fou3 fu4 ga1 gai4 gan1 gang1 gao1 ge4 gei3 gen1
+geng1 gong1 gou3 gu3 gua1 guai4 guan1 guang1 gui1 gun4 guo4 ha1 hai3 han2 hang2 hao4 he2 hei1 hen4 heng2 hm5
+hng5 hong2 hou4 hu2 hua4 huai2 huan2 huang2 hui4 hun2 huo3 ji1 jia1 jian4 jiang1 jiao3 jie2 jin4 jing1 jiong3
+jiu3 ju4 juan4 jue2 jun1 ka3 kai1 kan4 kang4 kao3 ke3 kei1 ken3 keng1 kong1 kou3 ku3 kua1 kuai4 kuan1 kuang4
+kui4 kun4 kuo4 la1 lai2 lan2 lang2 lao3 le4 lei4 len4 leng3 li4 lia3 lian2 liang2 liao3 lie4 lin2 ling4 liu2
+lo5 long2 lou4 lu4 luan4 lun4 luo4 lv4 lve4 ma3 mai4 man4 mang2 mao2 me5 mei2 men2 meng2 mi2 mian4 miao4 mie4
+min2 ming2 miu4 mo4 mou2 mu4 na4 nai4 nan2 nang2 nao3 ne5 nei4 nen4 neng2 ni2 nia1 nian2 niang2 niao3 nie4
+nin2 ning2 niu2 nong4 nou4 nu4 nuan3 nun2 nuo4 nv3 nve4 o1 ou3 pa2 pai2 pan2 pang2 pao4 pei4 pen1 peng2 pi2
+pian4 piao4 pie3 pin2 ping2 po4 pou1 pu3 qi2 qia4 qian1 qiang2 qiao2 qie4 qin1 qing1 qiong2 qiu2 qu1 quan2
+que4 qun2 ran2 rang3 rao2 re4 ren2 reng2 ri4 rong2 rou4 ru2 rua2 ruan3 rui4 run4 ruo4 sa1 sai1 san1 sang4 sao3
+se4 sen1 seng1 sha1 shai1 shan1 shang4 shao3 she4 shei2 shen1 sheng1 shi2 shou3 shu4 shua1 shuai1 shuan1
+shuang1 shui3 shun4 shuo1 si1 song4 sou1 su4 suan4 sui4 sun1 suo3 ta4 tai2 tan2 tang2 tao2 te4 tei1 teng2 ti3
+tian1 tiao2 tie3 ting2 tong2 tou2 tu3 tuan2 tui4 tun2 tuo1 wa3 wai4 wan4 wang2 wei2 wen2 weng1 wo4 wong4 wu2
+xi1 xia4 xian4 xiang1 xiao3 xie2 xin1 xing2 xiong1 xiu1 xu1 xuan2 xue4 xun2 ya1 yan2 yang2 yao4 ye4 yi1 yin1
+ying4 yo1 yong4 you3 yu3 yuan2 yue4 yun2 za2 zai4 zan4 zang4 zao4 ze2 zei2 zen3 zeng1 zha4 zhai1 zhan4 zhang3
+zhao1 zhe2 zhei4 zhen1 zheng4 zhi1 zhong1 zhou1 zhu4 zhua1 zhuai4 zhuan3 zhuang4 zhui1 zhun3 zhuo2 zi5 zong4
+zou3 zu2 zuan1 zui4 zun1 zuo4
+`.trim().split(/\s+/);
 
 function indexPinyinWord(word, pinyin) {
   const cleanWord = String(word || "").trim();
@@ -207,6 +230,12 @@ function convertNumberedPinyin(value) {
   return applyPinyinTone(match[1], Number(match[2]));
 }
 
+for (const entry of DEFAULT_PINYIN_TONES) {
+  const base = entry.slice(0, -1);
+  if (!commonSyllableTones.has(base)) commonSyllableTones.set(base, applyPinyinTone(base, Number(entry.slice(-1))));
+}
+const sortedPinyinSyllables = [...commonSyllableTones.keys()].sort((left, right) => right.length - left.length || left.localeCompare(right));
+
 function dictionaryPinyin(word) {
   const cleanWord = String(word || "").trim();
   if (commonPinyinWords.has(cleanWord)) return commonPinyinWords.get(cleanWord);
@@ -215,32 +244,65 @@ function dictionaryPinyin(word) {
   return characters.map((character) => commonPinyin[character]).join(" ");
 }
 
+function toneJoinedPinyin(value) {
+  const compact = String(value).toLowerCase().replace(/\s+/g, "").replace(/u:/g, "v").replace(/[üǖǘǚǜ]/g, "v");
+  const failed = new Set();
+  const walk = (index) => {
+    if (index === compact.length) return { singles: 0, count: 0, parts: [] };
+    if (failed.has(index)) return null;
+    let best = null;
+    for (const syllable of sortedPinyinSyllables) {
+      if (!compact.startsWith(syllable, index)) continue;
+      let cursor = index + syllable.length;
+      let tone = null;
+      if (/\d/.test(compact[cursor] || "")) {
+        tone = Number(compact[cursor]);
+        if (tone > 5) continue;
+        cursor += 1;
+      }
+      const rest = walk(cursor);
+      if (!rest) continue;
+      const candidate = {
+        singles: rest.singles + (syllable.length === 1 ? 1 : 0),
+        count: rest.count + 1,
+        parts: [{ base: syllable, tone }, ...rest.parts]
+      };
+      if (!best || candidate.singles < best.singles || (candidate.singles === best.singles && candidate.count < best.count)) best = candidate;
+    }
+    if (best) return best;
+    failed.add(index);
+    return null;
+  };
+  const result = walk(0);
+  return result?.parts || null;
+}
+
+function formatJoinedPinyin(parts) {
+  const explicitTones = new Map(parts.filter((part) => part.tone !== null).map((part) => [part.base, part.tone]));
+  return parts.map(({ base, tone }) => {
+    if (tone !== null) return applyPinyinTone(base, tone);
+    if (explicitTones.has(base)) return applyPinyinTone(base, explicitTones.get(base));
+    return commonSyllableTones.get(base) || base;
+  }).join(" ");
+}
+
 export function autoTonePinyin(rawPinyin = "", word = "") {
   const input = String(rawPinyin || "").trim().replace(/u:/gi, "ü").replace(/v/gi, "ü");
   if (!input) return dictionaryPinyin(word);
   if (PINYIN_TONE_PATTERN.test(input)) return input;
   if (/\d/.test(input)) {
-    const compact = input.replace(/\s+/g, "");
-    const tokens = compact.match(/[a-zü]+[0-5]?/gi);
-    if (tokens && tokens.join("").toLowerCase() === compact.toLowerCase()) {
-      const inferredTones = new Map();
-      for (const token of tokens) {
-        const match = /^([a-zü:]+)([0-5])$/i.exec(token);
-        if (match) inferredTones.set(pinyinBase(match[1]), Number(match[2]));
-      }
-      return tokens.map((token) => {
-        const converted = convertNumberedPinyin(token);
-        if (converted) return converted;
-        const key = pinyinBase(token);
-        return commonSyllableTones.get(key) || (inferredTones.has(key) ? applyPinyinTone(key, inferredTones.get(key)) : token);
-      }).join(" ");
-    }
+    const joined = toneJoinedPinyin(input);
+    if (joined) return formatJoinedPinyin(joined);
     const converted = input.split(/\s+/).map((token) => convertNumberedPinyin(token) || token).join(" ");
     if (converted !== input) return converted;
   }
   const dictionary = dictionaryPinyin(word);
   const compactInput = pinyinBase(input.replace(/\s+/g, ""));
   if (dictionary && compactInput === pinyinBase(dictionary.replace(/\s+/g, ""))) return dictionary;
+  if (!/\s/.test(input)) {
+    const joined = toneJoinedPinyin(input);
+    if (joined?.length > 1) return formatJoinedPinyin(joined);
+  }
   const syllables = input.split(/\s+/).filter(Boolean);
   if (syllables.length === 1 && syllables[0].length > 5) {
     const characterPinyin = Array.from(word || "").map((character) => commonPinyin[character]).filter(Boolean);
