@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-74";
+} from "./generators.js?v=20261229-75";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1957,11 +1957,12 @@ function renderChineseBookletSheets(result, config) {
     });
   } else {
     const allRows = result.pages.flat();
+    const sequentialCustomPinyin = config.preset === "pinyin-writing-custom" && result.kind === "pinyinWriting" && result.gridStyle === "paren";
     const rowsPerPage = result.kind === "pinyinWriting" && result.gridStyle === "paren"
       ? getPinyinParenRowCount(result.rowsPerPage, result.showWord, getFontScale(config), true).rows * 4
       : 8;
     let contentPageCount = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
-    if (config.printLayout === "booklet32" && allRows.length > 1) {
+    if (!sequentialCustomPinyin && config.printLayout === "booklet32" && allRows.length > 1) {
       const doubleSided = config.bookletDuplex !== "single";
       const hasCover = config.bookletCover !== false;
       const targetPages = doubleSided ? (hasCover ? 3 : 4) : hasCover ? 1 : 2;
@@ -1972,7 +1973,9 @@ function renderChineseBookletSheets(result, config) {
     let cursor = 0;
     for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
       const count = baseRows + (pageIndex < extraRows ? 1 : 0);
-      const pageRows = allRows.slice(cursor, cursor + count);
+      const pageRows = sequentialCustomPinyin
+        ? allRows.slice(pageIndex * rowsPerPage, (pageIndex + 1) * rowsPerPage)
+        : allRows.slice(cursor, cursor + count);
       let pageHtml;
       if (result.kind === "pinyinWriting" && result.gridStyle === "paren") {
         pageHtml = renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, pageRows, { booklet: true, fontScale: getFontScale(config) })}`, "booklet-copy-page booklet-pinyin-writing-page", fontStyle);
@@ -1984,7 +1987,7 @@ function renderChineseBookletSheets(result, config) {
         pageHtml = renderCopybookBookletContent(result, pageRows, pageIndex + 1, fontStyle, config.showMeta !== false);
       }
       rawPages.push(pageHtml);
-      cursor += count;
+      if (!sequentialCustomPinyin) cursor += count;
     }
   }
   return imposeBookletPages(rawPages, config.bookletDuplex === "single" ? "single" : "double");
