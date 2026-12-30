@@ -2248,6 +2248,13 @@ svg {
   justify-content: space-between;
 }
 
+.pinyin-paren-item.is-wide-pinyin .pinyin-paren-prompt {
+  width: max-content;
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .pinyin-paren-answer {
   display: inline-flex;
   align-items: center;

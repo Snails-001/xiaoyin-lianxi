@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-83";
+} from "./generators.js?v=20261229-84";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1890,7 +1890,7 @@ function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, a
   const hint = result.showWord ? `<div class="pinyin-paren-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
   const promptUnits = pinyinPromptUnits(prompt);
   const widePinyin = prompt.split(/\s+/).filter(Boolean).length >= 3;
-  const promptScale = pinyinPromptScale(promptUnits, booklet, fontScale);
+  const promptScale = widePinyin ? 1 : pinyinPromptScale(promptUnits, booklet, fontScale);
   const promptWidth = promptUnits * (booklet ? 11 : 10) * fontScale * promptScale / (96 / 25.4);
   const answerWidth = Math.min(maxAnswerWidth / answerWidthUnit, Math.max(2, characters.length, promptWidth / answerWidthUnit));
   return `
