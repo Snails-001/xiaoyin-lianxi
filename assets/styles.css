@@ -2157,7 +2157,7 @@ svg {
   height: var(--pinyin-paren-height, 16mm);
   color: #4f5a54;
   font-family: var(--serif);
-  font-size: calc(22px * var(--font-scale, 1));
+  font-size: var(--pinyin-paren-font-size, calc(22px * var(--font-scale, 1)));
   line-height: 1;
   white-space: nowrap;
 }
@@ -2166,11 +2166,11 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: calc(var(--pinyin-answer-width, 2) * 5.2mm);
+  min-width: calc(var(--pinyin-answer-width, 2) * var(--pinyin-paren-answer-unit, 5.2mm));
   height: 100%;
   color: #b7c1bb;
   font-family: var(--serif);
-  font-size: calc(20px * var(--font-scale, 1));
+  font-size: var(--pinyin-paren-answer-font-size, calc(20px * var(--font-scale, 1)));
   font-weight: var(--content-weight, 400);
 }
 
@@ -3588,14 +3588,6 @@ svg {
 
 .booklet-pinyin-paren-grid .pinyin-paren-prompt {
   font-size: calc(8px * var(--font-scale, 1));
-}
-
-.booklet-pinyin-paren-grid .pinyin-paren-line {
-  font-size: calc(16px * var(--font-scale, 1));
-}
-
-.booklet-pinyin-paren-grid .pinyin-paren-answer {
-  font-size: calc(15px * var(--font-scale, 1));
 }
 
 .booklet-page .char-row {

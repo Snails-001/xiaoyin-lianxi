@@ -1328,6 +1328,7 @@ export function generateChinese(config = {}) {
     kind: pinyinWriting ? "pinyinWriting" : "copybook",
     title: String(config.title || "").trim() || defaultTitles[config.preset] || "汉字书写练习",
     gridStyle: ["tian", "mi", "square", "paren"].includes(config.gridStyle) ? config.gridStyle : "tian",
+    parenSize: pinyinWriting ? Math.min(24, Math.max(10, Number(config.parenSize) || 18)) : 18,
     cellsPerRow: cells,
     traceCount,
     rowsPerPage,
