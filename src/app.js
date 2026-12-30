@@ -3,11 +3,12 @@ import {
   englishPresets,
   generateWorksheet,
   getAutoMathLayout,
+  getPinyinParenRowCount,
   getResponsiveMathLayout,
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-70";
+} from "./generators.js?v=20261229-71";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1887,13 +1888,11 @@ function renderPinyinParenItem(item, result) {
 }
 
 function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1 } = {}) {
-  const gap = booklet ? 1.5 : rowCount >= 10 ? 1.2 : 2;
-  const height = booklet ? 146 : 239;
   const scale = Number(fontScale) || 1;
-  const preferredSize = Math.min(24, Math.max(10, Number(result.parenSize) || 18));
-  const overhead = (booklet ? 2.1 : 2.65) * scale + (result.showWord ? (booklet ? 1.85 : 1.85) * scale + 1 : 0) + 1.5;
-  const answerHeight = Math.max(7.5, Math.min(preferredSize, (height - gap * (rowCount - 1)) / rowCount - overhead));
-  const displayRows = Array.from({ length: rowCount * columns }, (_, index) => rows[index] || null);
+  const layout = getPinyinParenRowCount(rowCount, result.parenSize, result.showWord, scale, booklet);
+  const gap = layout.gap;
+  const answerHeight = layout.answerHeight;
+  const displayRows = Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
   const bracketFontSize = Math.max(16, answerHeight * 1.3 * scale).toFixed(1);
   const answerFontSize = Math.max(15, answerHeight * 1.25 * scale).toFixed(1);
   return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${(answerHeight * 0.34).toFixed(2)}mm;--pinyin-paren-font-size:${bracketFontSize}px;--pinyin-paren-answer-font-size:${answerFontSize}px">${displayRows.map((item) => renderPinyinParenItem(item, result)).join("")}</div>`;
@@ -1958,7 +1957,9 @@ function renderChineseBookletSheets(result, config) {
     });
   } else {
     const allRows = result.pages.flat();
-    const rowsPerPage = 8;
+    const rowsPerPage = result.kind === "pinyinWriting" && result.gridStyle === "paren"
+      ? getPinyinParenRowCount(result.rowsPerPage, result.parenSize, result.showWord, getFontScale(config), true).rows * 4
+      : 8;
     let contentPageCount = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
     if (config.printLayout === "booklet32" && allRows.length > 1) {
       const doubleSided = config.bookletDuplex !== "single";

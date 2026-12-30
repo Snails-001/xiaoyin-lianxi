@@ -10,6 +10,7 @@ import {
   generatePictureWriting,
   generateWorksheet,
   getAutoMathLayout,
+  getPinyinParenRowCount,
   getPictureWritingModePool,
   getResponsiveMathLayout,
   mathOptions,
@@ -319,6 +320,8 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.equal(parentheses.parenSize, 22);
   assert.equal(parentheses.pages.length, 1);
   assert.equal(parentheses.total, 16);
+  assert.equal(getPinyinParenRowCount(8, 18, false, 1, true).rows, 6);
+  assert.equal(getPinyinParenRowCount(8, 24, false, 1, true).rows, 5);
 });
 
 test("一年级看图写话随机分配原创场景并支持引导与横线模式", () => {
