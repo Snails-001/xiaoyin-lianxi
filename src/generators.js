@@ -1295,8 +1295,10 @@ function parseChineseContent(content = "", autoTone = false) {
       }
       const rawPinyin = line.replace(/[\t,，]/g, " ").trim();
       if (/^[a-züÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ0-9\s'’-]+$/i.test(rawPinyin)) {
-        const pinyin = autoTonePinyin(rawPinyin, "");
-        if (pinyin) items.push({ char: "", pinyin, word: "" });
+        for (const token of rawPinyin.split(/\s+/).filter(Boolean)) {
+          const pinyin = autoTonePinyin(token, "");
+          if (pinyin) items.push({ char: "", pinyin, word: "" });
+        }
       }
       continue;
     }

@@ -310,7 +310,9 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.equal(custom.showAnswer, true);
 
   const flexible = generateChinese({ preset: "pinyin-writing-custom", content: "苹果\n朋友 peng you\npeng you", rowsPerPage: 8 });
-  assert.deepEqual(flexible.pages.flat().map((item) => item.pinyin), ["píng guǒ", "péng you", "péng yǒu"]);
+  assert.deepEqual(flexible.pages.flat().map((item) => item.pinyin), ["píng guǒ", "péng you", "péng", "yǒu"]);
+  const spaced = generateChinese({ preset: "pinyin-writing-custom", content: "zhong1li4 feng1yue4", rowsPerPage: 8 });
+  assert.deepEqual(spaced.pages.flat().map((item) => item.pinyin), ["zhōng lì", "fēng yuè"]);
 
   const parentheses = generateChinese({ preset: "pinyin-writing", gridStyle: "paren", parenSize: 22, rowsPerPage: 8 });
   assert.equal(parentheses.gridStyle, "paren");
