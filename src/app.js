@@ -163,8 +163,7 @@ const CHINESE_TYPES = [
   { slug: "nature", preset: "nature", name: "自然与季节字帖", symbol: "春", description: "春夏秋冬、风雨花草等自然主题汉字。" },
   { slug: "numbers", preset: "numbers", name: "数字与方位字帖", symbol: "数", description: "一到三、上下左右中等数字与方位字。" },
   { slug: "words", preset: "words", name: "常用双字词字帖", symbol: "词", description: "朋友、学校、老师、阅读等常用双字词。" },
-  { slug: "pinyin-writing", preset: "pinyin-writing", name: "看拼音写字", symbol: "拼", description: "根据拼音在田字格中写汉字，可设置提示、组词提示和答案显示。" },
-  { slug: "pinyin-writing-custom", preset: "pinyin-writing-custom", name: "看拼音写字（自定义）", symbol: "写", description: "自行输入词语、拼音和提示语，生成看拼音写字练习。" },
+  { slug: "pinyin-writing-custom", preset: "pinyin-writing-custom", name: "看拼音写字（自定义）", symbol: "写", description: "内置 16 组词语，开箱即可打印；内容可直接修改，也可清空后自行输入词语、拼音和提示语。" },
   { slug: "picture-writing", preset: "picture-writing", name: "看图写话（一年级）", symbol: "图", description: "原创生活场景配四要素引导、词语宝库和写话方格。" },
   { slug: "custom", preset: "custom", name: "自定义字帖", symbol: "写", description: "自行输入汉字、词语、拼音和组词，适合姓名与听写练习。" }
 ];
@@ -230,9 +229,16 @@ function getMathPresetSlug(type, operations) {
   return (type.presets.find((preset) => [...preset.operations].sort().join(",") === signature) || type.presets[0]).slug;
 }
 
+// 已下线的类型别名：旧链接与旧记录里的 "pinyin-writing" 归到自定义看拼音写字，
+// 避免 resolveChineseType 找不到时静默回落到基础汉字字帖。
+const LEGACY_CHINESE_SLUGS = { "pinyin-writing": "pinyin-writing-custom" };
+
 function resolveChineseType(value) {
-  if (value && typeof value === "object") return CHINESE_TYPE_BY_SLUG[value.slug] || CHINESE_TYPE_BY_PRESET[value.preset] || CHINESE_TYPES[0];
-  return CHINESE_TYPE_BY_SLUG[value] || CHINESE_TYPE_BY_PRESET[value] || CHINESE_TYPES[0];
+  if (value && typeof value === "object") {
+    const slug = value.slug || value.preset;
+    return CHINESE_TYPE_BY_SLUG[slug] || CHINESE_TYPE_BY_SLUG[LEGACY_CHINESE_SLUGS[slug]] || CHINESE_TYPE_BY_PRESET[value.preset] || CHINESE_TYPES[0];
+  }
+  return CHINESE_TYPE_BY_SLUG[value] || CHINESE_TYPE_BY_SLUG[LEGACY_CHINESE_SLUGS[value]] || CHINESE_TYPE_BY_PRESET[value] || CHINESE_TYPES[0];
 }
 
 function resolveEnglishType(value) {
@@ -292,7 +298,7 @@ function defaultConfig(category, subjectType = null) {
       title: "",
       topicType: type.slug,
       preset: type.preset,
-      content: type.preset === "custom" || type.preset === "pinyin-writing-custom" ? "" : chinesePresets[type.preset]?.content || "",
+      content: type.preset === "custom" ? "" : chinesePresets[type.preset]?.content || (type.slug === "pinyin-writing-custom" ? chinesePresets["pinyin-writing"].content : ""),
       gridStyle: "tian",
       cellsPerRow: 8,
       parenSize: 18,
@@ -640,7 +646,8 @@ function parseRoute() {
     const type = resolveSubjectType(topicMatch[1], topicMatch[2]);
     const legacyMathOperations = topicMatch[1] === "math" && topicMatch[2] !== type.slug ? MATH_OPERATIONS_BY_SLUG[topicMatch[2]] : null;
     const legacyEnglishPreset = topicMatch[1] === "english" && topicMatch[2] !== type.slug ? ENGLISH_PRESET_BY_SLUG[topicMatch[2]] : null;
-    if (type.slug === topicMatch[2] || legacyMathOperations || legacyEnglishPreset) {
+    const legacyChineseSlug = topicMatch[1] === "chinese" && topicMatch[2] !== type.slug ? LEGACY_CHINESE_SLUGS[topicMatch[2]] : null;
+    if (type.slug === topicMatch[2] || legacyMathOperations || legacyEnglishPreset || legacyChineseSlug) {
       return { name: "studio", category: topicMatch[1], typeSlug: type.slug, legacyMathOperations, legacyEnglishPreset };
     }
   }
@@ -900,7 +907,7 @@ function renderFooter() {
 function renderSubjectHub(category) {
   const info = {
     math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "七种练习页面覆盖加减、连加连减、时间换算、钟表、乘除法和18类一年级应用题，打开后即可调整题型、题量、版式并打印 A4 练习纸。", facts: [["7", "种数学练习"], ["18", "类应用题"], ["A4", "自动排版"]] },
-    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "八种语文练习分别使用独立页面，包含字帖、看拼音写字、自定义看拼音写字、描红、拼音例词和一年级看图写话。", facts: [["8", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
+    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "七种语文练习分别使用独立页面，包含字帖、看拼音写字、描红、拼音例词和一年级看图写话。", facts: [["7", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
     english: { label: "英语书写练习", title: "选择一种书写内容", intro: "五种英语练习统一采用四线三格，字母书写卡片可切换大写与小写，并支持多遍描红和自定义内容。", facts: [["5", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
   }[category];
   const types = SUBJECT_TYPES[category];
@@ -1002,7 +1009,7 @@ function renderConfigPanel(category, config, typeSpec = null) {
   let panel = "";
   if (category === "math") panel = renderMathConfig(config, typeSpec);
   else if (category === "chinese") {
-    panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : typeSpec.slug.startsWith("pinyin-writing") ? renderPinyinWritingConfig(config, typeSpec) : renderChineseConfig(config, typeSpec);
+    panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : typeSpec.slug.startsWith("pinyin-writing") ? renderPinyinWritingConfig(config) : renderChineseConfig(config, typeSpec);
     panel += renderPrintLayoutConfig(config);
   }
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
@@ -1125,16 +1132,15 @@ function renderChineseConfig(config, typeSpec) {
   `;
 }
 
-function renderPinyinWritingConfig(config, typeSpec) {
-  const custom = typeSpec.slug === "pinyin-writing-custom";
+function renderPinyinWritingConfig(config) {
   return `
     <section class="config-section">
       <h2>字帖信息</h2>
-      ${titleField(config, custom ? "例如：我的看拼音写字练习" : "例如：今日看拼音写字")}
+      ${titleField(config, "例如：今日看拼音写字")}
       ${toggleRow("showMeta", "打印姓名栏", "显示姓名、日期和用时横线", config.showMeta)}
     </section>
     <section class="config-section">
-      <h2>${custom ? "自定义内容" : "练习内容"}</h2>
+      <h2>练习内容</h2>
       <label class="field"><span class="field-label">看拼音写字内容 <small>每行一题，可直接修改</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="朋友|peng you|一起学习、玩耍的人&#10;学校|xue2 xiao4|学习的地方">${escapeHtml(config.content)}</textarea><p class="input-help">格式：汉字或词语｜拼音｜提示语；也可直接输入“汉字 拼音”、只输入汉字或只输入拼音。只输入拼音时，空格后会自动进入下一个括号。按词补全拼音：朋友｜peng you → péng you；纯拼音只转换带数字的音节，如 xue2 xiao4 → xué xiào，不加数字的音节保持原样。也可用“拼音｜提示语”，如 peng you｜一起学习的人。</p></label>
     </section>
     <section class="config-section">
