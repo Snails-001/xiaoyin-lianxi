@@ -2192,12 +2192,18 @@ svg {
 }
 
 .pinyin-paren-grid {
-  display: grid;
+  display: flex;
   flex: 1 1 auto;
-  grid-template-columns: repeat(var(--pinyin-paren-columns, 6), minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  column-gap: 4mm;
-  row-gap: var(--pinyin-paren-row-gap, 2mm);
+  flex-direction: column;
+  gap: var(--pinyin-paren-row-gap, 2mm);
+  min-height: 0;
+}
+
+.pinyin-paren-row {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: repeat(var(--pinyin-row-columns, 4), minmax(0, 1fr));
+  column-gap: var(--pinyin-paren-column-gap, 4mm);
   min-height: 0;
 }
 
@@ -2239,14 +2245,7 @@ svg {
 }
 
 .pinyin-paren-item.is-wide-pinyin {
-  grid-column: 1 / -1;
   overflow: visible;
-}
-
-.pinyin-paren-item.is-wide-pinyin .pinyin-paren-line {
-  width: calc(100% + 2mm);
-  margin-inline: -1mm;
-  justify-content: space-between;
 }
 
 .pinyin-paren-item.is-wide-pinyin .pinyin-paren-prompt {
@@ -3721,7 +3720,6 @@ svg {
 
 .booklet-pinyin-paren-grid {
   height: 146mm;
-  column-gap: 2mm;
 }
 
 .booklet-pinyin-tian-page .booklet-page-header {

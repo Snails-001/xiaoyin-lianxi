@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-87";
+} from "./generators.js?v=20261229-88";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1929,66 +1929,51 @@ function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, a
 
 function paginatePinyinParenItems(items, columns, rowCount) {
   const pages = [];
+  const categoryOf = (item) => {
+    const count = String(item?.pinyin || "").trim().split(/\s+/).filter(Boolean).length;
+    if (count === 3) return "three";
+    return count >= 4 ? "four" : "short";
+  };
+  const rowColumns = (category) => {
+    if (category === "three") return Math.max(1, Math.floor(columns * 3 / 4));
+    if (category === "four") return Math.max(1, Math.floor(columns / 2));
+    return columns;
+  };
   let itemIndex = 0;
   while (itemIndex < items.length && rowCount > 0) {
-    const slots = [];
-    let rowsUsed = 0;
-    let usedInRow = 0;
-    while (itemIndex < items.length) {
-      const item = items[itemIndex];
-      if (isWidePinyinPrompt(item.pinyin)) {
-        if (usedInRow > 0) {
-          while (usedInRow < columns) {
-            slots.push(null);
-            usedInRow += 1;
-          }
-          rowsUsed += 1;
-          usedInRow = 0;
-        }
-        if (rowsUsed >= rowCount) break;
-        slots.push(item);
-        rowsUsed += 1;
+    const rows = [];
+    while (itemIndex < items.length && rows.length < rowCount) {
+      const category = categoryOf(items[itemIndex]);
+      const capacity = rowColumns(category);
+      const rowItems = [];
+      while (itemIndex < items.length && rowItems.length < capacity && categoryOf(items[itemIndex]) === category) {
+        rowItems.push(items[itemIndex]);
         itemIndex += 1;
-      } else {
-        if (rowsUsed >= rowCount) break;
-        slots.push(item);
-        usedInRow += 1;
-        itemIndex += 1;
-        if (usedInRow === columns) {
-          rowsUsed += 1;
-          usedInRow = 0;
-        }
       }
+      while (rowItems.length < capacity) rowItems.push(null);
+      rows.push({ columns: capacity, items: rowItems });
     }
-    if (usedInRow > 0) {
-      while (usedInRow < columns) {
-        slots.push(null);
-        usedInRow += 1;
-      }
-      rowsUsed += 1;
+    while (rows.length < rowCount) {
+      rows.push({ columns, items: Array(columns).fill(null) });
     }
-    while (rowsUsed < rowCount) {
-      for (let column = 0; column < columns; column += 1) slots.push(null);
-      rowsUsed += 1;
-    }
-    pages.push(slots);
+    pages.push(rows);
   }
-  return pages.length ? pages : [Array(columns * rowCount).fill(null)];
+  return pages.length ? pages : [Array.from({ length: rowCount }, () => ({ columns, items: Array(columns).fill(null) }))];
 }
 
-function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1, answerPrefix = 0, slots = null } = {}) {
+function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1, answerPrefix = 0, layoutRows = null } = {}) {
   const scale = Number(fontScale) || 1;
   const layout = getPinyinParenRowCount(rowCount, result.showWord, scale, booklet);
   const gap = layout.gap;
   const answerHeight = layout.answerHeight;
   const preferredWidth = Math.min(24, Math.max(10, Number(result.parenSize) || 18));
   const answerWidthUnit = (5.2 * preferredWidth) / 18;
-  const displayRows = slots || Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
+  const renderRows = layoutRows || Array.from({ length: layout.rows }, () => ({ columns, items: Array(columns).fill(null) }));
   const columnWidth = ((booklet ? 116 : 184) - (booklet ? 2 : 4) * (columns - 1)) / columns;
   const parenGlyphsWidth = ((booklet ? 16 : 22) * scale * 2) / (96 / 25.4);
   const maxAnswerWidth = Math.max(8, columnWidth - parenGlyphsWidth - 0.5);
   const fullAnswerWidth = Math.max(8, (booklet ? 116 : 184) - parenGlyphsWidth - 0.5);
-  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item, index) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, fullAnswerWidth, answerSlot: `${answerPrefix}:${index}` })).join("")}</div>`;
+  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-column-gap:${booklet ? 2 : 4}mm;--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${renderRows.map((row, rowIndex) => `<div class="pinyin-paren-row" style="--pinyin-row-columns:${row.columns}">${row.items.map((item, cellIndex) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, fullAnswerWidth, answerSlot: `${answerPrefix}:${rowIndex}:${cellIndex}` })).join("")}</div>`).join("")}</div>`;
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
@@ -2056,10 +2041,10 @@ function renderChineseBookletSheets(result, config) {
     const hasCover = config.bookletCover !== false;
     const targetPages = doubleSided ? (hasCover ? 3 : 4) : hasCover ? 1 : 2;
     const requiredPages = allRows.length > 1 || config.preset === "pinyin-writing-custom" ? targetPages : 1;
-    while (pages.length < requiredPages) pages.push(Array(layout.rows * 4).fill(null));
-    pages.forEach((slots, pageIndex) => {
+    while (pages.length < requiredPages) pages.push(Array.from({ length: layout.rows }, () => ({ columns: 4, items: Array(4).fill(null) })));
+    pages.forEach((pageRows, pageIndex) => {
       rawPages.push(renderBookletPageFrame(
-        `${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, [], { booklet: true, fontScale: getFontScale(config), answerPrefix: pageIndex, slots })}`,
+        `${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, [], { booklet: true, fontScale: getFontScale(config), answerPrefix: pageIndex, layoutRows: pageRows })}`,
         "booklet-copy-page booklet-pinyin-writing-page",
         fontStyle
       ));
@@ -2177,10 +2162,10 @@ function renderPinyinParenSheets(result, config) {
   const totalPages = pages.length;
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
-  return pages.map((slots, pageIndex) => `
+  return pages.map((pageRows, pageIndex) => `
     <article class="sheet-page chinese-sheet pinyin-writing-sheet pinyin-paren-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, "看拼音写字", config.showMeta, ["姓名", "日期", "用时"])}
-      ${renderPinyinParenGrid(result, [], { fontScale: scale, answerPrefix: pageIndex, slots })}
+      ${renderPinyinParenGrid(result, [], { fontScale: scale, answerPrefix: pageIndex, layoutRows: pageRows })}
       ${renderSheetFooter(pageIndex + 1, totalPages)}
     </article>
   `).join("");
