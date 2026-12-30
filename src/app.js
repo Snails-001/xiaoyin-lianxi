@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-86";
+} from "./generators.js?v=20261229-87";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1056,7 +1056,7 @@ function renderPinyinWritingConfig(config, typeSpec) {
     </section>
     <section class="config-section">
       <h2>${custom ? "自定义内容" : "练习内容"}</h2>
-      <label class="field"><span class="field-label">看拼音写字内容 <small>每行一题，可直接修改</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="朋友|peng you|一起学习、玩耍的人&#10;学校|xue2 xiao4|学习的地方">${escapeHtml(config.content)}</textarea><p class="input-help">格式：汉字或词语｜拼音｜提示语；也可直接输入“汉字 拼音”、只输入汉字或只输入拼音。只输入拼音时，空格后会自动进入下一个括号。按词补全拼音：朋友｜peng you → péng you；纯拼音只转换带数字的音节，如 xue2 xiao4 → xué xiào，不加数字的音节保持原样。</p></label>
+      <label class="field"><span class="field-label">看拼音写字内容 <small>每行一题，可直接修改</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="朋友|peng you|一起学习、玩耍的人&#10;学校|xue2 xiao4|学习的地方">${escapeHtml(config.content)}</textarea><p class="input-help">格式：汉字或词语｜拼音｜提示语；也可直接输入“汉字 拼音”、只输入汉字或只输入拼音。只输入拼音时，空格后会自动进入下一个括号。按词补全拼音：朋友｜peng you → péng you；纯拼音只转换带数字的音节，如 xue2 xiao4 → xué xiào，不加数字的音节保持原样。也可用“拼音｜提示语”，如 peng you｜一起学习的人。</p></label>
     </section>
     <section class="config-section">
       <h2>格线与提示</h2>
@@ -1896,9 +1896,8 @@ function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, a
   const answerKey = item && prompt ? `${location.hash}|${answerSlot}|${prompt}|${item.char || ""}` : "";
   const answerValues = Array.from({ length: syllableCount }, (_, index) => {
     const key = answerKey ? `${answerKey}|${index}` : "";
-    if (key && pinyinAnswerDrafts.has(key)) return pinyinAnswerDrafts.get(key);
-    if (!result.showAnswer) return "";
-    return syllableCount > 1 ? characters[index] || "" : item?.char || "";
+    if (result.showAnswer) return syllableCount > 1 ? characters[index] || "" : item?.char || "";
+    return key && pinyinAnswerDrafts.has(key) ? pinyinAnswerDrafts.get(key) : "";
   });
   const hint = result.showWord ? `<div class="pinyin-paren-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
   const promptUnits = pinyinPromptUnits(prompt);

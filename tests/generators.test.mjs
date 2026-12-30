@@ -326,6 +326,8 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.deepEqual(separatedBange.pages.flat().map((item) => item.pinyin), ["ban", "ge"]);
   const joinedBange = generateChinese({ preset: "pinyin-writing-custom", content: "bange", rowsPerPage: 8 });
   assert.deepEqual(joinedBange.pages.flat().map((item) => item.pinyin), ["ban ge"]);
+  const pinyinWithHint = generateChinese({ preset: "pinyin-writing-custom", content: "peng2you3|一起学习的人", gridStyle: "paren" });
+  assert.deepEqual(pinyinWithHint.pages.flat().map((item) => [item.char, item.pinyin, item.word]), [["", "péng yǒu", "一起学习的人"]]);
 
   const parentheses = generateChinese({ preset: "pinyin-writing", gridStyle: "paren", parenSize: 22, rowsPerPage: 8 });
   assert.equal(parentheses.gridStyle, "paren");
@@ -335,6 +337,7 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.equal(getPinyinParenRowCount(8, false, 1, false).rows, 8);
   assert.equal(getPinyinParenRowCount(8, false, 1, true).rows, 8);
   assert.equal(getPinyinParenRowCount(8, false, 1.6, true).rows, 7);
+  assert.equal(getPinyinParenRowCount(8, true, 1, true).rows, 6);
 });
 
 test("一年级看图写话随机分配原创场景并支持引导与横线模式", () => {

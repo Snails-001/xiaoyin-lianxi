@@ -1352,8 +1352,18 @@ function parseChineseContent(content = "", autoTone = false) {
     const line = rawLine.trim().replaceAll("｜", "|");
     if (!line) continue;
     if (line.includes("|")) {
-      const [char = "", rawPinyin = "", word = ""] = line.split("|").map((item) => item.trim());
-      if (char) items.push({ char, pinyin: autoTone ? autoTonePinyin(rawPinyin, char) : rawPinyin, word });
+      const columns = line.split("|").map((item) => item.trim());
+      let [char = "", rawPinyin = "", word = ""] = columns;
+      const pinyinPattern = /^[a-züÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ0-9 '’-]+$/i;
+      if (columns.length === 2 && pinyinPattern.test(char) && !pinyinPattern.test(rawPinyin)) {
+        word = rawPinyin;
+        rawPinyin = char;
+        char = "";
+      } else if (columns.length === 3 && pinyinPattern.test(char) && !rawPinyin) {
+        rawPinyin = char;
+        char = "";
+      }
+      if (char || rawPinyin || word) items.push({ char, pinyin: autoTone ? autoTonePinyin(rawPinyin, char) : rawPinyin, word });
       continue;
     }
     if (autoTone) {
@@ -1385,7 +1395,7 @@ export function getPinyinParenRowCount(rowsPerPage, showWord = false, fontScale 
   const scale = Math.min(2, Math.max(0.6, Number(fontScale) || 1));
   const height = booklet ? 146 : 239;
   const targetHeight = booklet ? 13 : 18;
-  const overhead = (booklet ? 2.1 : 2.65) * scale + (showWord ? 1.85 * scale + 1 : 0) + 1.5;
+  const overhead = (booklet ? 2.1 : 2.65) * scale + (showWord ? 2.85 * scale + 1 : 0) + 1.5;
   for (let rows = requestedRows; rows >= 1; rows -= 1) {
     const gap = booklet ? 1.5 : rows >= 10 ? 1.2 : 2;
     const answerHeight = (height - gap * (rows - 1)) / rows - overhead;

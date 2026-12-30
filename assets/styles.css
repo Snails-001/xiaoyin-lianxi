@@ -2313,12 +2313,13 @@ svg {
 
 .pinyin-paren-hint {
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
   color: #74817a;
   font-size: calc(7px * var(--font-scale, 1));
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.1;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .pinyin-paren-item.is-placeholder .pinyin-paren-prompt,
