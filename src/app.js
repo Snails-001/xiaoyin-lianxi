@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-68";
+} from "./generators.js?v=20261229-69";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1807,7 +1807,7 @@ function renderPinyinWritingRow(item, result, columns, cellSize, booklet = false
   const cells = Array.from({ length: columns }, (_, index) => `<div class="grid-cell ${result.gridStyle}">${item && result.showAnswer && index < characters.length ? `<span class="pinyin-answer">${escapeHtml(characters[index])}</span>` : ""}</div>`).join("");
   const hint = result.showWord ? `<div class="pinyin-writing-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
   return `
-    <div class="pinyin-writing-row${item ? "" : " is-placeholder"}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-writing-count:${columns};--pinyin-writing-cell:${cellSize.toFixed(2)}mm">
+    <div class="pinyin-writing-row${result.gridStyle === "tian" ? " pinyin-writing-row--tian-guide" : ""}${item ? "" : " is-placeholder"}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-writing-count:${columns};--pinyin-writing-cell:${cellSize.toFixed(2)}mm">
       <div class="pinyin-writing-syllables">${prompts}</div>
       <div class="pinyin-writing-cells">${cells}</div>
       ${hint}
@@ -1823,7 +1823,11 @@ function renderPinyinWritingBookletContent(result, rows, fontStyle = "", showMet
   const columns = pinyinWritingColumns(result, rows);
   const rowCount = Math.min(8, Math.max(6, rows.length));
   const gap = rowCount >= 8 ? 1.6 : 2.2;
-  const cellSize = Math.max(9, Math.min(14, (116 - (columns - 1) * 0.8) / columns, (146 - gap * (rowCount - 1)) / rowCount - (result.showWord ? 8 : 4.5)));
+  const rowHeight = (146 - gap * (rowCount - 1)) / rowCount;
+  const horizontalSize = (116 - (columns - 1) * 0.8) / columns;
+  const cellSize = result.gridStyle === "tian"
+    ? Math.max(8, Math.min(14, horizontalSize, (rowHeight - (result.showWord ? 3.5 : 0)) / 1.38))
+    : Math.max(9, Math.min(14, horizontalSize, rowHeight - (result.showWord ? 8 : 4.5)));
   const displayRows = Array.from({ length: rowCount }, (_, index) => rows[index] || null);
   return renderBookletPageFrame(`
     ${renderBookletPageHeader(result.title, showMeta)}
@@ -1981,7 +1985,11 @@ function renderPinyinWritingSheets(result, config) {
     const columns = pinyinWritingColumns(result, rows);
     const rowCount = result.rowsPerPage;
     const gap = rowCount >= 10 ? 1.2 : 2;
-    const cellSize = Math.max(9, Math.min(24, (184 - (columns - 1) * 1.2) / columns, (239 - gap * (rowCount - 1)) / rowCount - (result.showWord ? 9.5 : 5.5)));
+    const rowHeight = (239 - gap * (rowCount - 1)) / rowCount;
+    const horizontalSize = (184 - (columns - 1) * 1.2) / columns;
+    const cellSize = result.gridStyle === "tian"
+      ? Math.max(9, Math.min(24, horizontalSize, (rowHeight - (result.showWord ? 4.5 : 0)) / 1.38))
+      : Math.max(9, Math.min(24, horizontalSize, rowHeight - (result.showWord ? 9.5 : 5.5)));
     const displayRows = Array.from({ length: rowCount }, (_, index) => rows[index] || null);
     return `
       <article class="sheet-page chinese-sheet pinyin-writing-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
