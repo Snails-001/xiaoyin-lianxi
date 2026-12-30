@@ -1319,8 +1319,9 @@ export function generateChinese(config = {}) {
   const cells = Math.min(12, Math.max(5, Number(config.cellsPerRow) || 8));
   const traceCount = Math.min(cells, Math.max(0, Number(config.traceCount ?? 2)));
   const rowsPerPage = Math.min(pinyinWriting ? 12 : 9, Math.max(4, Number(config.rowsPerPage) || (pinyinWriting ? 8 : 7)));
+  const gridStyle = ["tian", "mi", "square", "paren"].includes(config.gridStyle) ? config.gridStyle : "tian";
   const lines = (items.length ? items : [{ char: "天", pinyin: "tiān", word: "天空" }]);
-  const perPage = pinyinWriting && config.gridStyle === "paren" ? rowsPerPage * 6 : rowsPerPage;
+  const perPage = pinyinWriting && gridStyle === "tian" ? 143 : pinyinWriting && gridStyle === "paren" ? rowsPerPage * 6 : rowsPerPage;
   const pages = [];
   for (let index = 0; index < lines.length; index += perPage) {
     pages.push(lines.slice(index, index + perPage));
@@ -1329,7 +1330,7 @@ export function generateChinese(config = {}) {
     category: "chinese",
     kind: pinyinWriting ? "pinyinWriting" : "copybook",
     title: String(config.title || "").trim() || defaultTitles[config.preset] || "汉字书写练习",
-    gridStyle: ["tian", "mi", "square", "paren"].includes(config.gridStyle) ? config.gridStyle : "tian",
+    gridStyle,
     parenSize: pinyinWriting ? Math.min(24, Math.max(10, Number(config.parenSize) || 18)) : 18,
     cellsPerRow: cells,
     traceCount,

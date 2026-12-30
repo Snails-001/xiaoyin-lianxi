@@ -2092,31 +2092,6 @@ svg {
   white-space: nowrap;
 }
 
-.pinyin-writing-row--tian-guide {
-  gap: 0;
-}
-
-.pinyin-writing-row--tian-guide .pinyin-writing-syllables span {
-  display: grid;
-  height: calc(var(--pinyin-writing-cell, 17mm) * 0.38);
-  place-items: center;
-  background-image:
-    linear-gradient(to bottom, transparent 32%, #dce4df 32%, #dce4df 34%, transparent 34%),
-    linear-gradient(to bottom, transparent 64%, #dce4df 64%, #dce4df 66%, transparent 66%);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  border: 0.65px solid #7f9387;
-  border-bottom: 0;
-}
-
-.pinyin-writing-row--tian-guide .pinyin-writing-cells .grid-cell {
-  border-top: 0;
-}
-
-.pinyin-writing-row--tian-guide .pinyin-writing-hint {
-  margin-top: 1mm;
-}
-
 .pinyin-writing-cells .grid-cell {
   width: var(--pinyin-writing-cell, 17mm);
   height: var(--pinyin-writing-cell, 17mm);
@@ -2143,8 +2118,77 @@ svg {
   visibility: hidden;
 }
 
-.pinyin-writing-row--tian-guide.is-placeholder .pinyin-writing-syllables {
-  visibility: visible;
+.pinyin-tian-sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.pinyin-tian-sheet .sheet-header {
+  flex: 0 0 auto;
+}
+
+.pinyin-tian-grid {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(13, 14mm);
+  grid-template-rows: repeat(11, 22mm);
+  align-self: center;
+  box-shadow: inset 0.65px 0.65px 0 #7f9387;
+}
+
+.pinyin-tian-pair {
+  position: relative;
+  width: 14mm;
+  height: 22mm;
+  overflow: hidden;
+  border-right: 0.65px solid #7f9387;
+  border-bottom: 0.65px solid #7f9387;
+}
+
+.pinyin-tian-prompt {
+  display: grid;
+  width: 14mm;
+  height: 8mm;
+  padding: 0 0.4mm;
+  overflow: hidden;
+  place-items: center;
+  color: #4e6258;
+  font-family: Arial, sans-serif;
+  font-size: calc(8px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-image:
+    linear-gradient(to bottom, transparent 32%, #dce4df 32%, #dce4df 34%, transparent 34%),
+    linear-gradient(to bottom, transparent 64%, #dce4df 64%, #dce4df 66%, transparent 66%);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  border-bottom: 0.65px solid #7f9387;
+}
+
+.pinyin-tian-pair .grid-cell {
+  width: 14mm;
+  height: 14mm;
+  border: 0;
+}
+
+.pinyin-tian-pair.is-placeholder .pinyin-tian-prompt {
+  color: transparent;
+}
+
+.pinyin-tian-hint {
+  position: absolute;
+  right: 0.7mm;
+  bottom: 0.35mm;
+  left: 0.7mm;
+  overflow: hidden;
+  color: #7b8781;
+  font-size: calc(5.5px * var(--font-scale, 1));
+  line-height: 1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pinyin-paren-grid {
@@ -3613,6 +3657,17 @@ svg {
 .booklet-pinyin-paren-grid {
   height: 146mm;
   column-gap: 2mm;
+}
+
+.booklet-pinyin-tian-page .booklet-page-header {
+  height: 10mm;
+  margin-bottom: 2mm;
+  padding-bottom: 1mm;
+}
+
+.booklet-pinyin-tian-grid {
+  grid-template-columns: repeat(8, 14mm);
+  grid-template-rows: repeat(7, 22mm);
 }
 
 .booklet-pinyin-paren-grid .pinyin-paren-prompt {

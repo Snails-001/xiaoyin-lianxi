@@ -294,7 +294,7 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.equal(builtIn.kind, "pinyinWriting");
   assert.equal(builtIn.title, "看拼音写字");
   assert.equal(builtIn.total, 16);
-  assert.equal(builtIn.pages.length, 2);
+  assert.equal(builtIn.pages.length, 1);
   assert.equal(builtIn.showWord, false);
   assert.equal(builtIn.showAnswer, false);
 

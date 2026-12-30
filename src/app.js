@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-69";
+} from "./generators.js?v=20261229-70";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1063,7 +1063,7 @@ function renderPinyinWritingConfig(config, typeSpec) {
         <label class="field"><span class="field-label">每行格数</span><select class="select" data-config="cellsPerRow" data-type="number">${[6, 8, 10, 12].map((value) => `<option value="${value}" ${Number(config.cellsPerRow) === value ? "selected" : ""}>${value} 格</option>`).join("")}</select></label>
         <label class="field"><span class="field-label">每页题数</span><select class="select" data-config="rowsPerPage" data-type="number">${[6, 8, 10, 12].map((value) => `<option value="${value}" ${Number(config.rowsPerPage) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
       </div>
-      <label class="field"><span class="field-label">括号格大小 <small>10–24mm</small></span><div class="unit-input"><input class="input" type="number" min="10" max="24" step="1" value="${config.parenSize}" data-config="parenSize" data-type="number" /><span>mm</span></div></label>
+      <label class="field"><span class="field-label">括号格大小 <small>10–24mm</small></span><select class="select" data-config="parenSize" data-type="number">${Array.from({ length: 15 }, (_, index) => index + 10).map((value) => `<option value="${value}" ${Number(config.parenSize) === value ? "selected" : ""}>${value} mm</option>`).join("")}</select></label>
       ${toggleRow("showWord", "显示提示语", "在题目下方显示词语或意义提示", config.showWord === true)}
       ${toggleRow("showAnswer", "显示答案", "在空格中浅色显示正确汉字，便于核对", config.showAnswer === true)}
       <p class="input-help">每行格数会完整铺满页面，不足一页的题目会自动补空白方格；括号格大小仅对“括号格”生效，并会按每页行数自动限制最大尺寸。</p>
@@ -1807,7 +1807,7 @@ function renderPinyinWritingRow(item, result, columns, cellSize, booklet = false
   const cells = Array.from({ length: columns }, (_, index) => `<div class="grid-cell ${result.gridStyle}">${item && result.showAnswer && index < characters.length ? `<span class="pinyin-answer">${escapeHtml(characters[index])}</span>` : ""}</div>`).join("");
   const hint = result.showWord ? `<div class="pinyin-writing-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
   return `
-    <div class="pinyin-writing-row${result.gridStyle === "tian" ? " pinyin-writing-row--tian-guide" : ""}${item ? "" : " is-placeholder"}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-writing-count:${columns};--pinyin-writing-cell:${cellSize.toFixed(2)}mm">
+    <div class="pinyin-writing-row${item ? "" : " is-placeholder"}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-writing-count:${columns};--pinyin-writing-cell:${cellSize.toFixed(2)}mm">
       <div class="pinyin-writing-syllables">${prompts}</div>
       <div class="pinyin-writing-cells">${cells}</div>
       ${hint}
@@ -1833,6 +1833,43 @@ function renderPinyinWritingBookletContent(result, rows, fontStyle = "", showMet
     ${renderBookletPageHeader(result.title, showMeta)}
     <div class="booklet-pinyin-writing-list" style="--pinyin-writing-row-gap:${gap}mm">${displayRows.map((item) => renderPinyinWritingRow(item, result, columns, cellSize, true)).join("")}</div>
   `, "booklet-copy-page booklet-pinyin-writing-page", fontStyle);
+}
+
+function getPinyinTianCells(items, result) {
+  const cells = [];
+  for (const item of items) {
+    const characters = Array.from(item.char || "");
+    const syllables = String(item.pinyin || "").trim().split(/\s+/).filter(Boolean);
+    const count = Math.max(characters.length, syllables.length);
+    for (let index = 0; index < count; index += 1) {
+      cells.push({
+        pinyin: characters.length ? syllables[index] || (count === 1 ? syllables.join(" ") : "") : syllables[index] || "",
+        char: characters[index] || "",
+        hint: index === 0 ? item.word || "" : ""
+      });
+    }
+  }
+  return cells;
+}
+
+function renderPinyinTianPair(cell, result) {
+  const placeholder = !cell;
+  return `
+    <div class="pinyin-tian-pair${placeholder ? " is-placeholder" : ""}"${placeholder ? ' aria-hidden="true"' : ""}>
+      <div class="pinyin-tian-prompt">${cell?.pinyin ? escapeHtml(cell.pinyin) : "&nbsp;"}</div>
+      <div class="grid-cell tian">
+        ${cell && result.showAnswer && cell.char ? `<span class="pinyin-answer">${escapeHtml(cell.char)}</span>` : ""}
+        ${cell && result.showWord && cell.hint ? `<small class="pinyin-tian-hint">${escapeHtml(cell.hint)}</small>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function renderPinyinTianGrid(result, rows, booklet = false) {
+  const source = getPinyinTianCells(rows, result);
+  const capacity = booklet ? 56 : 143;
+  const display = Array.from({ length: capacity }, (_, index) => source[index] || null);
+  return `<div class="pinyin-tian-grid${booklet ? " booklet-pinyin-tian-grid" : ""}">${display.map((cell) => renderPinyinTianPair(cell, result)).join("")}</div>`;
 }
 
 function renderPinyinParenItem(item, result) {
@@ -1934,11 +1971,18 @@ function renderChineseBookletSheets(result, config) {
     let cursor = 0;
     for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
       const count = baseRows + (pageIndex < extraRows ? 1 : 0);
-      rawPages.push(result.kind === "pinyinWriting"
-        ? result.gridStyle === "paren"
-          ? renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, allRows.slice(cursor, cursor + count), { booklet: true, fontScale: getFontScale(config) })}`, "booklet-copy-page booklet-pinyin-writing-page", fontStyle)
-          : renderPinyinWritingBookletContent(result, allRows.slice(cursor, cursor + count), fontStyle, config.showMeta !== false)
-        : renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1, fontStyle, config.showMeta !== false));
+      const pageRows = allRows.slice(cursor, cursor + count);
+      let pageHtml;
+      if (result.kind === "pinyinWriting" && result.gridStyle === "paren") {
+        pageHtml = renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, pageRows, { booklet: true, fontScale: getFontScale(config) })}`, "booklet-copy-page booklet-pinyin-writing-page", fontStyle);
+      } else if (result.kind === "pinyinWriting" && result.gridStyle === "tian") {
+        pageHtml = renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinTianGrid(result, pageRows, true)}`, "booklet-copy-page booklet-pinyin-writing-page booklet-pinyin-tian-page", fontStyle);
+      } else if (result.kind === "pinyinWriting") {
+        pageHtml = renderPinyinWritingBookletContent(result, pageRows, fontStyle, config.showMeta !== false);
+      } else {
+        pageHtml = renderCopybookBookletContent(result, pageRows, pageIndex + 1, fontStyle, config.showMeta !== false);
+      }
+      rawPages.push(pageHtml);
       cursor += count;
     }
   }
@@ -1946,7 +1990,7 @@ function renderChineseBookletSheets(result, config) {
 }
 
 function renderChineseSheets(result, config) {
-  if (result.kind === "pinyinWriting") return result.gridStyle === "paren" ? renderPinyinParenSheets(result, config) : renderPinyinWritingSheets(result, config);
+  if (result.kind === "pinyinWriting") return result.gridStyle === "paren" ? renderPinyinParenSheets(result, config) : result.gridStyle === "tian" ? renderPinyinTianSheets(result, config) : renderPinyinWritingSheets(result, config);
   const totalPages = result.pages.length;
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
@@ -1999,6 +2043,19 @@ function renderPinyinWritingSheets(result, config) {
       </article>
     `;
   }).join("");
+}
+
+function renderPinyinTianSheets(result, config) {
+  const totalPages = result.pages.length;
+  const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
+  return result.pages.map((rows, pageIndex) => `
+    <article class="sheet-page chinese-sheet pinyin-writing-sheet pinyin-tian-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
+      ${renderSheetHeader(result.title, "看拼音写字", config.showMeta, ["姓名", "日期", "用时"])}
+      ${renderPinyinTianGrid(result, rows)}
+      ${renderSheetFooter(pageIndex + 1, totalPages)}
+    </article>
+  `).join("");
 }
 
 function renderPinyinParenSheets(result, config) {
