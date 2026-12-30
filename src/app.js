@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-73";
+} from "./generators.js?v=20261229-74";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1895,7 +1895,7 @@ function renderPinyinParenGrid(result, rows, { booklet = false, columns = bookle
   const preferredWidth = Math.min(24, Math.max(10, Number(result.parenSize) || 18));
   const answerWidthUnit = (5.2 * preferredWidth) / 18;
   const displayRows = Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
-  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${(22 * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${(20 * scale).toFixed(1)}px">${displayRows.map((item) => renderPinyinParenItem(item, result)).join("")}</div>`;
+  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item) => renderPinyinParenItem(item, result)).join("")}</div>`;
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
