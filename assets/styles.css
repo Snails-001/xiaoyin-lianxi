@@ -2267,6 +2267,30 @@ svg {
   font-weight: var(--content-weight, 400);
 }
 
+.pinyin-answer-input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #4f5a54;
+  font: inherit;
+  text-align: center;
+  caret-color: var(--green);
+}
+
+.pinyin-answer-input:focus {
+  box-shadow: inset 0 -1px 0 var(--green);
+}
+
+@media print {
+  .pinyin-answer-input {
+    box-shadow: none;
+  }
+}
+
 .pinyin-paren-hint {
   max-width: 100%;
   overflow: hidden;

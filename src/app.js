@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-84";
+} from "./generators.js?v=20261229-85";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -488,6 +488,7 @@ const state = {
   history: loadHistory(),
   previewTimer: null
 };
+const pinyinAnswerDrafts = new Map();
 
 const app = document.querySelector("#app");
 const printRoot = document.querySelector("#print-root");
@@ -1883,26 +1884,27 @@ function pinyinPromptScale(units, booklet, fontScale) {
   return Math.min(1, Math.max(0.35, available / units));
 }
 
-function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, answerWidthUnit = 5.2, maxAnswerWidth = 18.5 } = {}) {
+function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, answerWidthUnit = 5.2, maxAnswerWidth = 18.5, answerSlot = 0 } = {}) {
   const characters = Array.from(item?.char || "");
   const prompt = String(item?.pinyin || "").trim();
-  const answer = item && result.showAnswer ? escapeHtml(item.char) : "";
+  const answerKey = item && prompt ? `${location.hash}|${answerSlot}|${prompt}|${item.char || ""}` : "";
+  const answer = answerKey && pinyinAnswerDrafts.has(answerKey) ? pinyinAnswerDrafts.get(answerKey) : result.showAnswer ? item?.char || "" : "";
   const hint = result.showWord ? `<div class="pinyin-paren-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
   const promptUnits = pinyinPromptUnits(prompt);
   const widePinyin = prompt.split(/\s+/).filter(Boolean).length >= 3;
   const promptScale = widePinyin ? 1 : pinyinPromptScale(promptUnits, booklet, fontScale);
   const promptWidth = promptUnits * (booklet ? 11 : 10) * fontScale * promptScale / (96 / 25.4);
-  const answerWidth = Math.min(maxAnswerWidth / answerWidthUnit, Math.max(2, characters.length, promptWidth / answerWidthUnit));
+  const answerWidth = Math.min(maxAnswerWidth / answerWidthUnit, Math.max(2, characters.length, Array.from(answer).length, promptWidth / answerWidthUnit));
   return `
-    <div class="pinyin-paren-item${item ? "" : " is-placeholder"}${widePinyin ? " is-wide-pinyin" : ""}"${item ? "" : ' aria-hidden="true"'} style="--pinyin-answer-width:${answerWidth.toFixed(2)};--pinyin-prompt-scale:${promptScale.toFixed(2)}">
+    <div class="pinyin-paren-item${item ? "" : " is-placeholder"}${widePinyin ? " is-wide-pinyin" : ""}"${item ? "" : ' aria-hidden="true"'} data-min-answer-width="${answerWidth.toFixed(2)}" style="--pinyin-answer-width:${answerWidth.toFixed(2)};--pinyin-prompt-scale:${promptScale.toFixed(2)}">
       <div class="pinyin-paren-prompt">${prompt ? escapeHtml(prompt) : "&nbsp;"}</div>
-      <div class="pinyin-paren-line"><span>（</span><span class="pinyin-paren-answer">${answer}</span><span>）</span></div>
+      <div class="pinyin-paren-line"><span>（</span><span class="pinyin-paren-answer">${answerKey ? `<input class="pinyin-answer-input" type="text" value="${escapeHtml(answer)}" data-pinyin-answer="${escapeHtml(answerKey)}" aria-label="填写 ${escapeHtml(prompt)} 的答案，可输入汉字或拼音" maxlength="12" autocomplete="off" spellcheck="false" />` : escapeHtml(answer)}</span><span>）</span></div>
       ${hint}
     </div>
   `;
 }
 
-function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1 } = {}) {
+function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1, answerPrefix = 0 } = {}) {
   const scale = Number(fontScale) || 1;
   const layout = getPinyinParenRowCount(rowCount, result.showWord, scale, booklet);
   const gap = layout.gap;
@@ -1913,7 +1915,7 @@ function renderPinyinParenGrid(result, rows, { booklet = false, columns = bookle
   const columnWidth = ((booklet ? 116 : 184) - (booklet ? 2 : 4) * (columns - 1)) / columns;
   const parenGlyphsWidth = ((booklet ? 16 : 22) * scale * 2) / (96 / 25.4);
   const maxAnswerWidth = Math.max(8, columnWidth - parenGlyphsWidth - 0.5);
-  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth })).join("")}</div>`;
+  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item, index) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, answerSlot: `${answerPrefix}:${index}` })).join("")}</div>`;
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
@@ -1996,7 +1998,7 @@ function renderChineseBookletSheets(result, config) {
         : allRows.slice(cursor, cursor + count);
       let pageHtml;
       if (result.kind === "pinyinWriting" && result.gridStyle === "paren") {
-        pageHtml = renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, pageRows, { booklet: true, fontScale: getFontScale(config) })}`, "booklet-copy-page booklet-pinyin-writing-page", fontStyle);
+        pageHtml = renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, pageRows, { booklet: true, fontScale: getFontScale(config), answerPrefix: pageIndex })}`, "booklet-copy-page booklet-pinyin-writing-page", fontStyle);
       } else if (result.kind === "pinyinWriting" && result.gridStyle === "tian") {
         pageHtml = renderBookletPageFrame(`${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinTianGrid(result, pageRows, true)}`, "booklet-copy-page booklet-pinyin-writing-page booklet-pinyin-tian-page", fontStyle);
       } else if (result.kind === "pinyinWriting") {
@@ -2087,7 +2089,7 @@ function renderPinyinParenSheets(result, config) {
   return result.pages.map((rows, pageIndex) => `
     <article class="sheet-page chinese-sheet pinyin-writing-sheet pinyin-paren-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, "看拼音写字", config.showMeta, ["姓名", "日期", "用时"])}
-      ${renderPinyinParenGrid(result, rows, { fontScale: scale })}
+      ${renderPinyinParenGrid(result, rows, { fontScale: scale, answerPrefix: pageIndex })}
       ${renderSheetFooter(pageIndex + 1, totalPages)}
     </article>
   `).join("");
@@ -2603,6 +2605,14 @@ document.addEventListener("change", (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  const answerInput = event.target.closest("[data-pinyin-answer]");
+  if (answerInput) {
+    const item = answerInput.closest(".pinyin-paren-item");
+    const minimum = Number(item?.dataset.minAnswerWidth) || 2;
+    item?.style.setProperty("--pinyin-answer-width", Math.max(minimum, Array.from(answerInput.value).length).toFixed(2));
+    pinyinAnswerDrafts.set(answerInput.dataset.pinyinAnswer, answerInput.value);
+    return;
+  }
   const control = event.target.closest("[data-config]");
   const category = currentCategory();
   if (!control || !category) return;

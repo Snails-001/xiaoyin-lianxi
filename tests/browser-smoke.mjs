@@ -56,7 +56,7 @@ async function connect(url) {
       else request.resolve(message.result);
       return;
     }
-    if (message.method === "Runtime.exceptionThrown") browserErrors.push(message.params.exceptionDetails.text);
+    if (message.method === "Runtime.exceptionThrown") browserErrors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
     if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") browserErrors.push("console.error");
     if (message.method === "Log.entryAdded" && message.params.entry.level === "error") browserErrors.push(message.params.entry.text);
   });
@@ -82,7 +82,7 @@ async function waitFor(expression, timeout = 5000) {
     if (await evaluate(`Boolean(${expression})`)) return;
     await sleep(60);
   }
-  throw new Error(`Timed out waiting for: ${expression}`);
+  throw new Error(`Timed out waiting for: ${expression}${browserErrors.length ? `; browser errors: ${browserErrors.join('; ')}` : ''}`);
 }
 
 function assert(condition, message) {
@@ -401,12 +401,16 @@ try {
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'ban ge'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("[...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')][0]?.querySelectorAll('.pinyin-paren-prompt')[1]?.textContent === 'ge'");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')].slice(0, 2).map((node) => node.textContent).join(' ') === 'ban ge'"), "Separated ban ge without tone numbers should fill two brackets without adding tone marks");
+  assert(await evaluate("(() => { const inputs = [...document.querySelectorAll('#preview-sheets .pinyin-answer-input')]; if (inputs.length !== 2) return false; inputs[0].value = '半半个'; inputs[0].dispatchEvent(new Event('input', { bubbles: true })); inputs[1].value = 'ge'; inputs[1].dispatchEvent(new Event('input', { bubbles: true })); const items = inputs.map((input) => input.closest('.pinyin-paren-item')); return inputs[0].value === '半半个' && inputs[1].value === 'ge' && inputs[0] !== inputs[1] && parseFloat(items[0].style.getPropertyValue('--pinyin-answer-width')) >= 3; })()"), "Each pinyin bracket should have an independent answer field accepting Chinese or pinyin and expand with typed characters");
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'bange'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'ban ge'");
   assert(await evaluate("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt').textContent === 'ban ge'"), "Joined bange should be segmented into ban and ge while preserving unnumbered syllables");
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'you4lai2le'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'yòu lái le'");
   assert(await evaluate("(() => { const prompt = document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt'); const item = prompt.closest('.pinyin-paren-item'); const line = item.querySelector('.pinyin-paren-line'); return prompt.textContent === 'yòu lái le' && Math.abs(parseFloat(getComputedStyle(prompt).fontSize) - 11) < 0.1 && item.classList.contains('is-wide-pinyin') && line.getBoundingClientRect().width > item.getBoundingClientRect().width + 6; })()"), "Numbered syllables should keep tone marks, unnumbered le should stay plain, three syllables should keep the selected font size, and the bracket should widen");
+  await evaluate(`(() => { const input = document.querySelector('#preview-sheets .pinyin-answer-input'); input.value = '又来了'; input.dispatchEvent(new Event('input', { bubbles: true })); window.dispatchEvent(new Event('beforeprint')); })()`);
+  await waitFor("document.querySelector('#preview-sheets .pinyin-answer-input')?.value === '又来了'");
+  assert(await evaluate("(() => { const input = document.querySelector('#preview-sheets .pinyin-answer-input'); const item = input.closest('.pinyin-paren-item'); return input.value === '又来了' && parseFloat(item.style.getPropertyValue('--pinyin-answer-width')) >= 3; })()"), "Typed pinyin answers should survive the pre-print refresh and keep their individual value");
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'kai1men2jian4kang1'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'kāi mén jiàn kāng'");
   assert(await evaluate("(() => { const prompt = document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt'); const item = prompt.closest('.pinyin-paren-item'); const line = item.querySelector('.pinyin-paren-line'); const style = getComputedStyle(prompt); return prompt.textContent === 'kāi mén jiàn kāng' && Math.abs(parseFloat(style.fontSize) - 11) < 0.1 && style.overflow === 'visible' && item.classList.contains('is-wide-pinyin') && line.getBoundingClientRect().width > item.getBoundingClientRect().width + 6 && getComputedStyle(line).justifyContent === 'space-between'; })()"), "Four joined pinyin syllables should keep the selected font size, remain fully visible, and widen beyond the cell");
