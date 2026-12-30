@@ -221,9 +221,19 @@ export function autoTonePinyin(rawPinyin = "", word = "") {
   if (PINYIN_TONE_PATTERN.test(input)) return input;
   if (/\d/.test(input)) {
     const compact = input.replace(/\s+/g, "");
-    const numberedTokens = compact.match(/[a-zü]+[0-5]/gi);
-    if (numberedTokens && numberedTokens.join("").toLowerCase() === compact.toLowerCase()) {
-      return numberedTokens.map((token) => convertNumberedPinyin(token) || token).join(" ");
+    const tokens = compact.match(/[a-zü]+[0-5]?/gi);
+    if (tokens && tokens.join("").toLowerCase() === compact.toLowerCase()) {
+      const inferredTones = new Map();
+      for (const token of tokens) {
+        const match = /^([a-zü:]+)([0-5])$/i.exec(token);
+        if (match) inferredTones.set(pinyinBase(match[1]), Number(match[2]));
+      }
+      return tokens.map((token) => {
+        const converted = convertNumberedPinyin(token);
+        if (converted) return converted;
+        const key = pinyinBase(token);
+        return commonSyllableTones.get(key) || (inferredTones.has(key) ? applyPinyinTone(key, inferredTones.get(key)) : token);
+      }).join(" ");
     }
     const converted = input.split(/\s+/).map((token) => convertNumberedPinyin(token) || token).join(" ");
     if (converted !== input) return converted;

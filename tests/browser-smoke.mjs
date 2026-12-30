@@ -395,6 +395,9 @@ try {
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = ' '.repeat(32) + 'zhong1li4'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid').length === 2 && document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')[1].querySelector('.pinyin-paren-prompt')?.textContent === 'zhōng lì'");
   assert(await evaluate("(() => { const grids = [...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')]; const firstPagePrompts = [...grids[0].querySelectorAll('.pinyin-paren-prompt')]; const secondPageItems = [...grids[1].querySelectorAll('.pinyin-paren-item')]; return firstPagePrompts.length === 32 && firstPagePrompts.every((node) => node.textContent.trim() === '') && secondPageItems[0].querySelector('.pinyin-paren-prompt').textContent === 'zhōng lì' && secondPageItems.slice(1).every((item) => item.classList.contains('is-placeholder')); })()"), "Spaces should occupy individual booklet brackets and overflow to the second page after 32 positions");
+  await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'gong1gong'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt')?.textContent === 'gōng gōng'");
+  assert(await evaluate("document.querySelector('#preview-sheets .booklet-pinyin-paren-grid .pinyin-paren-prompt').textContent === 'gōng gōng'"), "Repeated joined gong input should receive tone marks and display completely");
 
   await evaluate("location.hash = '#/create/chinese/picture-writing'");
   await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");
