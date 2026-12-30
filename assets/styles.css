@@ -2256,7 +2256,8 @@ svg {
 
 .pinyin-paren-prompt.is-syllable-grid {
   display: grid;
-  grid-template-columns: repeat(var(--pinyin-syllable-count, 1), minmax(0, 1fr));
+  grid-template-columns: var(--pinyin-syllable-columns);
+  column-gap: 0.8mm;
   width: calc(var(--pinyin-answer-width, 2) * var(--pinyin-paren-answer-unit, 5.2mm));
   max-width: none;
   overflow: visible;
@@ -2282,7 +2283,8 @@ svg {
 
 .pinyin-paren-answer.is-syllable-grid {
   display: grid;
-  grid-template-columns: repeat(var(--pinyin-syllable-count, 1), minmax(0, 1fr));
+  grid-template-columns: var(--pinyin-syllable-columns);
+  column-gap: 0.8mm;
   width: calc(var(--pinyin-answer-width, 2) * var(--pinyin-paren-answer-unit, 5.2mm));
 }
 
