@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-92";
+} from "./generators.js?v=20261229-93";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1875,7 +1875,7 @@ function renderPinyinTianGrid(result, rows, booklet = false) {
 }
 
 function pinyinPromptUnits(prompt) {
-  return Array.from(prompt).reduce((total, character) => total + (character === " " ? 0.3 : /[ilI]/i.test(character) ? 0.35 : /[mw]/i.test(character) ? 0.8 : 0.58), 0);
+  return Array.from(prompt).reduce((total, character) => total + (character === " " ? 0.3 : /[iljI]/i.test(character) ? 0.28 : /[mw]/i.test(character) ? 0.76 : 0.5), 0);
 }
 
 function isWidePinyinPrompt(prompt) {
@@ -1886,6 +1886,16 @@ function pinyinPromptScale(units, booklet, fontScale) {
   if (!units) return 1;
   const available = (booklet ? 8.5 : 9.8) / Math.max(0.6, fontScale);
   return Math.min(1, Math.max(0.35, available / units));
+}
+
+function pinyinParenContentWidth(syllables, booklet, fontScale, promptScale = 1) {
+  if (!syllables.length) return 0;
+  const syllableGap = syllables.length > 1 ? 0.8 : 0;
+  const textUnits = syllables.reduce((total, syllable) => total + Math.max(0.6, pinyinPromptUnits(syllable)), 0);
+  const textWidth = textUnits * (booklet ? 11 : 10) * fontScale * promptScale / (96 / 25.4) + Math.max(0, syllables.length - 1) * syllableGap;
+  const answerGlyphWidth = (booklet ? 15 : 20) * fontScale / (96 / 25.4);
+  const minimumInputWidth = syllables.length > 1 ? syllables.length * answerGlyphWidth + (syllables.length - 1) * syllableGap : 0;
+  return Math.max(textWidth, minimumInputWidth);
 }
 
 function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, answerWidthUnit = 5.2, maxAnswerWidth = 18.5, fullAnswerWidth = 18.5, answerSlot = 0 } = {}) {
@@ -1905,9 +1915,7 @@ function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, a
   const promptUnits = pinyinPromptUnits(prompt);
   const widePinyin = isWidePinyinPrompt(prompt);
   const promptScale = widePinyin ? 1 : pinyinPromptScale(promptUnits, booklet, fontScale);
-  const textUnits = syllableCount > 1 ? syllableUnits.reduce((total, units) => total + units, 0) : promptUnits;
-  const syllableGap = syllableCount > 1 ? 0.8 : 0;
-  const promptWidth = textUnits * (booklet ? 11 : 10) * fontScale * promptScale / (96 / 25.4) + Math.max(0, syllableCount - 1) * syllableGap;
+  const promptWidth = pinyinParenContentWidth(syllables, booklet, fontScale, promptScale);
   const typedWidth = syllableCount > 1 ? Math.max(...answerValues.map((value) => Array.from(value).length)) : Array.from(answerValues[0]).length;
   const availableAnswerWidth = widePinyin ? fullAnswerWidth : maxAnswerWidth;
   const answerWidth = Math.min(availableAnswerWidth / answerWidthUnit, Math.max(2, characters.length, typedWidth, promptWidth / answerWidthUnit));
@@ -1943,8 +1951,7 @@ function paginatePinyinParenItems(items, columns, rowCount, { booklet = false, g
   const itemBlockWidth = (item) => {
     const prompt = String(item?.pinyin || "").trim();
     const syllables = prompt.split(/\s+/).filter(Boolean);
-    const units = syllables.length ? syllables.reduce((total, syllable) => total + Math.max(0.6, pinyinPromptUnits(syllable)), 0) : 0;
-    const promptWidth = units * (booklet ? 11 : 10) * scale / (96 / 25.4) + Math.max(0, syllables.length - 1) * 0.8;
+    const promptWidth = pinyinParenContentWidth(syllables, booklet, scale, 1);
     return promptWidth + glyphWidth;
   };
   const categoryWidths = new Map();
