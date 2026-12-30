@@ -6,3 +6,5 @@ verification-*
 Thumbs.db
 .workbuddy/
 修改清单.md
+data/
+.tmp-*

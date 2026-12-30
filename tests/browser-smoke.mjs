@@ -58,7 +58,13 @@ async function connect(url) {
     }
     if (message.method === "Runtime.exceptionThrown") browserErrors.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text);
     if (message.method === "Runtime.consoleAPICalled" && message.params.type === "error") browserErrors.push("console.error");
-    if (message.method === "Log.entryAdded" && message.params.entry.level === "error") browserErrors.push(message.params.entry.text);
+    if (message.method === "Log.entryAdded" && message.params.entry.level === "error") {
+      const entry = message.params.entry;
+      const url = entry.url || "";
+      // 未部署账号服务时，探测 /api/auth/me 必然返回 404，属预期行为，不计入错误。
+      const isAuthProbe = url.includes("/api/auth/me") && /404|502/.test(entry.text || "");
+      if (!isAuthProbe) browserErrors.push(entry.text);
+    }
   });
 }
 

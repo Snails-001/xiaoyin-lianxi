@@ -5,4 +5,29 @@ services:
     image: xiaoyin-practice:latest
     ports:
       - "127.0.0.1:${XIAOYIN_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: xiaoyin-practice-api:latest
+    environment:
+      API_HOST: "0.0.0.0"
+      API_PORT: "3000"
+      DATA_DIR: "/data"
+      # 部署在 HTTPS 后面时设为 true，会话 Cookie 会带上 Secure。
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      SESSION_TTL_HOURS: "${SESSION_TTL_HOURS:-720}"
+    volumes:
+      - xiaoyin-data:/data
+    # 不暴露端口：只允许 web 容器通过内部网络访问。
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+volumes:
+  xiaoyin-data:

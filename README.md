@@ -43,6 +43,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Port 8090
 
 项目仍保留一个可选的 Node.js 静态服务器。安装了 Node.js 20 或更高版本时，也可以运行 `node server.js` 启动，主要用于跨平台开发和自动化测试。
 
+### 账号与同步（可选）
+
+账号功能需要后端服务，启用后可以多人档案隔离（同一台电脑各自账号）和跨设备同步（不同设备登录同一账号看到同一份记录）。
+
+未部署后端时（`start.cmd`、`node server.js`、静态托管），网站照常可用，记录只保存在本机浏览器，也不会出现登录拦截。
+
+本地同时启动后端与前端：
+
+```powershell
+# 终端 1：账号服务（Node 22.5+，使用内置 node:sqlite，零 npm 依赖）
+npm run start:api
+
+# 终端 2：静态服务，把 /api 反代到上面的账号服务
+$env:API_ORIGIN="http://127.0.0.1:3000"
+node server.js
+```
+
+然后访问 <http://127.0.0.1:8080>。账号数据默认写入项目下的 `data/xiaoyin.db`。
+
+**访问控制**：检测到账号服务时，未登录可以浏览首页、科目列表和账号页，但不能进入生成器出题、不能保存或打印、不能查看记录。
+
 ### 使用 Docker 容器运行
 
 Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.com/products/docker-desktop/)；Linux 需要安装 Docker Engine 和 Compose 插件。基础镜像使用 `nginxinc/nginx-unprivileged:1.27-alpine`，默认从官方 `ghcr.io` 拉取并固定了 digest（`sha256:e234d4f7…`），不依赖 Docker Hub；容器内部端口为 `8080`。
@@ -96,6 +117,14 @@ docker compose up -d --build
 
 容器只提供静态文件，不保存用户数据；练习记录仍保存在访问者自己的浏览器 `localStorage` 中。
 
+启用账号功能后（`compose.yaml` 默认包含 `api` 服务），记录改为保存在账号中，跨设备登录可见。账号数据存放在 Docker 卷 `xiaoyin-data`，备份方式：
+
+```powershell
+docker compose stop api
+docker run --rm -v xiaoyin-data:/data -v ${PWD}:/backup alpine tar czf /backup/xiaoyin-data.tar.gz -C /data .
+docker compose start api
+```
+
 也可以把 `index.html`、`assets/` 和 `src/` 上传到任意静态托管平台（如 GitHub Pages、Cloudflare Pages、Netlify）。页面使用 Hash 路由，静态托管不需要额外的重写规则。
 
 ## 使用说明
@@ -123,6 +152,14 @@ node tests/browser-smoke.mjs
 
 如果 Edge 不在默认路径，可通过 `EDGE_PATH` 指定可执行文件。
 
+账号功能的端到端测试（访问控制、注册登录、记录隔离、本机记录迁移、跨设备同步）需要先启动后端与前端：
+
+```powershell
+npm run start:api                                   # 终端 1
+$env:API_ORIGIN="http://127.0.0.1:3000"; node server.js   # 终端 2
+$env:TEST_URL="http://127.0.0.1:8080"; npm run test:auth
+```
+
 ## 项目结构
 
 ```text
@@ -133,11 +170,15 @@ src/generators.js          数学、语文、英语与模板数据生成逻辑
 src/app.js                 路由、界面渲染、实时预览、打印与本地历史
 server.js                  零依赖静态文件服务器
 server.ps1                 Windows 自带 PowerShell 本地静态服务器
+server/api.js              账号与历史记录 API（node:sqlite，零 npm 依赖）
+Dockerfile.api             账号服务容器镜像
+src/auth.js                前端认证与云端记录接口封装
 Dockerfile / compose.yaml  容器镜像与一键启动配置
 nginx.conf                 Nginx 静态服务、压缩与安全响应头配置
 .dockerignore              容器构建时排除测试和开发文件
 tests/generators.test.mjs  生成逻辑单元测试
 tests/browser-smoke.mjs    无头 Edge 端到端冒烟测试
+tests/auth-smoke.mjs       账号功能端到端测试
 start.cmd                  Windows 一键启动脚本
 ```
 

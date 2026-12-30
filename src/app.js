@@ -9,6 +9,19 @@ import {
   pictureWritingScenes,
   templateList
 } from "./generators.js?v=20261229-93";
+import {
+  authState,
+  clearHistory as clearCloudHistory,
+  deleteHistoryItem as deleteCloudHistoryItem,
+  fetchHistory as fetchCloudHistory,
+  importHistoryItems,
+  isLoggedIn,
+  login as authLogin,
+  logout as authLogout,
+  probeAuth,
+  register as authRegister,
+  saveHistoryItem as saveCloudHistoryItem
+} from "./auth.js?v=20261229-93";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -26,7 +39,8 @@ const PAGE_TITLES = {
   chinese: "语文专项字帖 - 小印练习",
   english: "英语书写练习 - 小印练习",
   template: "空白打印模板 - 小印练习",
-  history: "我的记录 - 小印练习"
+  history: "我的记录 - 小印练习",
+  account: "账号 - 小印练习"
 };
 
 const TEMPLATE_THEMES = {
@@ -486,6 +500,7 @@ const state = {
   subjectConfigs,
   results: {},
   history: loadHistory(),
+  historyMode: "local", // "local" 未登录或后端不可用；"cloud" 已登录
   previewTimer: null
 };
 const pinyinAnswerDrafts = new Map();
@@ -559,6 +574,52 @@ function persistHistory() {
   return { ok: false, trimmed };
 }
 
+function clearLocalHistory() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 隐私模式下可能不可写，忽略即可
+  }
+}
+
+function isValidHistoryItem(item) {
+  return Boolean(
+    item &&
+    CATEGORIES.includes(item.category) &&
+    typeof item.id === "string" &&
+    item.config &&
+    typeof item.config === "object"
+  );
+}
+
+// 已登录时载入服务端记录；失败时退回本地记录，保证离线仍可用。
+async function syncHistoryFromCloud() {
+  if (!isLoggedIn()) {
+    state.historyMode = "local";
+    state.history = loadHistory();
+    return;
+  }
+  const items = await fetchCloudHistory();
+  if (!items) {
+    state.historyMode = "local";
+    state.history = loadHistory();
+    showToast("无法连接账号服务，已切换为本机记录");
+    return;
+  }
+  state.historyMode = "cloud";
+  state.history = items.filter(isValidHistoryItem);
+}
+
+// 登录成功后把本机记录导入当前账号，导入成功后清空本机，避免重复导入。
+async function migrateLocalHistoryToCloud() {
+  const local = loadHistory().filter(isValidHistoryItem);
+  if (!local.length) return 0;
+  const result = await importHistoryItems(local);
+  if (!result || !result.imported) return 0;
+  clearLocalHistory();
+  return result.imported;
+}
+
 let toastTimer;
 function showToast(message) {
   window.clearTimeout(toastTimer);
@@ -571,6 +632,7 @@ function parseRoute() {
   const raw = window.location.hash.replace(/^#\/?/, "").replace(/\/$/, "");
   if (!raw) return { name: "home" };
   if (raw === "history") return { name: "history" };
+  if (raw === "account") return { name: "account" };
   const hubMatch = raw.match(/^create\/(math|chinese|english)$/);
   if (hubMatch) return { name: "subject-hub", category: hubMatch[1] };
   const topicMatch = raw.match(/^create\/(math|chinese|english)\/([a-z-]+)$/);
@@ -593,7 +655,7 @@ function navigate(hash) {
 }
 
 function updateActiveNav(route) {
-  const active = route.name === "studio" || route.name === "subject-hub" ? route.category : route.name === "history" ? "history" : "home";
+  const active = route.name === "studio" || route.name === "subject-hub" ? route.category : route.name === "history" ? "history" : route.name === "account" ? "account" : "home";
   document.querySelectorAll("[data-nav]").forEach((link) => {
     const isActive = link.dataset.nav === active;
     link.classList.toggle("active", isActive);
@@ -651,9 +713,18 @@ function render() {
     document.title = PAGE_TITLES.history;
     app.innerHTML = renderHistoryPage();
     printRoot.innerHTML = "";
+  } else if (route.name === "account") {
+    document.title = PAGE_TITLES.account;
+    app.innerHTML = renderAccountPage();
+    printRoot.innerHTML = "";
   } else if (route.name === "subject-hub") {
     document.title = PAGE_TITLES[route.category];
     app.innerHTML = renderSubjectHub(route.category);
+    printRoot.innerHTML = "";
+  } else if (requiresAuth()) {
+    // 未登录时工作台不可用，但允许浏览到这一步。
+    document.title = "请先登录 - 小印练习";
+    app.innerHTML = renderLockedPage("练习纸生成器", "登录后即可出题、保存和打印练习纸。");
     printRoot.innerHTML = "";
   } else {
     const typeSpec = route.typeSlug ? resolveSubjectType(route.category, route.typeSlug) : null;
@@ -2592,6 +2663,10 @@ function applyControlValue(control, category) {
 function saveCurrentToHistory(silent = false) {
   const category = currentCategory();
   if (!category) return;
+  if (requiresAuth()) {
+    showToast("请先登录后再保存记录");
+    return;
+  }
   const result = state.results[category] || generateWorksheet(category, state.configs[category]);
   const entry = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -2602,6 +2677,19 @@ function saveCurrentToHistory(silent = false) {
   };
   state.history.unshift(entry);
   state.history = state.history.slice(0, 30);
+
+  if (state.historyMode === "cloud") {
+    saveCloudHistoryItem(entry).then((ok) => {
+      if (ok) {
+        if (!silent) showToast("已保存到“我的记录”");
+      } else {
+        state.history = state.history.filter((item) => item.id !== entry.id);
+        showToast("保存到账号失败，请检查网络后重试");
+      }
+    });
+    return;
+  }
+
   const status = persistHistory();
   if (!silent && status.ok) showToast(status.trimmed ? "存储空间不足，已移除最旧记录并保存" : "已保存到“我的记录”");
 }
@@ -2614,11 +2702,37 @@ function formatDate(value) {
   }
 }
 
+// 访问控制：仅当部署了账号服务时生效。
+// 后端不可用（静态托管、离线）时不做拦截，否则纯静态部署将完全无法使用。
+function requiresAuth() {
+  return authState.available && !isLoggedIn();
+}
+
+function renderLockedPage(title, description) {
+  return `
+    <div class="page-shell">
+      <div class="page-title-row"><div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(description)}</p></div></div>
+      <div class="empty-state">
+        <strong>请先登录</strong>
+        <p>登录后即可使用该功能。账号服务已启用，练习记录会保存在你的账号中。</p>
+        <a class="btn btn-primary" href="#/account">前往登录或注册</a>
+      </div>
+    </div>
+  `;
+}
+
 function renderHistoryPage() {
+  if (requiresAuth()) {
+    return renderLockedPage("我的记录", "登录后可以查看并恢复你保存的练习配置。");
+  }
+  const cloudMode = state.historyMode === "cloud";
+  const scopeText = cloudMode
+    ? `已同步到账号“${escapeHtml(authState.user?.displayName || authState.user?.username || "")}”，其他设备登录后也能看到。`
+    : "记录只存储在当前浏览器中。";
   return `
     <div class="page-shell">
       <div class="page-title-row">
-        <div><h1>我的记录</h1><p>最近保存的 ${state.history.length} 份练习配置。记录只存储在当前浏览器中。</p></div>
+        <div><h1>我的记录</h1><p>最近保存的 ${state.history.length} 份练习配置。${scopeText}</p></div>
         ${state.history.length ? `<button class="btn btn-outline" type="button" data-action="clear-history">清空全部记录</button>` : ""}
       </div>
       ${state.history.length ? `<div class="history-grid">${state.history.map((item) => `
@@ -2631,6 +2745,64 @@ function renderHistoryPage() {
       `).join("")}</div>` : `
         <div class="empty-state"><strong>还没有保存的记录</strong><p>在任意生成器中调整参数后，点击“保存到我的记录”即可在这里再次打开。</p><a class="btn btn-primary" href="#/create/math">去制作第一张练习纸</a></div>
       `}
+    </div>
+  `;
+}
+
+function renderAccountPage() {
+  if (!authState.available) {
+    return `
+      <div class="page-shell">
+        <div class="page-title-row"><div><h1>账号</h1><p>当前部署没有启用账号服务，练习记录只保存在本机浏览器中。</p></div></div>
+        <div class="empty-state">
+          <strong>未检测到账号服务</strong>
+          <p>需要多人档案隔离和跨设备同步时，请使用带后端的部署方式（见 README 的“账号与同步”一节）。</p>
+          <a class="btn btn-primary" href="#/history">查看本机记录</a>
+        </div>
+      </div>
+    `;
+  }
+
+  if (isLoggedIn()) {
+    const user = authState.user;
+    return `
+      <div class="page-shell">
+        <div class="page-title-row"><div><h1>账号</h1><p>练习记录保存在账号中，换一台设备登录同一账号即可看到。</p></div></div>
+        <div class="account-card">
+          <dl class="account-info">
+            <div><dt>用户名</dt><dd>${escapeHtml(user.username)}</dd></div>
+            <div><dt>显示名称</dt><dd>${escapeHtml(user.displayName || user.username)}</dd></div>
+            <div><dt>记录数量</dt><dd>${state.history.length} 份</dd></div>
+          </dl>
+          <div class="account-actions">
+            <a class="btn btn-outline" href="#/history">查看我的记录</a>
+            <button class="btn btn-outline" type="button" data-action="logout">退出登录</button>
+          </div>
+          <p class="account-hint">退出后本机恢复为本机记录模式，账号里的记录不会被删除。</p>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="page-shell">
+      <div class="page-title-row"><div><h1>账号</h1><p>登录后练习记录保存在账号里，可以在其他设备登录查看；不登录时记录只存在本机浏览器。</p></div></div>
+      <div class="account-grid">
+        <form class="account-card" data-auth-form="login">
+          <h2>登录</h2>
+          <label class="account-field"><span>用户名</span><input type="text" name="username" autocomplete="username" maxlength="24" required /></label>
+          <label class="account-field"><span>密码</span><input type="password" name="password" autocomplete="current-password" minlength="8" maxlength="128" required /></label>
+          <button class="btn btn-primary" type="submit">登录</button>
+        </form>
+        <form class="account-card" data-auth-form="register">
+          <h2>注册新账号</h2>
+          <label class="account-field"><span>用户名</span><input type="text" name="username" autocomplete="username" maxlength="24" required /></label>
+          <label class="account-field"><span>显示名称（可选）</span><input type="text" name="displayName" maxlength="24" /></label>
+          <label class="account-field"><span>密码（至少 8 位）</span><input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
+          <button class="btn btn-primary" type="submit">注册并登录</button>
+        </form>
+      </div>
+      <p class="account-hint">用户名可用中文、字母、数字和下划线，长度 2–24 位。登录或注册成功后，本机已有的记录会自动导入该账号。</p>
     </div>
   `;
 }
@@ -2717,18 +2889,73 @@ document.addEventListener("click", (event) => {
   } else if (action === "reset") {
     resetCurrentConfig();
   } else if (action === "delete-history") {
-    state.history = state.history.filter((entry) => entry.id !== actionButton.dataset.id);
-    persistHistory();
+    const targetId = actionButton.dataset.id;
+    state.history = state.history.filter((entry) => entry.id !== targetId);
+    if (state.historyMode === "cloud") {
+      deleteCloudHistoryItem(targetId).then((ok) => {
+        if (!ok) showToast("删除失败，请检查网络后重试");
+      });
+    } else {
+      persistHistory();
+    }
     render();
   } else if (action === "restore-history") {
     restoreHistoryItem(actionButton.dataset.id);
   } else if (action === "clear-history") {
-    if (window.confirm("确定清空全部本地练习记录吗？此操作无法撤销。")) {
+    const message = state.historyMode === "cloud"
+      ? "确定清空账号中的全部练习记录吗？此操作无法撤销。"
+      : "确定清空全部本地练习记录吗？此操作无法撤销。";
+    if (window.confirm(message)) {
       state.history = [];
-      persistHistory();
+      if (state.historyMode === "cloud") {
+        clearCloudHistory().then((ok) => {
+          if (!ok) showToast("清空失败，请检查网络后重试");
+        });
+      } else {
+        persistHistory();
+      }
       render();
     }
+  } else if (action === "logout") {
+    authLogout().then(async () => {
+      await syncHistoryFromCloud();
+      render();
+      showToast("已退出登录");
+    });
   }
+});
+
+document.addEventListener("submit", async (event) => {
+  const form = event.target.closest("[data-auth-form]");
+  if (!form) return;
+  event.preventDefault();
+
+  const mode = form.dataset.authForm;
+  const data = new FormData(form);
+  const username = String(data.get("username") || "").trim();
+  const password = String(data.get("password") || "");
+  const displayName = String(data.get("displayName") || "").trim();
+  if (!username || !password) {
+    showToast("请填写用户名和密码");
+    return;
+  }
+
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
+  const result = mode === "register"
+    ? await authRegister({ username, password, displayName })
+    : await authLogin({ username, password });
+  if (submitButton) submitButton.disabled = false;
+
+  if (!result.ok) {
+    showToast(result.error || "操作失败");
+    return;
+  }
+
+  const imported = await migrateLocalHistoryToCloud();
+  await syncHistoryFromCloud();
+  render();
+  showToast(imported ? `已登录，并导入 ${imported} 份本机记录` : "已登录");
 });
 
 document.addEventListener("change", (event) => {
@@ -2767,8 +2994,17 @@ document.addEventListener("keydown", (event) => {
   }
 });
 window.addEventListener("beforeprint", () => {
+  if (requiresAuth()) return;
   if (!printRootReady) renderPrintRoot();
   printRootReady = false;
 });
 
 render();
+
+// 启动后探测账号服务；可用且已登录时切换到云端记录。
+// 探测失败或未部署后端时保持本机模式，不影响离线使用。
+probeAuth().then(async () => {
+  if (isLoggedIn()) await syncHistoryFromCloud();
+  const route = parseRoute();
+  if (route.name === "history" || route.name === "account") render();
+});

@@ -10,6 +10,9 @@ const gzipAsync = promisify(gzip);
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 8080);
 const host = process.env.HOST || "127.0.0.1";
+// 本地开发时把 /api 反代到 server/api.js；未配置 API_ORIGIN 时不反代，
+// /api 一律返回 404，前端据此退回纯本机模式（等价于静态托管）。
+const apiOrigin = process.env.API_ORIGIN || "";
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -52,13 +55,63 @@ const makeEtag = (info) => `W/"${info.size.toString(16)}-${Math.floor(info.mtime
 
 const server = http.createServer(async (request, response) => {
   const method = (request.method || "GET").toUpperCase();
+  const requestUrl = request.url || "/";
+
+  // /api 交给账号服务处理，同源转发以保持会话 Cookie 可用。
+  if (requestUrl === "/api" || requestUrl.startsWith("/api/") || requestUrl.startsWith("/api?")) {
+    if (!apiOrigin) {
+      response.writeHead(404, { ...securityHeaders, "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "未启用账号服务" }));
+      return;
+    }
+    if (method === "OPTIONS") {
+      response.writeHead(405, { ...securityHeaders, Allow: "GET, HEAD, POST, DELETE" });
+      response.end();
+      return;
+    }
+    let target;
+    try {
+      target = new URL(requestUrl, apiOrigin);
+    } catch {
+      response.writeHead(400, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
+      response.end("Bad Request");
+      return;
+    }
+    const upstream = http.request(
+      {
+        protocol: target.protocol,
+        hostname: target.hostname,
+        port: target.port,
+        path: target.pathname + target.search,
+        method,
+        headers: { ...request.headers, host: target.host }
+      },
+      (upstreamResponse) => {
+        const headers = { ...upstreamResponse.headers };
+        delete headers["transfer-encoding"];
+        response.writeHead(upstreamResponse.statusCode || 502, headers);
+        upstreamResponse.pipe(response);
+      }
+    );
+    upstream.on("error", () => {
+      if (response.headersSent) {
+        response.destroy();
+        return;
+      }
+      response.writeHead(502, { ...securityHeaders, "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "账号服务未启动" }));
+    });
+    request.pipe(upstream);
+    return;
+  }
+
   if (method !== "GET" && method !== "HEAD") {
     response.writeHead(405, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8", Allow: "GET, HEAD" });
     response.end("Method Not Allowed");
     return;
   }
 
-  const target = resolveRequestPath(request.url || "/");
+  const target = resolveRequestPath(requestUrl);
   if (!target) {
     response.writeHead(403, { ...securityHeaders, "Content-Type": "text/plain; charset=utf-8" });
     response.end(method === "HEAD" ? undefined : "Forbidden");
