@@ -2050,23 +2050,22 @@ svg {
   flex: 0 0 auto;
 }
 
-.pinyin-writing-grid {
-  display: grid;
+.pinyin-writing-list {
+  display: flex;
   flex: 1 1 auto;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 3mm 8mm;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pinyin-writing-row-gap, 2mm);
   min-height: 0;
-  padding: 4mm 0 5mm;
 }
 
-.pinyin-writing-item {
+.pinyin-writing-row {
   display: flex;
   min-width: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.5mm;
+  gap: 1.2mm;
 }
 
 .pinyin-writing-syllables,
@@ -2112,6 +2111,82 @@ svg {
   font-size: calc(9px * var(--font-scale, 1));
   line-height: 1.25;
   text-align: center;
+}
+
+.pinyin-writing-row.is-placeholder .pinyin-writing-syllables,
+.pinyin-writing-row.is-placeholder .pinyin-writing-hint {
+  visibility: hidden;
+}
+
+.pinyin-paren-grid {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(var(--pinyin-paren-columns, 6), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  column-gap: 4mm;
+  row-gap: var(--pinyin-paren-row-gap, 2mm);
+  min-height: 0;
+}
+
+.pinyin-paren-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1mm;
+  overflow: hidden;
+}
+
+.pinyin-paren-prompt {
+  max-width: 100%;
+  overflow: hidden;
+  color: #4e6258;
+  font-family: Arial, sans-serif;
+  font-size: calc(10px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinyin-paren-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--pinyin-paren-height, 16mm);
+  color: #4f5a54;
+  font-family: var(--serif);
+  font-size: calc(22px * var(--font-scale, 1));
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pinyin-paren-answer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--pinyin-answer-width, 2) * 5.2mm);
+  height: 100%;
+  color: #b7c1bb;
+  font-family: var(--serif);
+  font-size: calc(20px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
+}
+
+.pinyin-paren-hint {
+  max-width: 100%;
+  overflow: hidden;
+  color: #74817a;
+  font-size: calc(7px * var(--font-scale, 1));
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinyin-paren-item.is-placeholder .pinyin-paren-prompt,
+.pinyin-paren-item.is-placeholder .pinyin-paren-hint {
+  visibility: hidden;
 }
 
 .cells-10,
@@ -3477,33 +3552,50 @@ svg {
   gap: var(--booklet-row-gap, 1.2mm);
 }
 
-.booklet-pinyin-writing-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 3mm;
+.booklet-pinyin-writing-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--pinyin-writing-row-gap, 2mm);
   height: 146mm;
 }
 
-.booklet-pinyin-writing-grid .pinyin-writing-item {
-  gap: 1mm;
-}
-
-.booklet-pinyin-writing-grid .pinyin-writing-syllables {
-  font-size: calc(8px * var(--font-scale, 1));
-}
-
-.booklet-pinyin-writing-grid .pinyin-writing-cells {
+.booklet-pinyin-writing-list .pinyin-writing-row {
   gap: 0.8mm;
 }
 
-.booklet-pinyin-writing-grid .pinyin-writing-cells .grid-cell {
+.booklet-pinyin-writing-list .pinyin-writing-syllables {
+  font-size: calc(8px * var(--font-scale, 1));
+}
+
+.booklet-pinyin-writing-list .pinyin-writing-cells {
+  gap: 0.8mm;
+}
+
+.booklet-pinyin-writing-list .pinyin-writing-cells .grid-cell {
   width: var(--pinyin-writing-cell, 14mm);
   height: var(--pinyin-writing-cell, 14mm);
 }
 
-.booklet-pinyin-writing-grid .pinyin-writing-hint {
+.booklet-pinyin-writing-list .pinyin-writing-hint {
   font-size: calc(7px * var(--font-scale, 1));
+}
+
+.booklet-pinyin-paren-grid {
+  height: 146mm;
+  column-gap: 2mm;
+}
+
+.booklet-pinyin-paren-grid .pinyin-paren-prompt {
+  font-size: calc(8px * var(--font-scale, 1));
+}
+
+.booklet-pinyin-paren-grid .pinyin-paren-line {
+  font-size: calc(16px * var(--font-scale, 1));
+}
+
+.booklet-pinyin-paren-grid .pinyin-paren-answer {
+  font-size: calc(15px * var(--font-scale, 1));
 }
 
 .booklet-page .char-row {

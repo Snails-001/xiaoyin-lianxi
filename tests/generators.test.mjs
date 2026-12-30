@@ -308,6 +308,11 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.deepEqual(custom.pages.flat().map((item) => item.pinyin), ["péng you", "xué xiào"]);
   assert.equal(custom.showWord, true);
   assert.equal(custom.showAnswer, true);
+
+  const parentheses = generateChinese({ preset: "pinyin-writing", gridStyle: "paren", rowsPerPage: 8 });
+  assert.equal(parentheses.gridStyle, "paren");
+  assert.equal(parentheses.pages.length, 1);
+  assert.equal(parentheses.total, 16);
 });
 
 test("一年级看图写话随机分配原创场景并支持引导与横线模式", () => {

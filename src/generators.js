@@ -1307,15 +1307,16 @@ export function generateChinese(config = {}) {
   const traceCount = Math.min(cells, Math.max(0, Number(config.traceCount ?? 2)));
   const rowsPerPage = Math.min(pinyinWriting ? 12 : 9, Math.max(4, Number(config.rowsPerPage) || (pinyinWriting ? 8 : 7)));
   const lines = (items.length ? items : [{ char: "天", pinyin: "tiān", word: "天空" }]);
+  const perPage = pinyinWriting && config.gridStyle === "paren" ? rowsPerPage * 6 : rowsPerPage;
   const pages = [];
-  for (let index = 0; index < lines.length; index += rowsPerPage) {
-    pages.push(lines.slice(index, index + rowsPerPage));
+  for (let index = 0; index < lines.length; index += perPage) {
+    pages.push(lines.slice(index, index + perPage));
   }
   return {
     category: "chinese",
     kind: pinyinWriting ? "pinyinWriting" : "copybook",
     title: String(config.title || "").trim() || defaultTitles[config.preset] || "汉字书写练习",
-    gridStyle: ["tian", "mi", "square"].includes(config.gridStyle) ? config.gridStyle : "tian",
+    gridStyle: ["tian", "mi", "square", "paren"].includes(config.gridStyle) ? config.gridStyle : "tian",
     cellsPerRow: cells,
     traceCount,
     rowsPerPage,
