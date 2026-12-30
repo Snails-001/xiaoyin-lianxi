@@ -2238,6 +2238,16 @@ svg {
   white-space: nowrap;
 }
 
+.pinyin-paren-item.is-wide-pinyin {
+  overflow: visible;
+}
+
+.pinyin-paren-item.is-wide-pinyin .pinyin-paren-line {
+  width: calc(100% + 2mm);
+  margin-inline: -1mm;
+  justify-content: space-between;
+}
+
 .pinyin-paren-answer {
   display: inline-flex;
   align-items: center;
