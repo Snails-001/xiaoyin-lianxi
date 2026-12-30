@@ -321,7 +321,7 @@ try {
 
   await evaluate("location.hash = '#/create/chinese'");
   await waitFor("document.querySelectorAll('.math-type-card').length === 7");
-  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,看拼音写字（自定义）,看图写话（一年级）,自定义字帖'"), "Chinese hub should list seven independent worksheet pages including pinyin writing");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,看拼音写字,看图写话（一年级）,自定义字帖'"), "Chinese hub should list seven independent worksheet pages including pinyin writing");
   await evaluate("location.hash = '#/create/chinese/nature'");
   await waitFor("document.querySelectorAll('#preview-sheets .char-row').length === 8");
   assert(await evaluate("document.querySelector('#preview-title').textContent === '自然与季节字帖' && document.querySelector('[data-config=\"content\"]').value.includes('春')"), "Nature page should load its own default Chinese content");
@@ -351,7 +351,7 @@ try {
   await waitFor("document.querySelectorAll('#preview-sheets .sheet-page').length === 2");
 
   await evaluate("location.hash = '#/create/chinese/pinyin-writing'");
-  await waitFor("document.querySelector('#preview-title').textContent === '自定义看拼音写字' && document.querySelectorAll('#preview-sheets .pinyin-tian-grid').length === 1");
+  await waitFor("document.querySelector('#preview-title').textContent === '看拼音写字' && document.querySelectorAll('#preview-sheets .pinyin-tian-grid').length === 1");
   assert(await evaluate("(() => { const sheet = document.querySelector('#preview-sheets .pinyin-writing-sheet'); const grid = sheet.querySelector('.pinyin-tian-grid'); const pair = grid.querySelector('.pinyin-tian-pair'); const prompt = pair.querySelector('.pinyin-tian-prompt'); const cell = pair.querySelector('.grid-cell'); const mm = 25.4 / 96; return grid.querySelectorAll('.pinyin-tian-pair').length === 143 && grid.querySelectorAll('.pinyin-tian-pair:not(.is-placeholder)').length === 26 && prompt.textContent === 'tiān' && Math.abs(pair.getBoundingClientRect().width * mm - 14) < 0.1 && Math.abs(pair.getBoundingClientRect().height * mm - 22) < 0.1 && Math.abs(prompt.getBoundingClientRect().height * mm - 8) < 0.1 && Math.abs(cell.getBoundingClientRect().height * mm - 14) < 0.1 && getComputedStyle(grid).gridTemplateColumns.split(' ').length === 13 && getComputedStyle(grid).gridTemplateRows.split(' ').length === 11 && sheet.querySelectorAll('.pinyin-answer').length === 0 && sheet.scrollHeight <= sheet.clientHeight + 2; })()"), "Tianzi writing should render 14 by 14 millimetre squares with 8 by 14 millimetre pinyin bars across 13 columns and 11 rows");
   assert(await evaluate("[...document.querySelectorAll('input[name=\"gridStyle\"]')].map((node) => node.value + ':' + node.parentElement.textContent.trim()).join(',') === 'tian:田字格,mi:米字格,square:方格,paren:括号格'"), "Pinyin writing should offer the parentheses grid style");
   await evaluate(`(() => { const node = document.querySelector('input[name="gridStyle"][value="paren"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -385,7 +385,7 @@ try {
   await evaluate("location.hash = '#/create/chinese/pinyin-writing-custom'");
   // 上一段用例与本段现在共用同一个类型状态桶，先把开关与版式复位，避免上一段的答案/提示/小册子状态泄漏。
   await evaluate(`(() => { for (const key of ['showAnswer', 'showWord']) { const node = document.querySelector('[data-config="' + key + '"]'); if (node && node.checked) { node.checked = false; node.dispatchEvent(new Event('change', { bubbles: true })); } } const layout = document.querySelector('[data-config="printLayout"]'); if (layout) { layout.value = 'standard'; layout.dispatchEvent(new Event('change', { bubbles: true })); } const size = document.querySelector('[data-config="parenSize"]'); if (size) { size.value = '18'; size.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
-  await waitFor("document.querySelector('#preview-title').textContent === '自定义看拼音写字' && document.querySelector('[data-config=\"content\"]') !== null");
+  await waitFor("document.querySelector('#preview-title').textContent === '看拼音写字' && document.querySelector('[data-config=\"content\"]') !== null");
   await evaluate(`(() => { const node = document.querySelector('[data-config="content"]'); node.value = '朋友|peng you|一起学习、玩耍的人\\n学校|xue2 xiao4|学习的地方\\n苹果||水果'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .pinyin-tian-pair:not(.is-placeholder)').length === 6");
   assert(await evaluate("[...document.querySelectorAll('#preview-sheets .pinyin-tian-pair:not(.is-placeholder) .pinyin-tian-prompt')].map((node) => node.textContent).join(' ') === 'péng you xué xiào píng guǒ' && document.querySelectorAll('#preview-sheets .pinyin-tian-pair').length === 143 && document.querySelectorAll('#preview-sheets .pinyin-answer').length === 0"), "Custom pinyin writing should auto-add tones and fill the remaining Tianzi grid with blank pinyin cells");

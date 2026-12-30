@@ -310,7 +310,7 @@ test("看拼音写字支持内置题库、自定义内容和提示开关", () =>
   assert.equal(autoTonePinyin("kai1men2jian4kang1"), "kāi mén jiàn kāng");
   const custom = generateChinese({ preset: "pinyin-writing-custom", content: "朋友|peng you|一起学习、玩耍的人\n学校|xue2 xiao4|学习的地方", rowsPerPage: 6, showWord: true, showAnswer: true });
   assert.equal(custom.kind, "pinyinWriting");
-  assert.equal(custom.title, "自定义看拼音写字");
+  assert.equal(custom.title, "看拼音写字");
   assert.equal(custom.total, 2);
   assert.deepEqual(custom.pages.flat().map((item) => item.pinyin), ["péng you", "xué xiào"]);
   assert.equal(custom.showWord, true);

@@ -163,7 +163,7 @@ const CHINESE_TYPES = [
   { slug: "nature", preset: "nature", name: "自然与季节字帖", symbol: "春", description: "春夏秋冬、风雨花草等自然主题汉字。" },
   { slug: "numbers", preset: "numbers", name: "数字与方位字帖", symbol: "数", description: "一到三、上下左右中等数字与方位字。" },
   { slug: "words", preset: "words", name: "常用双字词字帖", symbol: "词", description: "朋友、学校、老师、阅读等常用双字词。" },
-  { slug: "pinyin-writing-custom", preset: "pinyin-writing-custom", name: "看拼音写字（自定义）", symbol: "写", description: "内置 16 组词语，开箱即可打印；内容可直接修改，也可清空后自行输入词语、拼音和提示语。" },
+  { slug: "pinyin-writing-custom", preset: "pinyin-writing-custom", name: "看拼音写字", symbol: "拼", description: "内置 16 组词语，开箱即可打印；内容可直接修改，也可清空后自行输入词语、拼音和提示语。" },
   { slug: "picture-writing", preset: "picture-writing", name: "看图写话（一年级）", symbol: "图", description: "原创生活场景配四要素引导、词语宝库和写话方格。" },
   { slug: "custom", preset: "custom", name: "自定义字帖", symbol: "写", description: "自行输入汉字、词语、拼音和组词，适合姓名与听写练习。" }
 ];
@@ -229,7 +229,7 @@ function getMathPresetSlug(type, operations) {
   return (type.presets.find((preset) => [...preset.operations].sort().join(",") === signature) || type.presets[0]).slug;
 }
 
-// 已下线的类型别名：旧链接与旧记录里的 "pinyin-writing" 归到自定义看拼音写字，
+// 已下线的类型别名：旧链接与旧记录里的 "pinyin-writing" 归到看拼音写字，
 // 避免 resolveChineseType 找不到时静默回落到基础汉字字帖。
 const LEGACY_CHINESE_SLUGS = { "pinyin-writing": "pinyin-writing-custom" };
 
@@ -2144,7 +2144,7 @@ function imposeBookletPages(rawPages, duplex = "double") {
 }
 
 function renderChineseBookletSheets(result, config) {
-  const coverSymbol = result.kind === "pictureWriting" ? "图" : result.kind === "pinyinWriting" ? config.preset === "pinyin-writing-custom" ? "写" : "拼" : "字";
+  const coverSymbol = result.kind === "pictureWriting" ? "图" : result.kind === "pinyinWriting" ? "拼" : "字";
   const fontStyle = `--font-scale:${getFontScale(config)};--content-weight:${getFontWeight(config)}`;
   const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol, fontStyle, config.showMeta !== false)] : [];
 

@@ -1407,7 +1407,7 @@ export function getPinyinParenRowCount(rowsPerPage, showWord = false, fontScale 
 export function generateChinese(config = {}) {
   const preset = chinesePresets[config.preset];
   const pinyinWriting = config.preset === "pinyin-writing" || config.preset === "pinyin-writing-custom";
-  const defaultTitles = { basic: "一年级基础字帖", nature: "自然与季节字帖", numbers: "数字与方位字帖", words: "常用双字词字帖", "pinyin-writing": "看拼音写字", "pinyin-writing-custom": "自定义看拼音写字", custom: "自定义汉字字帖" };
+  const defaultTitles = { basic: "一年级基础字帖", nature: "自然与季节字帖", numbers: "数字与方位字帖", words: "常用双字词字帖", "pinyin-writing": "看拼音写字", "pinyin-writing-custom": "看拼音写字", custom: "自定义汉字字帖" };
   const content = String(config.content ?? preset?.content ?? chinesePresets.basic.content);
   const items = parseChineseContent(content, pinyinWriting);
   const cells = Math.min(12, Math.max(5, Number(config.cellsPerRow) || 8));
