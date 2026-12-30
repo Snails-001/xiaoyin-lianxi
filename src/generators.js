@@ -277,12 +277,10 @@ function toneJoinedPinyin(value) {
   return result?.parts || null;
 }
 
-function formatJoinedPinyin(parts) {
-  const explicitTones = new Map(parts.filter((part) => part.tone !== null).map((part) => [part.base, part.tone]));
+function formatJoinedPinyin(parts, useDefaults = false) {
   return parts.map(({ base, tone }) => {
     if (tone !== null) return applyPinyinTone(base, tone);
-    if (explicitTones.has(base)) return applyPinyinTone(base, explicitTones.get(base));
-    return commonSyllableTones.get(base) || base;
+    return useDefaults ? commonSyllableTones.get(base) || base.replace(/v/g, "ü") : base.replace(/v/g, "ü");
   }).join(" ");
 }
 
@@ -301,14 +299,14 @@ export function autoTonePinyin(rawPinyin = "", word = "") {
   if (dictionary && compactInput === pinyinBase(dictionary.replace(/\s+/g, ""))) return dictionary;
   if (!/\s/.test(input)) {
     const joined = toneJoinedPinyin(input);
-    if (joined?.length > 1) return formatJoinedPinyin(joined);
+    if (joined?.length > 1) return formatJoinedPinyin(joined, Boolean(String(word || "").trim()));
   }
   const syllables = input.split(/\s+/).filter(Boolean);
   if (syllables.length === 1 && syllables[0].length > 5) {
     const characterPinyin = Array.from(word || "").map((character) => commonPinyin[character]).filter(Boolean);
     if (characterPinyin.length === Array.from(word || "").length && pinyinBase(syllables[0]) === characterPinyin.map(pinyinBase).join("")) return characterPinyin.join(" ");
   }
-  return syllables.map((syllable) => commonSyllableTones.get(pinyinBase(syllable)) || syllable).join(" ");
+  return syllables.map((syllable) => String(word || "").trim() ? commonSyllableTones.get(pinyinBase(syllable)) || syllable : syllable).join(" ");
 }
 
 export const englishPresets = {
