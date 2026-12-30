@@ -7,7 +7,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-62";
+} from "./generators.js?v=20261229-63";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -148,6 +148,8 @@ const CHINESE_TYPES = [
   { slug: "nature", preset: "nature", name: "自然与季节字帖", symbol: "春", description: "春夏秋冬、风雨花草等自然主题汉字。" },
   { slug: "numbers", preset: "numbers", name: "数字与方位字帖", symbol: "数", description: "一到三、上下左右中等数字与方位字。" },
   { slug: "words", preset: "words", name: "常用双字词字帖", symbol: "词", description: "朋友、学校、老师、阅读等常用双字词。" },
+  { slug: "pinyin-writing", preset: "pinyin-writing", name: "看拼音写字", symbol: "拼", description: "根据拼音在田字格中写汉字，可设置提示、组词提示和答案显示。" },
+  { slug: "pinyin-writing-custom", preset: "pinyin-writing-custom", name: "看拼音写字（自定义）", symbol: "写", description: "自行输入词语、拼音和提示语，生成看拼音写字练习。" },
   { slug: "picture-writing", preset: "picture-writing", name: "看图写话（一年级）", symbol: "图", description: "原创生活场景配四要素引导、词语宝库和写话方格。" },
   { slug: "custom", preset: "custom", name: "自定义字帖", symbol: "写", description: "自行输入汉字、词语、拼音和组词，适合姓名与听写练习。" }
 ];
@@ -270,17 +272,19 @@ function defaultConfig(category, subjectType = null) {
   }
   if (category === "chinese") {
     const type = resolveChineseType(subjectType);
+    const pinyinWriting = type.slug === "pinyin-writing" || type.slug === "pinyin-writing-custom";
     return {
       title: "",
       topicType: type.slug,
       preset: type.preset,
-      content: type.preset === "custom" ? "" : chinesePresets[type.preset]?.content || "",
+      content: type.preset === "custom" || type.preset === "pinyin-writing-custom" ? "" : chinesePresets[type.preset]?.content || "",
       gridStyle: "tian",
       cellsPerRow: 8,
-      traceCount: 2,
-      rowsPerPage: 7,
+      traceCount: pinyinWriting ? 0 : 2,
+      rowsPerPage: pinyinWriting ? 8 : 7,
       showPinyin: true,
-      showWord: true,
+      showWord: pinyinWriting ? false : true,
+      showAnswer: false,
       showMeta: true,
       pictureMode: "guided",
       writingStyle: "square",
@@ -367,6 +371,11 @@ function normalizeConfig(category, value = {}, subjectType = null) {
   if (category === "chinese") {
     const type = resolveChineseType(subjectType || value.topicType || value.preset);
     const merged = { ...defaultConfig("chinese", type), ...value, topicType: type.slug, preset: type.preset };
+    if (type.slug === "pinyin-writing" || type.slug === "pinyin-writing-custom") {
+      merged.rowsPerPage = [6, 8, 10, 12].includes(Number(merged.rowsPerPage)) ? Number(merged.rowsPerPage) : 8;
+      merged.showWord = merged.showWord === true;
+      merged.showAnswer = merged.showAnswer === true;
+    }
     return normalizeFontFields(merged);
   }
   if (category === "english") {
@@ -664,7 +673,7 @@ function render() {
 function renderHome() {
   const features = [
     ["算", "口算即时生成", "自选加减乘除、连加连减、时间换算与认识钟表，按难度和题量自由组合。"],
-    ["格", "中文字帖排版", "支持田字格、米字格和方格，自动生成拼音、例字、描红与留白位置。"],
+    ["格", "中文字帖排版", "支持田字格、米字格、方格与看拼音写字，自动生成拼音、例字、提示和留白位置。"],
     ["Aa", "英语书写训练", "字母、高频词、颜色词或自定义短句，标准四线三格支持多遍描红。"],
     ["纸", "10 种常用纸面", "田字格、横线、点阵、作文纸和笔记模板，纸色、线条、边框与水印均可调整。"],
     ["印", "A4 直接打印", "实时预览成品版式，一键打开打印窗口，也可在打印对话框中保存为 PDF。"],
@@ -673,7 +682,7 @@ function renderHome() {
 
   const categories = [
     ["01", "数学练习", "口算、连加连减、时间单位换算、认识钟表与表内乘除。", "math", "＋"],
-    ["02", "语文练习", "汉字字帖、拼音例词与一年级看图写话，适合每日语文训练。", "chinese", "字"],
+    ["02", "语文练习", "汉字字帖、看拼音写字、拼音例词与一年级看图写话，适合每日语文训练。", "chinese", "字"],
     ["03", "英语书写", "从 26 个字母到日常短句，练习标准四线三格。", "english", "Aa"],
     ["04", "打印模板", "作文纸、笔记纸、错题本等常用 A4 模板。", "template", "纸"]
   ];
@@ -808,7 +817,7 @@ function renderFooter() {
 function renderSubjectHub(category) {
   const info = {
     math: { label: "数学专项练习", title: "选择一种题型开始制作", intro: "七种练习页面覆盖加减、连加连减、时间换算、钟表、乘除法和18类一年级应用题，打开后即可调整题型、题量、版式并打印 A4 练习纸。", facts: [["7", "种数学练习"], ["18", "类应用题"], ["A4", "自动排版"]] },
-    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "六种语文练习分别使用独立页面，包含字帖、描红、拼音例词和一年级看图写话。", facts: [["6", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
+    chinese: { label: "语文专项字帖", title: "选择一种字帖类型", intro: "八种语文练习分别使用独立页面，包含字帖、看拼音写字、自定义看拼音写字、描红、拼音例词和一年级看图写话。", facts: [["8", "种语文类型"], ["3", "种格线"], ["原创", "写话场景"]] },
     english: { label: "英语书写练习", title: "选择一种书写内容", intro: "五种英语练习统一采用四线三格，字母书写卡片可切换大写与小写，并支持多遍描红和自定义内容。", facts: [["5", "种英语类型"], ["四线", "三格"], ["自定义", "内容"]] }
   }[category];
   const types = SUBJECT_TYPES[category];
@@ -910,7 +919,7 @@ function renderConfigPanel(category, config, typeSpec = null) {
   let panel = renderTemplateConfig(config);
   if (category === "math") panel = renderMathConfig(config, typeSpec);
   else if (category === "chinese") {
-    panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : renderChineseConfig(config, typeSpec);
+    panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : typeSpec.slug.startsWith("pinyin-writing") ? renderPinyinWritingConfig(config, typeSpec) : renderChineseConfig(config, typeSpec);
     panel += renderPrintLayoutConfig(config);
   }
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
@@ -1028,6 +1037,29 @@ function renderChineseConfig(config, typeSpec) {
       <label class="field"><span class="field-label">每页行数</span><select class="select" data-config="rowsPerPage" data-type="number">${[6, 7, 8, 9].map((value) => `<option value="${value}" ${config.rowsPerPage === value ? "selected" : ""}>${value} 行</option>`).join("")}</select></label>
       ${toggleRow("showPinyin", "显示拼音", "在例字上方显示拼音", config.showPinyin)}
       ${toggleRow("showWord", "显示例词", "在例字下方显示组词", config.showWord)}
+    </section>
+  `;
+}
+
+function renderPinyinWritingConfig(config, typeSpec) {
+  const custom = typeSpec.slug === "pinyin-writing-custom";
+  return `
+    <section class="config-section">
+      <h2>字帖信息</h2>
+      ${titleField(config, custom ? "例如：我的看拼音写字练习" : "例如：今日看拼音写字")}
+      ${toggleRow("showMeta", "打印姓名栏", "显示姓名、日期和用时横线", config.showMeta)}
+    </section>
+    <section class="config-section">
+      <h2>${custom ? "自定义内容" : "练习内容"}</h2>
+      <label class="field"><span class="field-label">看拼音写字内容 <small>每行一题，可直接修改</small></span><textarea class="textarea" data-config="content" spellcheck="false" placeholder="朋友|peng you|一起学习、玩耍的人&#10;学校|xue2 xiao4|学习的地方">${escapeHtml(config.content)}</textarea><p class="input-help">格式：汉字或词语｜拼音｜提示语。自动补声调：peng you → péng you，xue2 xiao4 → xué xiào；多字词语的拼音用空格分开。</p></label>
+    </section>
+    <section class="config-section">
+      <h2>格线与提示</h2>
+      <div class="field"><span class="field-label">格线类型</span><div class="chip-group">${choiceChip({ name: "gridStyle", value: "tian", label: "田字格", checked: config.gridStyle === "tian", type: "radio" })}${choiceChip({ name: "gridStyle", value: "mi", label: "米字格", checked: config.gridStyle === "mi", type: "radio" })}${choiceChip({ name: "gridStyle", value: "square", label: "方格", checked: config.gridStyle === "square", type: "radio" })}</div></div>
+      <label class="field"><span class="field-label">每页题数</span><select class="select" data-config="rowsPerPage" data-type="number">${[6, 8, 10, 12].map((value) => `<option value="${value}" ${Number(config.rowsPerPage) === value ? "selected" : ""}>${value} 题</option>`).join("")}</select></label>
+      ${toggleRow("showWord", "显示提示语", "在题目下方显示词语或意义提示", config.showWord === true)}
+      ${toggleRow("showAnswer", "显示答案", "在空格中浅色显示正确汉字，便于核对", config.showAnswer === true)}
+      <p class="input-help">拼音始终显示；关闭答案时可作为听写或看拼音写字练习。</p>
     </section>
   `;
 }
@@ -1760,6 +1792,28 @@ function renderCopybookBookletContent(result, rows, pageIndex, fontStyle = "", s
   `, "booklet-copy-page", fontStyle);
 }
 
+function renderPinyinWritingItem(item, result, booklet = false) {
+  const characters = Array.from(item.char || "");
+  const syllables = String(item.pinyin || "").trim().split(/\s+/).filter(Boolean);
+  const cellSize = booklet ? 14 : 17;
+  const cells = characters.map((character) => `<div class="grid-cell ${result.gridStyle}">${result.showAnswer ? `<span class="pinyin-answer">${escapeHtml(character)}</span>` : ""}</div>`).join("");
+  const prompts = characters.map((_, index) => `<span>${escapeHtml(syllables[index] || (characters.length === 1 ? syllables.join(" ") : ""))}</span>`).join("");
+  return `
+    <div class="pinyin-writing-item" style="--pinyin-writing-count:${characters.length};--pinyin-writing-cell:${cellSize}mm">
+      <div class="pinyin-writing-syllables">${prompts}</div>
+      <div class="pinyin-writing-cells">${cells}</div>
+      ${result.showWord && item.word ? `<div class="pinyin-writing-hint">${escapeHtml(item.word)}</div>` : ""}
+    </div>
+  `;
+}
+
+function renderPinyinWritingBookletContent(result, rows, fontStyle = "", showMeta = true) {
+  return renderBookletPageFrame(`
+    ${renderBookletPageHeader(result.title, showMeta)}
+    <div class="booklet-pinyin-writing-grid">${rows.map((item) => renderPinyinWritingItem(item, result, true)).join("")}</div>
+  `, "booklet-copy-page booklet-pinyin-writing-page", fontStyle);
+}
+
 function imposeBookletPages(rawPages, duplex = "double") {
   const logicalTotal = rawPages.length;
   const numbered = rawPages.map((page, index) => page.replaceAll("{{PAGE}}", String(index + 1)).replaceAll("{{TOTAL}}", String(logicalTotal)).replaceAll("{{PAGE_PAD}}", String(index + 1).padStart(2, "0")));
@@ -1787,7 +1841,7 @@ function imposeBookletPages(rawPages, duplex = "double") {
 }
 
 function renderChineseBookletSheets(result, config) {
-  const coverSymbol = result.kind === "pictureWriting" ? "图" : "字";
+  const coverSymbol = result.kind === "pictureWriting" ? "图" : result.kind === "pinyinWriting" ? config.preset === "pinyin-writing-custom" ? "写" : "拼" : "字";
   const fontStyle = `--font-scale:${getFontScale(config)};--content-weight:${getFontWeight(config)}`;
   const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol, fontStyle, config.showMeta !== false)] : [];
 
@@ -1832,7 +1886,9 @@ function renderChineseBookletSheets(result, config) {
     let cursor = 0;
     for (let pageIndex = 0; pageIndex < contentPageCount; pageIndex += 1) {
       const count = baseRows + (pageIndex < extraRows ? 1 : 0);
-      rawPages.push(renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1, fontStyle, config.showMeta !== false));
+      rawPages.push(result.kind === "pinyinWriting"
+        ? renderPinyinWritingBookletContent(result, allRows.slice(cursor, cursor + count), fontStyle, config.showMeta !== false)
+        : renderCopybookBookletContent(result, allRows.slice(cursor, cursor + count), pageIndex + 1, fontStyle, config.showMeta !== false));
       cursor += count;
     }
   }
@@ -1840,6 +1896,7 @@ function renderChineseBookletSheets(result, config) {
 }
 
 function renderChineseSheets(result, config) {
+  if (result.kind === "pinyinWriting") return renderPinyinWritingSheets(result, config);
   const totalPages = result.pages.length;
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
@@ -1868,6 +1925,19 @@ function renderChineseSheets(result, config) {
     </article>
   `;
   }).join("");
+}
+
+function renderPinyinWritingSheets(result, config) {
+  const totalPages = result.pages.length;
+  const scale = getFontScale(config);
+  const contentWeight = getFontWeight(config);
+  return result.pages.map((rows, pageIndex) => `
+    <article class="sheet-page chinese-sheet pinyin-writing-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
+      ${renderSheetHeader(result.title, "看拼音写字", config.showMeta, ["姓名", "日期", "用时"])}
+      <div class="pinyin-writing-grid">${rows.map((item) => renderPinyinWritingItem(item, result)).join("")}</div>
+      ${renderSheetFooter(pageIndex + 1, totalPages)}
+    </article>
+  `).join("");
 }
 
 function englishSizes(text) {

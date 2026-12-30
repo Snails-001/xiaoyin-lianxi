@@ -122,6 +122,10 @@ export const chinesePresets = {
   words: {
     label: "常用双字词",
     content: "朋友|péng you|好朋友\n学校|xué xiào|去学校\n老师|lǎo shī|老师好\n阅读|yuè dú|爱阅读\n认真|rèn zhēn|认真学习\n快乐|kuài lè|快乐成长"
+  },
+  "pinyin-writing": {
+    label: "看拼音写字",
+    content: "天|tiān|头顶的天空\n地|dì|脚下的大地\n人|rén|会说话、会劳动\n你|nǐ|称呼对方\n我|wǒ|称呼自己\n手|shǒu|用来拿东西\n朋友|péng you|一起学习、玩耍的人\n学校|xué xiào|学习的地方\n老师|lǎo shī|教我们知识的人\n同学|tóng xué|一起上学的人\n读书|dú shū|看着书本学习\n写字|xiě zì|用笔在纸上写\n春天|chūn tiān|万物生长的季节\n花朵|huā duǒ|植物开放的部分\n白云|bái yún|天空中白色的云\n小鸟|xiǎo niǎo|会飞的小动物"
   }
 };
 
@@ -131,8 +135,108 @@ const commonPinyin = {
   一: "yī", 二: "èr", 三: "sān", 上: "shàng", 下: "xià", 左: "zuǒ", 右: "yòu", 中: "zhōng",
   口: "kǒu", 耳: "ěr", 目: "mù", 手: "shǒu", 足: "zú", 大: "dà", 小: "xiǎo", 多: "duō", 少: "shǎo",
   牛: "niú", 羊: "yáng", 鸟: "niǎo", 虫: "chóng", 云: "yún", 木: "mù", 禾: "hé", 竹: "zhú",
-  我: "wǒ", 你: "nǐ", 他: "tā", 她: "tā", 它: "tā", 们: "men", 好: "hǎo", 学: "xué", 习: "xí"
+  我: "wǒ", 你: "nǐ", 他: "tā", 她: "tā", 它: "tā", 们: "men", 好: "hǎo", 学: "xué", 习: "xí",
+  朋: "péng", 友: "yǒu", 校: "xiào", 师: "shī", 同: "tóng", 读: "dú", 书: "shū", 写: "xiě", 字: "zì",
+  朵: "duǒ", 白: "bái", 空: "kōng", 红: "hóng", 绿: "lǜ", 黄: "huáng", 蓝: "lán", 色: "sè", 苹: "píng", 果: "guǒ"
 };
+
+const PINYIN_TONE_VOWELS = {
+  a: ["ā", "á", "ǎ", "à", "a"],
+  e: ["ē", "é", "ě", "è", "e"],
+  i: ["ī", "í", "ǐ", "ì", "i"],
+  o: ["ō", "ó", "ǒ", "ò", "o"],
+  u: ["ū", "ú", "ǔ", "ù", "u"],
+  ü: ["ǖ", "ǘ", "ǚ", "ǜ", "ü"]
+};
+const PINYIN_TONE_PATTERN = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i;
+
+function pinyinBase(value = "") {
+  return String(value)
+    .replace(/[ǖǘǚǜü]/gi, "v")
+    .replace(/u:/gi, "v")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+const commonPinyinWords = new Map();
+const commonSyllableTones = new Map();
+
+function indexPinyinWord(word, pinyin) {
+  const cleanWord = String(word || "").trim();
+  const cleanPinyin = String(pinyin || "").trim();
+  if (!cleanWord || !cleanPinyin) return;
+  const syllables = cleanPinyin.split(/\s+/).filter(Boolean);
+  if (Array.from(cleanWord).length > 1 && syllables.length === Array.from(cleanWord).length) commonPinyinWords.set(cleanWord, syllables.join(" "));
+  for (const syllable of syllables) {
+    const key = pinyinBase(syllable);
+    if (key && !commonSyllableTones.has(key)) commonSyllableTones.set(key, syllable.replace(/[^a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/gi, "").replace(/u:/gi, "ü"));
+  }
+}
+
+for (const [character, pinyin] of Object.entries(commonPinyin)) indexPinyinWord(character, pinyin);
+for (const preset of Object.values(chinesePresets)) {
+  for (const line of String(preset.content || "").split(/\r?\n/)) {
+    const [word = "", pinyin = ""] = line.split("|");
+    indexPinyinWord(word, pinyin);
+  }
+}
+
+function applyPinyinTone(syllable, tone) {
+  const letters = Array.from(String(syllable).toLowerCase().replace(/u:/g, "ü").replace(/v/g, "ü"));
+  let index = letters.indexOf("a");
+  if (index < 0) index = letters.indexOf("e");
+  if (index < 0 && letters.includes("o") && letters.includes("u")) index = letters.indexOf("o");
+  if (index < 0) {
+    for (let cursor = letters.length - 1; cursor >= 0; cursor -= 1) {
+      if (PINYIN_TONE_VOWELS[letters[cursor]]) {
+        index = cursor;
+        break;
+      }
+    }
+  }
+  if (index >= 0 && tone >= 1 && tone <= 5 && PINYIN_TONE_VOWELS[letters[index]]) letters[index] = PINYIN_TONE_VOWELS[letters[index]][tone - 1];
+  return letters.join("");
+}
+
+function convertNumberedPinyin(value) {
+  const token = String(value).trim();
+  const match = /^([a-zü:]+)([0-5])$/i.exec(token);
+  if (!match) return null;
+  return applyPinyinTone(match[1], Number(match[2]));
+}
+
+function dictionaryPinyin(word) {
+  const cleanWord = String(word || "").trim();
+  if (commonPinyinWords.has(cleanWord)) return commonPinyinWords.get(cleanWord);
+  const characters = Array.from(cleanWord);
+  if (!characters.length || !characters.every((character) => commonPinyin[character])) return "";
+  return characters.map((character) => commonPinyin[character]).join(" ");
+}
+
+export function autoTonePinyin(rawPinyin = "", word = "") {
+  const input = String(rawPinyin || "").trim().replace(/u:/gi, "ü").replace(/v/gi, "ü");
+  if (!input) return dictionaryPinyin(word);
+  if (PINYIN_TONE_PATTERN.test(input)) return input;
+  if (/\d/.test(input)) {
+    const compact = input.replace(/\s+/g, "");
+    const numberedTokens = compact.match(/[a-zü]+[0-5]/gi);
+    if (numberedTokens && numberedTokens.join("").toLowerCase() === compact.toLowerCase()) {
+      return numberedTokens.map((token) => convertNumberedPinyin(token) || token).join(" ");
+    }
+    const converted = input.split(/\s+/).map((token) => convertNumberedPinyin(token) || token).join(" ");
+    if (converted !== input) return converted;
+  }
+  const dictionary = dictionaryPinyin(word);
+  const compactInput = pinyinBase(input.replace(/\s+/g, ""));
+  if (dictionary && compactInput === pinyinBase(dictionary.replace(/\s+/g, ""))) return dictionary;
+  const syllables = input.split(/\s+/).filter(Boolean);
+  if (syllables.length === 1 && syllables[0].length > 5) {
+    const characterPinyin = Array.from(word || "").map((character) => commonPinyin[character]).filter(Boolean);
+    if (characterPinyin.length === Array.from(word || "").length && pinyinBase(syllables[0]) === characterPinyin.map(pinyinBase).join("")) return characterPinyin.join(" ");
+  }
+  return syllables.map((syllable) => commonSyllableTones.get(pinyinBase(syllable)) || syllable).join(" ");
+}
 
 export const englishPresets = {
   upper: {
@@ -1171,17 +1275,21 @@ export function generateMath(config = {}) {
   };
 }
 
-function parseChineseContent(content = "") {
+function parseChineseContent(content = "", autoTone = false) {
   const items = [];
   for (const rawLine of String(content).split(/\r?\n/)) {
     const line = rawLine.trim();
     if (!line) continue;
     if (line.includes("|")) {
-      const [char = "", pinyin = "", word = ""] = line.split("|").map((item) => item.trim());
-      if (char) items.push({ char, pinyin, word });
+      const [char = "", rawPinyin = "", word = ""] = line.split("|").map((item) => item.trim());
+      if (char) items.push({ char, pinyin: autoTone ? autoTonePinyin(rawPinyin, char) : rawPinyin, word });
       continue;
     }
     const compact = line.replace(/\s+/g, "");
+    if (autoTone && /^[\u3400-\u9fff]+$/u.test(compact)) {
+      items.push({ char: compact, pinyin: autoTonePinyin("", compact), word: "" });
+      continue;
+    }
     for (const char of Array.from(compact)) {
       if (/[\u3400-\u9fff]/u.test(char)) items.push({ char, pinyin: commonPinyin[char] || "", word: "" });
     }
@@ -1191,12 +1299,13 @@ function parseChineseContent(content = "") {
 
 export function generateChinese(config = {}) {
   const preset = chinesePresets[config.preset];
-  const defaultTitles = { basic: "一年级基础字帖", nature: "自然与季节字帖", numbers: "数字与方位字帖", words: "常用双字词字帖", custom: "自定义汉字字帖" };
+  const pinyinWriting = config.preset === "pinyin-writing" || config.preset === "pinyin-writing-custom";
+  const defaultTitles = { basic: "一年级基础字帖", nature: "自然与季节字帖", numbers: "数字与方位字帖", words: "常用双字词字帖", "pinyin-writing": "看拼音写字", "pinyin-writing-custom": "自定义看拼音写字", custom: "自定义汉字字帖" };
   const content = String(config.content ?? preset?.content ?? chinesePresets.basic.content);
-  const items = parseChineseContent(content);
+  const items = parseChineseContent(content, pinyinWriting);
   const cells = Math.min(12, Math.max(5, Number(config.cellsPerRow) || 8));
   const traceCount = Math.min(cells, Math.max(0, Number(config.traceCount ?? 2)));
-  const rowsPerPage = Math.min(9, Math.max(4, Number(config.rowsPerPage) || 7));
+  const rowsPerPage = Math.min(pinyinWriting ? 12 : 9, Math.max(4, Number(config.rowsPerPage) || (pinyinWriting ? 8 : 7)));
   const lines = (items.length ? items : [{ char: "天", pinyin: "tiān", word: "天空" }]);
   const pages = [];
   for (let index = 0; index < lines.length; index += rowsPerPage) {
@@ -1204,13 +1313,15 @@ export function generateChinese(config = {}) {
   }
   return {
     category: "chinese",
+    kind: pinyinWriting ? "pinyinWriting" : "copybook",
     title: String(config.title || "").trim() || defaultTitles[config.preset] || "汉字书写练习",
     gridStyle: ["tian", "mi", "square"].includes(config.gridStyle) ? config.gridStyle : "tian",
     cellsPerRow: cells,
     traceCount,
     rowsPerPage,
-    showPinyin: config.showPinyin !== false,
-    showWord: config.showWord !== false,
+    showPinyin: pinyinWriting ? true : config.showPinyin !== false,
+    showWord: pinyinWriting ? config.showWord === true : config.showWord !== false,
+    showAnswer: pinyinWriting ? config.showAnswer === true : config.showAnswer === true,
     pages,
     total: lines.length
   };

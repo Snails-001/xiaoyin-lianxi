@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  autoTonePinyin,
   chinesePresets,
   englishPresets,
   generateChinese,
@@ -286,6 +287,27 @@ test("汉字字帖解析预设、拼音与自定义词语", () => {
   assert.equal(items[1].pinyin, "dì");
   assert.equal(items[2].char, "朋友");
   assert.equal(custom.traceCount, 0);
+});
+
+test("看拼音写字支持内置题库、自定义内容和提示开关", () => {
+  const builtIn = generateChinese({ preset: "pinyin-writing", rowsPerPage: 8 });
+  assert.equal(builtIn.kind, "pinyinWriting");
+  assert.equal(builtIn.title, "看拼音写字");
+  assert.equal(builtIn.total, 16);
+  assert.equal(builtIn.pages.length, 2);
+  assert.equal(builtIn.showWord, false);
+  assert.equal(builtIn.showAnswer, false);
+
+  assert.equal(autoTonePinyin("peng you", "朋友"), "péng you");
+  assert.equal(autoTonePinyin("xue2 xiao4", "学校"), "xué xiào");
+  assert.equal(autoTonePinyin("", "苹果"), "píng guǒ");
+  const custom = generateChinese({ preset: "pinyin-writing-custom", content: "朋友|peng you|一起学习、玩耍的人\n学校|xue2 xiao4|学习的地方", rowsPerPage: 6, showWord: true, showAnswer: true });
+  assert.equal(custom.kind, "pinyinWriting");
+  assert.equal(custom.title, "自定义看拼音写字");
+  assert.equal(custom.total, 2);
+  assert.deepEqual(custom.pages.flat().map((item) => item.pinyin), ["péng you", "xué xiào"]);
+  assert.equal(custom.showWord, true);
+  assert.equal(custom.showAnswer, true);
 });
 
 test("一年级看图写话随机分配原创场景并支持引导与横线模式", () => {

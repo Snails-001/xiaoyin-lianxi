@@ -2041,6 +2041,79 @@ svg {
   visibility: hidden;
 }
 
+.pinyin-writing-sheet {
+  display: flex;
+  flex-direction: column;
+}
+
+.pinyin-writing-sheet .sheet-header {
+  flex: 0 0 auto;
+}
+
+.pinyin-writing-grid {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 3mm 8mm;
+  min-height: 0;
+  padding: 4mm 0 5mm;
+}
+
+.pinyin-writing-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5mm;
+}
+
+.pinyin-writing-syllables,
+.pinyin-writing-cells {
+  display: grid;
+  grid-template-columns: repeat(var(--pinyin-writing-count, 2), var(--pinyin-writing-cell, 17mm));
+  gap: 1.2mm;
+  justify-content: center;
+}
+
+.pinyin-writing-syllables {
+  color: #4e6258;
+  font-family: Arial, sans-serif;
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
+  line-height: 1;
+}
+
+.pinyin-writing-syllables span {
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinyin-writing-cells .grid-cell {
+  width: var(--pinyin-writing-cell, 17mm);
+  height: var(--pinyin-writing-cell, 17mm);
+}
+
+.pinyin-answer {
+  color: #aeb9b3;
+  font-family: var(--serif);
+  font-size: calc(31px * var(--font-scale, 1));
+  font-weight: var(--content-weight, 400);
+  line-height: 1;
+}
+
+.pinyin-writing-hint {
+  max-width: 100%;
+  color: #74817a;
+  font-size: calc(9px * var(--font-scale, 1));
+  line-height: 1.25;
+  text-align: center;
+}
+
 .cells-10,
 .cells-11,
 .cells-12 {
@@ -3402,6 +3475,35 @@ svg {
   display: flex;
   flex-direction: column;
   gap: var(--booklet-row-gap, 1.2mm);
+}
+
+.booklet-pinyin-writing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 3mm;
+  height: 146mm;
+}
+
+.booklet-pinyin-writing-grid .pinyin-writing-item {
+  gap: 1mm;
+}
+
+.booklet-pinyin-writing-grid .pinyin-writing-syllables {
+  font-size: calc(8px * var(--font-scale, 1));
+}
+
+.booklet-pinyin-writing-grid .pinyin-writing-cells {
+  gap: 0.8mm;
+}
+
+.booklet-pinyin-writing-grid .pinyin-writing-cells .grid-cell {
+  width: var(--pinyin-writing-cell, 14mm);
+  height: var(--pinyin-writing-cell, 14mm);
+}
+
+.booklet-pinyin-writing-grid .pinyin-writing-hint {
+  font-size: calc(7px * var(--font-scale, 1));
 }
 
 .booklet-page .char-row {

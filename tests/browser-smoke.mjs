@@ -314,8 +314,8 @@ try {
   assert(await evaluate("Math.max(...[...document.querySelectorAll('#preview-sheets .conversion-expression')].map((node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node.closest('.math-problem')).fontSize))) <= 1.7"), "Manually selected 4-column conversion layout should keep expressions on one line");
 
   await evaluate("location.hash = '#/create/chinese'");
-  await waitFor("document.querySelectorAll('.math-type-card').length === 6");
-  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,看图写话（一年级）,自定义字帖'"), "Chinese hub should list six independent worksheet pages including picture writing");
+  await waitFor("document.querySelectorAll('.math-type-card').length === 8");
+  assert(await evaluate("[...document.querySelectorAll('.math-type-card h2')].map((node) => node.textContent).join(',') === '基础汉字字帖,自然与季节字帖,数字与方位字帖,常用双字词字帖,看拼音写字,看拼音写字（自定义）,看图写话（一年级）,自定义字帖'"), "Chinese hub should list eight independent worksheet pages including pinyin writing");
   await evaluate("location.hash = '#/create/chinese/nature'");
   await waitFor("document.querySelectorAll('#preview-sheets .char-row').length === 8");
   assert(await evaluate("document.querySelector('#preview-title').textContent === '自然与季节字帖' && document.querySelector('[data-config=\"content\"]').value.includes('春')"), "Nature page should load its own default Chinese content");
@@ -343,6 +343,26 @@ try {
   assert(await evaluate("document.querySelectorAll('#preview-sheets .booklet-page:not(.booklet-blank-slot)').length === 2 && document.querySelectorAll('#preview-sheets .booklet-copy-page').length === 2 && document.querySelectorAll('#preview-sheets .booklet-copy-page .char-row').length === 8 && [...document.querySelectorAll('#preview-sheets .booklet-copy-page')].every((page) => page.querySelectorAll('.char-row').length === 4) && document.querySelectorAll('#preview-sheets .booklet-blank-slot').length === 0"), "Without a cover, copybook content should split into two balanced real pages that exactly fill one single-sided A4 sheet");
   await evaluate(`(() => { const node = document.querySelector('[data-config="printLayout"]'); node.value = 'standard'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .sheet-page').length === 2");
+
+  await evaluate("location.hash = '#/create/chinese/pinyin-writing'");
+  await waitFor("document.querySelector('#preview-title').textContent === '看拼音写字' && document.querySelectorAll('#preview-sheets .pinyin-writing-sheet').length === 2");
+  assert(await evaluate("(() => { const pages = [...document.querySelectorAll('#preview-sheets .pinyin-writing-sheet')]; const first = pages[0]; return pages.length === 2 && first.querySelectorAll('.pinyin-writing-item').length === 8 && document.querySelectorAll('#preview-sheets .pinyin-writing-item').length === 16 && first.querySelector('.pinyin-writing-syllables span').textContent === 'tiān' && first.querySelectorAll('.pinyin-answer').length === 0 && first.querySelectorAll('.pinyin-writing-hint').length === 0 && first.querySelectorAll('.pinyin-writing-cells .grid-cell').length === 10; })()"), "Pinyin writing should show pinyin prompts, blank grids, and eight questions per page by default");
+  await evaluate(`(() => { for (const key of ['showAnswer', 'showWord']) { const node = document.querySelector('[data-config="' + key + '"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .pinyin-answer').length === 26 && document.querySelectorAll('#preview-sheets .pinyin-writing-hint').length === 16");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .pinyin-writing-hint')].some((node) => node.textContent.includes('一起学习、玩耍的人'))"), "Pinyin writing should offer optional hint and answer display");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="rowsPerPage"]'); node.value = '12'; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .pinyin-writing-sheet')[0].querySelectorAll('.pinyin-writing-item').length === 12");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="rowsPerPage"]'); node.value = '8'; node.dispatchEvent(new Event('change', { bubbles: true })); const layout = document.querySelector('[data-config="printLayout"]'); layout.value = 'booklet32'; layout.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .booklet-pinyin-writing-page').length === 3");
+  assert(await evaluate("document.querySelectorAll('#preview-sheets .booklet-pinyin-writing-page .pinyin-writing-item').length === 16 && [...document.querySelectorAll('#preview-sheets .booklet-pinyin-writing-page')].every((page) => page.scrollHeight <= page.clientHeight + 2)"), "Pinyin writing should fit into a balanced 32K booklet");
+
+  await evaluate("location.hash = '#/create/chinese/pinyin-writing-custom'");
+  await waitFor("document.querySelector('#preview-title').textContent === '自定义看拼音写字' && document.querySelector('[data-config=\"content\"]') !== null");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="content"]'); node.value = '朋友|peng you|一起学习、玩耍的人\\n学校|xue2 xiao4|学习的地方\\n苹果||水果'; node.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .pinyin-writing-item').length === 3");
+  assert(await evaluate("[...document.querySelectorAll('#preview-sheets .pinyin-writing-syllables')].map((node) => [...node.children].map((item) => item.textContent).join(' ')).join('|') === 'péng you|xué xiào|píng guǒ' && document.querySelectorAll('#preview-sheets .pinyin-answer').length === 0"), "Custom pinyin writing should auto-add tone marks from toneless, numbered, or dictionary pinyin");
+  await evaluate(`(() => { const node = document.querySelector('[data-config="showAnswer"]'); node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .pinyin-answer').length === 6");
 
   await evaluate("location.hash = '#/create/chinese/picture-writing'");
   await waitFor("document.querySelectorAll('#preview-sheets .picture-exercise').length === 1");
