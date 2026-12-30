@@ -1310,6 +1310,20 @@ function parseChineseContent(content = "", autoTone = false) {
   return items;
 }
 
+export function getPinyinParenRowCount(rowsPerPage, showWord = false, fontScale = 1, booklet = false) {
+  const requestedRows = Math.min(12, Math.max(1, Math.round(Number(rowsPerPage) || 8)));
+  const scale = Math.min(2, Math.max(0.6, Number(fontScale) || 1));
+  const height = booklet ? 146 : 239;
+  const targetHeight = booklet ? 13 : 18;
+  const overhead = (booklet ? 2.1 : 2.65) * scale + (showWord ? 1.85 * scale + 1 : 0) + 1.5;
+  for (let rows = requestedRows; rows >= 1; rows -= 1) {
+    const gap = booklet ? 1.5 : rows >= 10 ? 1.2 : 2;
+    const answerHeight = (height - gap * (rows - 1)) / rows - overhead;
+    if (answerHeight + 0.2 >= targetHeight) return { rows, gap, answerHeight: Math.min(targetHeight, answerHeight) };
+  }
+  return { rows: 1, gap: booklet ? 1.5 : 2, answerHeight: Math.max(7.5, Math.min(targetHeight, height - overhead)) };
+}
+
 export function generateChinese(config = {}) {
   const preset = chinesePresets[config.preset];
   const pinyinWriting = config.preset === "pinyin-writing" || config.preset === "pinyin-writing-custom";
@@ -1321,8 +1335,11 @@ export function generateChinese(config = {}) {
   const rowsPerPage = Math.min(pinyinWriting ? 12 : 9, Math.max(4, Number(config.rowsPerPage) || (pinyinWriting ? 8 : 7)));
   const gridStyle = ["tian", "mi", "square", "paren"].includes(config.gridStyle) ? config.gridStyle : "tian";
   const parenSize = Math.min(24, Math.max(10, Number(config.parenSize) || 18));
+  const parenRows = pinyinWriting && gridStyle === "paren"
+    ? getPinyinParenRowCount(rowsPerPage, config.showWord === true, (Number(config.fontScale) || 100) / 100, false).rows
+    : rowsPerPage;
   const lines = (items.length ? items : [{ char: "天", pinyin: "tiān", word: "天空" }]);
-  const perPage = pinyinWriting && gridStyle === "tian" ? 143 : pinyinWriting && gridStyle === "paren" ? rowsPerPage * 6 : rowsPerPage;
+  const perPage = pinyinWriting && gridStyle === "tian" ? 143 : pinyinWriting && gridStyle === "paren" ? parenRows * 6 : rowsPerPage;
   const pages = [];
   for (let index = 0; index < lines.length; index += perPage) {
     pages.push(lines.slice(index, index + perPage));

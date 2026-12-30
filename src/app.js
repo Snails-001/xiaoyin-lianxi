@@ -3,11 +3,12 @@ import {
   englishPresets,
   generateWorksheet,
   getAutoMathLayout,
+  getPinyinParenRowCount,
   getResponsiveMathLayout,
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-72";
+} from "./generators.js?v=20261229-73";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1887,14 +1888,13 @@ function renderPinyinParenItem(item, result) {
 }
 
 function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1 } = {}) {
-  const gap = booklet ? 1.5 : rowCount >= 10 ? 1.2 : 2;
-  const height = booklet ? 146 : 239;
   const scale = Number(fontScale) || 1;
-  const overhead = (booklet ? 2.1 : 2.65) * scale + (result.showWord ? 1.85 * scale + 1 : 0) + 1.5;
-  const answerHeight = Math.max(7.5, Math.min(booklet ? 13 : 18, (height - gap * (rowCount - 1)) / rowCount - overhead));
+  const layout = getPinyinParenRowCount(rowCount, result.showWord, scale, booklet);
+  const gap = layout.gap;
+  const answerHeight = layout.answerHeight;
   const preferredWidth = Math.min(24, Math.max(10, Number(result.parenSize) || 18));
   const answerWidthUnit = (5.2 * preferredWidth) / 18;
-  const displayRows = Array.from({ length: rowCount * columns }, (_, index) => rows[index] || null);
+  const displayRows = Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
   return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${(22 * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${(20 * scale).toFixed(1)}px">${displayRows.map((item) => renderPinyinParenItem(item, result)).join("")}</div>`;
 }
 
@@ -1957,7 +1957,9 @@ function renderChineseBookletSheets(result, config) {
     });
   } else {
     const allRows = result.pages.flat();
-    const rowsPerPage = result.kind === "pinyinWriting" && result.gridStyle === "paren" ? result.rowsPerPage * 4 : 8;
+    const rowsPerPage = result.kind === "pinyinWriting" && result.gridStyle === "paren"
+      ? getPinyinParenRowCount(result.rowsPerPage, result.showWord, getFontScale(config), true).rows * 4
+      : 8;
     let contentPageCount = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
     if (config.printLayout === "booklet32" && allRows.length > 1) {
       const doubleSided = config.bookletDuplex !== "single";

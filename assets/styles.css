@@ -2225,6 +2225,7 @@ svg {
 
 .pinyin-paren-line {
   display: flex;
+  flex: 0 0 var(--pinyin-paren-height, 16mm);
   align-items: center;
   justify-content: center;
   height: var(--pinyin-paren-height, 16mm);
