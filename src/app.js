@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-76";
+} from "./generators.js?v=20261229-77";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1962,11 +1962,11 @@ function renderChineseBookletSheets(result, config) {
       ? getPinyinParenRowCount(result.rowsPerPage, result.showWord, getFontScale(config), true).rows * 4
       : 8;
     let contentPageCount = Math.max(1, Math.ceil(allRows.length / rowsPerPage));
-    if (config.printLayout === "booklet32" && allRows.length > 1) {
+    if (config.printLayout === "booklet32" && (allRows.length > 1 || sequentialCustomPinyin)) {
       const doubleSided = config.bookletDuplex !== "single";
       const hasCover = config.bookletCover !== false;
       const targetPages = doubleSided ? (hasCover ? 3 : 4) : hasCover ? 1 : 2;
-      contentPageCount = Math.max(contentPageCount, Math.min(targetPages, allRows.length));
+      contentPageCount = Math.max(contentPageCount, sequentialCustomPinyin ? targetPages : Math.min(targetPages, allRows.length));
     }
     const baseRows = Math.floor(allRows.length / contentPageCount);
     const extraRows = allRows.length % contentPageCount;

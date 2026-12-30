@@ -1293,11 +1293,11 @@ function parseChineseContent(content = "", autoTone = false) {
         items.push({ char: hanCharacters, pinyin: autoTonePinyin(rawPinyin, hanCharacters), word: "" });
         continue;
       }
-      const rawPinyin = line.replace(/[\t,，]/g, " ").trim();
-      if (/^[a-züÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ0-9\s'’-]+$/i.test(rawPinyin)) {
-        for (const token of rawPinyin.split(/\s+/).filter(Boolean)) {
+      const rawPinyin = rawLine.replaceAll("｜", "|").replace(/[\t,，]/g, " ");
+      if (/^[a-züÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ0-9 '’-]+$/i.test(rawPinyin)) {
+        for (const token of rawPinyin.split(" ")) {
           const pinyin = autoTonePinyin(token, "");
-          if (pinyin) items.push({ char: "", pinyin, word: "" });
+          items.push({ char: "", pinyin, word: "" });
         }
       }
       continue;
