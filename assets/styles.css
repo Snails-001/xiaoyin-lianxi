@@ -2239,6 +2239,7 @@ svg {
 }
 
 .pinyin-paren-item.is-wide-pinyin {
+  grid-column: 1 / -1;
   overflow: visible;
 }
 
@@ -2249,10 +2250,23 @@ svg {
 }
 
 .pinyin-paren-item.is-wide-pinyin .pinyin-paren-prompt {
-  width: max-content;
   max-width: none;
   overflow: visible;
   text-overflow: clip;
+}
+
+.pinyin-paren-prompt.is-syllable-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--pinyin-syllable-count, 1), minmax(0, 1fr));
+  width: calc(var(--pinyin-answer-width, 2) * var(--pinyin-paren-answer-unit, 5.2mm));
+  max-width: none;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.pinyin-paren-prompt.is-syllable-grid > span {
+  min-width: 0;
+  text-align: center;
 }
 
 .pinyin-paren-answer {
@@ -2265,6 +2279,12 @@ svg {
   font-family: var(--serif);
   font-size: var(--pinyin-paren-answer-font-size, calc(20px * var(--font-scale, 1)));
   font-weight: var(--content-weight, 400);
+}
+
+.pinyin-paren-answer.is-syllable-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--pinyin-syllable-count, 1), minmax(0, 1fr));
+  width: calc(var(--pinyin-answer-width, 2) * var(--pinyin-paren-answer-unit, 5.2mm));
 }
 
 .pinyin-answer-input {

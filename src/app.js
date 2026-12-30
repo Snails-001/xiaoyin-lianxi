@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-85";
+} from "./generators.js?v=20261229-86";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1878,44 +1878,118 @@ function pinyinPromptUnits(prompt) {
   return Array.from(prompt).reduce((total, character) => total + (character === " " ? 0.3 : /[ilI]/i.test(character) ? 0.35 : /[mw]/i.test(character) ? 0.8 : 0.58), 0);
 }
 
+function isWidePinyinPrompt(prompt) {
+  return String(prompt || "").trim().split(/\s+/).filter(Boolean).length >= 3;
+}
+
 function pinyinPromptScale(units, booklet, fontScale) {
   if (!units) return 1;
   const available = (booklet ? 8.5 : 9.8) / Math.max(0.6, fontScale);
   return Math.min(1, Math.max(0.35, available / units));
 }
 
-function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, answerWidthUnit = 5.2, maxAnswerWidth = 18.5, answerSlot = 0 } = {}) {
+function renderPinyinParenItem(item, result, { booklet = false, fontScale = 1, answerWidthUnit = 5.2, maxAnswerWidth = 18.5, fullAnswerWidth = 18.5, answerSlot = 0 } = {}) {
   const characters = Array.from(item?.char || "");
   const prompt = String(item?.pinyin || "").trim();
+  const syllables = prompt.split(/\s+/).filter(Boolean);
+  const syllableCount = Math.max(1, syllables.length);
   const answerKey = item && prompt ? `${location.hash}|${answerSlot}|${prompt}|${item.char || ""}` : "";
-  const answer = answerKey && pinyinAnswerDrafts.has(answerKey) ? pinyinAnswerDrafts.get(answerKey) : result.showAnswer ? item?.char || "" : "";
+  const answerValues = Array.from({ length: syllableCount }, (_, index) => {
+    const key = answerKey ? `${answerKey}|${index}` : "";
+    if (key && pinyinAnswerDrafts.has(key)) return pinyinAnswerDrafts.get(key);
+    if (!result.showAnswer) return "";
+    return syllableCount > 1 ? characters[index] || "" : item?.char || "";
+  });
   const hint = result.showWord ? `<div class="pinyin-paren-hint">${item?.word ? escapeHtml(item.word) : "&nbsp;"}</div>` : "";
   const promptUnits = pinyinPromptUnits(prompt);
-  const widePinyin = prompt.split(/\s+/).filter(Boolean).length >= 3;
+  const widePinyin = isWidePinyinPrompt(prompt);
   const promptScale = widePinyin ? 1 : pinyinPromptScale(promptUnits, booklet, fontScale);
   const promptWidth = promptUnits * (booklet ? 11 : 10) * fontScale * promptScale / (96 / 25.4);
-  const answerWidth = Math.min(maxAnswerWidth / answerWidthUnit, Math.max(2, characters.length, Array.from(answer).length, promptWidth / answerWidthUnit));
+  const typedWidth = syllableCount > 1 ? Math.max(...answerValues.map((value) => Array.from(value).length)) : Array.from(answerValues[0]).length;
+  const availableAnswerWidth = widePinyin ? fullAnswerWidth : maxAnswerWidth;
+  const answerWidth = Math.min(availableAnswerWidth / answerWidthUnit, Math.max(2, characters.length, typedWidth, promptWidth / answerWidthUnit));
+  const promptMarkup = syllableCount > 1
+    ? `<div class="pinyin-paren-prompt is-syllable-grid" style="--pinyin-syllable-count:${syllableCount}">${syllables.map((syllable) => `<span>${escapeHtml(syllable)}</span>`).join(" ")}</div>`
+    : `<div class="pinyin-paren-prompt">${prompt ? escapeHtml(prompt) : "&nbsp;"}</div>`;
+  const inputMarkup = answerValues.map((value, index) => {
+    const key = `${answerKey}|${index}`;
+    const label = syllables.length > 1 ? `填写 ${syllables[index]} 对应的汉字或拼音` : `填写 ${prompt} 的答案，可输入汉字或拼音`;
+    return `<input class="pinyin-answer-input" type="text" value="${escapeHtml(value)}" data-pinyin-answer="${escapeHtml(key)}" data-pinyin-syllable="${syllableCount > 1}" aria-label="${escapeHtml(label)}" maxlength="12" autocomplete="off" spellcheck="false" />`;
+  }).join("");
+  const answerMarkup = answerKey
+    ? `<span class="pinyin-paren-answer${syllableCount > 1 ? " is-syllable-grid" : ""}"${syllableCount > 1 ? ` style="--pinyin-syllable-count:${syllableCount}"` : ""}>${inputMarkup}</span>`
+    : `<span class="pinyin-paren-answer">${escapeHtml(answerValues[0] || "")}</span>`;
   return `
     <div class="pinyin-paren-item${item ? "" : " is-placeholder"}${widePinyin ? " is-wide-pinyin" : ""}"${item ? "" : ' aria-hidden="true"'} data-min-answer-width="${answerWidth.toFixed(2)}" style="--pinyin-answer-width:${answerWidth.toFixed(2)};--pinyin-prompt-scale:${promptScale.toFixed(2)}">
-      <div class="pinyin-paren-prompt">${prompt ? escapeHtml(prompt) : "&nbsp;"}</div>
-      <div class="pinyin-paren-line"><span>（</span><span class="pinyin-paren-answer">${answerKey ? `<input class="pinyin-answer-input" type="text" value="${escapeHtml(answer)}" data-pinyin-answer="${escapeHtml(answerKey)}" aria-label="填写 ${escapeHtml(prompt)} 的答案，可输入汉字或拼音" maxlength="12" autocomplete="off" spellcheck="false" />` : escapeHtml(answer)}</span><span>）</span></div>
+      ${promptMarkup}
+      <div class="pinyin-paren-line"><span>（</span>${answerMarkup}<span>）</span></div>
       ${hint}
     </div>
   `;
 }
 
-function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1, answerPrefix = 0 } = {}) {
+function paginatePinyinParenItems(items, columns, rowCount) {
+  const pages = [];
+  let itemIndex = 0;
+  while (itemIndex < items.length && rowCount > 0) {
+    const slots = [];
+    let rowsUsed = 0;
+    let usedInRow = 0;
+    while (itemIndex < items.length) {
+      const item = items[itemIndex];
+      if (isWidePinyinPrompt(item.pinyin)) {
+        if (usedInRow > 0) {
+          while (usedInRow < columns) {
+            slots.push(null);
+            usedInRow += 1;
+          }
+          rowsUsed += 1;
+          usedInRow = 0;
+        }
+        if (rowsUsed >= rowCount) break;
+        slots.push(item);
+        rowsUsed += 1;
+        itemIndex += 1;
+      } else {
+        if (rowsUsed >= rowCount) break;
+        slots.push(item);
+        usedInRow += 1;
+        itemIndex += 1;
+        if (usedInRow === columns) {
+          rowsUsed += 1;
+          usedInRow = 0;
+        }
+      }
+    }
+    if (usedInRow > 0) {
+      while (usedInRow < columns) {
+        slots.push(null);
+        usedInRow += 1;
+      }
+      rowsUsed += 1;
+    }
+    while (rowsUsed < rowCount) {
+      for (let column = 0; column < columns; column += 1) slots.push(null);
+      rowsUsed += 1;
+    }
+    pages.push(slots);
+  }
+  return pages.length ? pages : [Array(columns * rowCount).fill(null)];
+}
+
+function renderPinyinParenGrid(result, rows, { booklet = false, columns = booklet ? 4 : 6, rowCount = result.rowsPerPage, fontScale = 1, answerPrefix = 0, slots = null } = {}) {
   const scale = Number(fontScale) || 1;
   const layout = getPinyinParenRowCount(rowCount, result.showWord, scale, booklet);
   const gap = layout.gap;
   const answerHeight = layout.answerHeight;
   const preferredWidth = Math.min(24, Math.max(10, Number(result.parenSize) || 18));
   const answerWidthUnit = (5.2 * preferredWidth) / 18;
-  const displayRows = Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
+  const displayRows = slots || Array.from({ length: layout.rows * columns }, (_, index) => rows[index] || null);
   const columnWidth = ((booklet ? 116 : 184) - (booklet ? 2 : 4) * (columns - 1)) / columns;
   const parenGlyphsWidth = ((booklet ? 16 : 22) * scale * 2) / (96 / 25.4);
   const maxAnswerWidth = Math.max(8, columnWidth - parenGlyphsWidth - 0.5);
-  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item, index) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, answerSlot: `${answerPrefix}:${index}` })).join("")}</div>`;
+  const fullAnswerWidth = Math.max(8, (booklet ? 116 : 184) - parenGlyphsWidth - 0.5);
+  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-columns:${columns};--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${displayRows.map((item, index) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, fullAnswerWidth, answerSlot: `${answerPrefix}:${index}` })).join("")}</div>`;
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
@@ -1974,6 +2048,22 @@ function renderChineseBookletSheets(result, config) {
         ${renderBookletPageHeader(result.title, config.showMeta !== false)}
         ${body.outerHTML}
       `, "booklet-picture-page picture-mode-" + result.pictureMode, fontStyle));
+    });
+  } else if (result.kind === "pinyinWriting" && result.gridStyle === "paren") {
+    const allRows = result.pages.flat();
+    const layout = getPinyinParenRowCount(result.rowsPerPage, result.showWord, getFontScale(config), true);
+    const pages = paginatePinyinParenItems(allRows, 4, layout.rows);
+    const doubleSided = config.bookletDuplex !== "single";
+    const hasCover = config.bookletCover !== false;
+    const targetPages = doubleSided ? (hasCover ? 3 : 4) : hasCover ? 1 : 2;
+    const requiredPages = allRows.length > 1 || config.preset === "pinyin-writing-custom" ? targetPages : 1;
+    while (pages.length < requiredPages) pages.push(Array(layout.rows * 4).fill(null));
+    pages.forEach((slots, pageIndex) => {
+      rawPages.push(renderBookletPageFrame(
+        `${renderBookletPageHeader(result.title, config.showMeta !== false)}${renderPinyinParenGrid(result, [], { booklet: true, fontScale: getFontScale(config), answerPrefix: pageIndex, slots })}`,
+        "booklet-copy-page booklet-pinyin-writing-page",
+        fontStyle
+      ));
     });
   } else {
     const allRows = result.pages.flat();
@@ -2083,13 +2173,15 @@ function renderPinyinTianSheets(result, config) {
 }
 
 function renderPinyinParenSheets(result, config) {
-  const totalPages = result.pages.length;
+  const layout = getPinyinParenRowCount(result.rowsPerPage, result.showWord, getFontScale(config), false);
+  const pages = paginatePinyinParenItems(result.pages.flat(), 6, layout.rows);
+  const totalPages = pages.length;
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
-  return result.pages.map((rows, pageIndex) => `
+  return pages.map((slots, pageIndex) => `
     <article class="sheet-page chinese-sheet pinyin-writing-sheet pinyin-paren-sheet" style="--font-scale:${scale};--content-weight:${contentWeight}">
       ${renderSheetHeader(result.title, "看拼音写字", config.showMeta, ["姓名", "日期", "用时"])}
-      ${renderPinyinParenGrid(result, rows, { fontScale: scale, answerPrefix: pageIndex })}
+      ${renderPinyinParenGrid(result, [], { fontScale: scale, answerPrefix: pageIndex, slots })}
       ${renderSheetFooter(pageIndex + 1, totalPages)}
     </article>
   `).join("");
@@ -2607,9 +2699,11 @@ document.addEventListener("change", (event) => {
 document.addEventListener("input", (event) => {
   const answerInput = event.target.closest("[data-pinyin-answer]");
   if (answerInput) {
-    const item = answerInput.closest(".pinyin-paren-item");
-    const minimum = Number(item?.dataset.minAnswerWidth) || 2;
-    item?.style.setProperty("--pinyin-answer-width", Math.max(minimum, Array.from(answerInput.value).length).toFixed(2));
+    if (answerInput.dataset.pinyinSyllable !== "true") {
+      const item = answerInput.closest(".pinyin-paren-item");
+      const minimum = Number(item?.dataset.minAnswerWidth) || 2;
+      item?.style.setProperty("--pinyin-answer-width", Math.max(minimum, Array.from(answerInput.value).length).toFixed(2));
+    }
     pinyinAnswerDrafts.set(answerInput.dataset.pinyinAnswer, answerInput.value);
     return;
   }
