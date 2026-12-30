@@ -4,5 +4,5 @@ services:
       context: .
     image: xiaoyin-practice:latest
     ports:
-      - "${XIAOYIN_PORT:-8080}:8080"
+      - "127.0.0.1:${XIAOYIN_PORT:-8080}:8080"
     restart: unless-stopped

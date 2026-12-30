@@ -45,7 +45,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File server.ps1 -Port 8090
 
 ### 使用 Docker 容器运行
 
-Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.com/products/docker-desktop/)；Linux 需要安装 Docker Engine 和 Compose 插件。镜像使用 GHCR 南京大学镜像站的 `nginxinc/nginx-unprivileged:1.27-alpine`，不依赖 Docker Hub；容器内部端口为 `8080`。
+Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.com/products/docker-desktop/)；Linux 需要安装 Docker Engine 和 Compose 插件。基础镜像使用 `nginxinc/nginx-unprivileged:1.27-alpine`，默认从官方 `ghcr.io` 拉取并固定了 digest（`sha256:e234d4f7…`），不依赖 Docker Hub；容器内部端口为 `8080`。
+
+如果访问 `ghcr.io` 较慢，可以改用 GHCR 南京大学镜像站构建（镜像站上同一 tag 的 digest 与官方一致）：
+
+```powershell
+docker compose build --build-arg REGISTRY=ghcr.nju.edu.cn
+docker compose up -d
+```
 
 在项目目录运行：
 
@@ -53,7 +60,7 @@ Windows 和 macOS 需要先安装并启动 [Docker Desktop](https://www.docker.c
 docker compose up -d --build
 ```
 
-然后访问 <http://localhost:8080>。查看日志和停止容器：
+然后访问 <http://localhost:8080>。容器端口只绑定本机回环地址 `127.0.0.1`，局域网内其他设备无法直接访问；如需让其他设备访问，请自行修改 `compose.yaml` 的端口映射并注意由此带来的暴露风险。查看日志和停止容器：
 
 ```powershell
 docker compose logs -f
@@ -64,7 +71,7 @@ docker compose down
 
 ```powershell
 docker build -t xiaoyin-practice .
-docker run -d --name xiaoyin-practice --restart unless-stopped -p 8080:80 xiaoyin-practice
+docker run -d --name xiaoyin-practice --restart unless-stopped -p 127.0.0.1:8080:8080 xiaoyin-practice
 ```
 
 停止并删除该容器：
@@ -210,7 +217,14 @@ An optional Node.js static server is also included. If Node.js 20 or newer is in
 
 ### Run with Docker
 
-On Windows and macOS, install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) first. On Linux, install Docker Engine and the Compose plugin. The image uses `nginxinc/nginx-unprivileged:1.27-alpine` from the Nanjing University GHCR mirror, so Docker Hub is not required; the container listens on internal port `8080`.
+On Windows and macOS, install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) first. On Linux, install Docker Engine and the Compose plugin. The base image is `nginxinc/nginx-unprivileged:1.27-alpine`, pulled from the official `ghcr.io` by default and pinned to a digest (`sha256:e234d4f7…`), so Docker Hub is not required; the container listens on internal port `8080`.
+
+If `ghcr.io` is slow to reach, build through the Nanjing University GHCR mirror instead (the digest for the same tag matches the official one):
+
+```powershell
+docker compose build --build-arg REGISTRY=ghcr.nju.edu.cn
+docker compose up -d
+```
 
 From the project directory, run:
 
@@ -218,7 +232,7 @@ From the project directory, run:
 docker compose up -d --build
 ```
 
-Then open <http://localhost:8080>. View logs or stop the container with:
+Then open <http://localhost:8080>. The container port is bound to the loopback address `127.0.0.1` only, so other devices on the local network cannot reach it directly; edit the port mapping in `compose.yaml` if you need LAN access, and be aware of the exposure that brings. View logs or stop the container with:
 
 ```powershell
 docker compose logs -f
@@ -229,7 +243,7 @@ You can also run the container without Compose:
 
 ```powershell
 docker build -t xiaoyin-practice .
-docker run -d --name xiaoyin-practice --restart unless-stopped -p 8080:80 xiaoyin-practice
+docker run -d --name xiaoyin-practice --restart unless-stopped -p 127.0.0.1:8080:8080 xiaoyin-practice
 ```
 
 Stop and remove that container with:

@@ -1,4 +1,5 @@
-FROM ghcr.nju.edu.cn/nginxinc/nginx-unprivileged:1.27-alpine
+ARG REGISTRY=ghcr.io
+FROM ${REGISTRY}/nginxinc/nginx-unprivileged:1.27-alpine@sha256:e234d4f7e346c098f7b22245690372382aded5be988611eb2c53ae62231eece7
 
 LABEL org.opencontainers.image.title="Xiaoyin Practice"
 LABEL org.opencontainers.image.description="Offline-capable worksheet generator for math, Chinese, English, and printable templates"

@@ -23,6 +23,9 @@ function Send-Response {
         "Content-Length: $($Body.Length)",
         "Cache-Control: no-cache",
         "X-Content-Type-Options: nosniff",
+        "X-Frame-Options: SAMEORIGIN",
+        "Referrer-Policy: strict-origin-when-cross-origin",
+        "Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-mWqkpQHrTxPM5HheZoIYc590arLv11X5eO7kf0EVH1Q='; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
         "Connection: close",
         "",
         ""
@@ -109,6 +112,21 @@ try {
             }
 
             if ([string]::IsNullOrWhiteSpace($relative) -or [System.IO.Path]::IsPathRooted($relative)) {
+                Send-TextError -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Message "Forbidden" -HeadOnly $headOnly
+                continue
+            }
+
+            $allowedFiles = @('index.html')
+            $allowedPrefixes = @('assets\', 'src\')
+            $isAllowed = $allowedFiles -contains $relative
+            foreach ($prefix in $allowedPrefixes) {
+                if ($relative.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) { $isAllowed = $true }
+            }
+            if (-not $isAllowed) {
+                Send-TextError -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Message "Forbidden" -HeadOnly $headOnly
+                continue
+            }
+            if ($relative.Split('\') | Where-Object { $_.StartsWith('.') -or $_ -eq '..' }) {
                 Send-TextError -Stream $stream -StatusCode 403 -StatusText "Forbidden" -Message "Forbidden" -HeadOnly $headOnly
                 continue
             }

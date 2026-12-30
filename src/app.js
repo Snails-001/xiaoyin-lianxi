@@ -510,7 +510,14 @@ function escapeHtml(value) {
 function loadHistory() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed.filter((item) => item && CATEGORIES.includes(item.category)) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) =>
+      item &&
+      CATEGORIES.includes(item.category) &&
+      typeof item.id === "string" &&
+      item.config &&
+      typeof item.config === "object"
+    );
   } catch {
     return [];
   }
@@ -921,7 +928,7 @@ function toggleRow(name, title, help, checked) {
 }
 
 function renderConfigPanel(category, config, typeSpec = null) {
-  let panel = renderTemplateConfig(config);
+  let panel = "";
   if (category === "math") panel = renderMathConfig(config, typeSpec);
   else if (category === "chinese") {
     panel = typeSpec.slug === "picture-writing" ? renderPictureWritingConfig(config) : typeSpec.slug.startsWith("pinyin-writing") ? renderPinyinWritingConfig(config, typeSpec) : renderChineseConfig(config, typeSpec);
@@ -929,6 +936,7 @@ function renderConfigPanel(category, config, typeSpec = null) {
   }
   else if (category === "english") panel = renderEnglishConfig(config, typeSpec);
   else if (category === "template") {
+    panel = renderTemplateConfig(config);
     panel += renderTemplateStyleConfig(config);
     panel += renderTemplateFrameConfig(config);
     panel += renderPrintLayoutConfig(config, "A4 模式按所选页数生成标准纸张；小册子模式生成 130×185mm 小页并拼成 A4 横向版式，按单双面和封面自动补足内容页，避免半张空白。双面按短边翻转打印对折，单面沿中线裁开后叠放。");
@@ -1673,89 +1681,115 @@ function renderPictureOutcome(sceneId, config = {}, labelScale = 1) {
   return appendPictureDetails(renderPictureOutcomeBase(currentScene), `${renderPictureOutcomeDetails(currentScene)}${renderPictureLabels(currentScene, { includePersonTags: false, includeGroupTag: true, fontScale: getFontScale(config), fontWeight: getFontWeight(config), labelScale })}`);
 }
 
-function renderPictureWritingArea(style, rows) {
-  if (style === "lines") return `<div class="picture-writing-lines">${Array.from({ length: rows }, () => "<span></span>").join("")}</div>`;
-  return `<div class="picture-writing-squares">${Array.from({ length: rows * 16 }, () => "<span></span>").join("")}</div>`;
+function getPictureWritingAreaCounts(result, mode) {
+  const baseRows = mode === "guided" ? (result.writingStyle === "lines" ? 3 : 2) : 7;
+  return { lineRows: baseRows, squareCells: baseRows * 16 };
+}
+
+function renderPictureWritingArea(style, { lineRows, squareCells }) {
+  if (style === "lines") return `<div class="picture-writing-lines">${Array.from({ length: lineRows }, () => "<span></span>").join("")}</div>`;
+  return `<div class="picture-writing-squares">${Array.from({ length: squareCells }, () => "<span></span>").join("")}</div>`;
+}
+
+function renderPictureWritingExercise(result, pageIndex, config, areaOverride = null) {
+  const scene = result.pages[pageIndex];
+  const mode = result.pictureMode;
+  const area = { ...getPictureWritingAreaCounts(result, mode), ...(areaOverride || {}) };
+  let body = "";
+  if (mode === "model") {
+    body = `
+      <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id, config)}</div>
+      <div class="model-elements">
+        <span><b>时间</b>${escapeHtml(scene.time)}</span>
+        <span><b>地点</b>${escapeHtml(scene.place)}</span>
+        <span><b>人物</b>${escapeHtml(scene.people)}</span>
+        <span><b>事件</b>${escapeHtml(scene.event)}</span>
+        <span><b>心情</b>${escapeHtml(scene.mood)}</span>
+      </div>
+      <div class="model-reading">
+        <div class="model-reading-head"><strong>${escapeHtml(scene.title)}</strong><span>范文欣赏 · 红色词语可以积累</span></div>
+        ${scene.modelLines.map((line) => `<div class="model-reading-line"><div class="model-reading-pinyin">${escapeHtml(line.pinyin)}</div><p>${highlightPictureWords(line.text, scene.words)}</p></div>`).join("")}
+      </div>
+    `;
+  } else if (mode === "guided") {
+    const ordered = (options) => pageIndex % 2 === 0 ? options : [options[1], options[0]];
+    const choiceRow = (number, question, options) => `<div class="picture-choice-row"><b>${number}.</b><span class="choice-question">${question}</span><div class="choice-options">${ordered(options).map((option) => `<span><i></i>${escapeHtml(option)}</span>`).join("")}</div></div>`;
+    body = `
+      <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id, config)}</div>
+      <div class="picture-section-caption"><b>一、抓要素</b><span>看图选一选</span></div>
+      <div class="picture-choice-list">
+        ${choiceRow(1, "图中有谁？", scene.choices.who)}
+        ${choiceRow(2, "他们在哪里？", scene.choices.place)}
+        ${choiceRow(3, "他们在做什么？", scene.choices.event)}
+      </div>
+      <div class="one-sentence-card">
+        <div class="picture-section-caption"><b>二、写一句话</b><span>把选择的内容写进句子</span></div>
+        <div class="sentence-template">
+          <span class="sentence-part"><i></i><small>（谁）</small></span><span>在</span><span class="sentence-part"><i></i><small>（哪里）</small></span><span class="sentence-part"><i></i><small>（做什么）</small></span><b>。</b>
+        </div>
+      </div>
+      <div class="picture-writing-heading"><b>三、写一写</b><span>不会写的字可以用拼音代替</span></div>
+      ${renderPictureWritingArea(result.writingStyle, area)}
+    `;
+  } else {
+    body = `
+      <div class="storyboard-grid">
+        <div class="storyboard-panel"><span>图 1</span><div data-scene-id="${scene.id}">${renderPictureScene(scene.id, config, 1.25)}</div></div>
+        <div class="storyboard-panel"><span>图 2</span><div data-scene-id="${scene.id}-outcome">${renderPictureOutcome(scene.id, config, 1.25)}</div></div>
+      </div>
+      <div class="picture-section-caption"><b>一、找要素</b><span>六要素训练</span></div>
+      <div class="six-element-rows">
+        <div><b>①</b><span>时间（什么时候）</span><i></i></div>
+        <div><b>②</b><span>人物（谁）</span><i></i></div>
+        <div><b>③</b><span>地点（在哪里）</span><i></i></div>
+        <div><b>④</b><span>事情（做什么）</span><i></i></div>
+      </div>
+      <div class="picture-section-caption"><b>二、补细节</b><span>起因 · 经过 · 结果</span></div>
+      <div class="detail-rows">
+        <div><b>①</b><span>图 1 中的人物在做什么？遇到了什么困难？<small>（起因）</small></span><i></i></div>
+        <div><b>②</b><span>谁帮助了主人公？事情是怎样发展的？<small>（经过）</small></span><i></i></div>
+        <div><b>③</b><span>最后结果怎样？大家会说些什么？<small>（结果）</small></span><i></i></div>
+      </div>
+      <div class="picture-section-caption writing"><b>三、小练笔</b><span>结合上面的提示，把图画中的事情写清楚</span></div>
+      ${renderPictureWritingArea(result.writingStyle, area)}
+    `;
+  }
+  return `
+    <section class="picture-exercise">
+      <div class="picture-exercise-head"><strong>第 ${pageIndex + 1} 题</strong><span>${mode === "model" ? "先找五要素，再读范文，注意积累好词好句。" : mode === "guided" ? "先选一选，再把句子补充完整。" : "先观察两幅图，再按起因、经过、结果写清楚。"}</span></div>
+      ${body}
+    </section>
+  `;
 }
 
 function renderPictureWritingSheets(result, config) {
   const scale = getFontScale(config);
   const contentWeight = getFontWeight(config);
   const totalPages = result.pages.length;
-  return result.pages.map((scene, pageIndex) => {
-    const mode = result.pictureMode;
-    let body = "";
-    if (mode === "model") {
-      body = `
-        <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id, config)}</div>
-        <div class="model-elements">
-          <span><b>时间</b>${escapeHtml(scene.time)}</span>
-          <span><b>地点</b>${escapeHtml(scene.place)}</span>
-          <span><b>人物</b>${escapeHtml(scene.people)}</span>
-          <span><b>事件</b>${escapeHtml(scene.event)}</span>
-          <span><b>心情</b>${escapeHtml(scene.mood)}</span>
-        </div>
-        <div class="model-reading">
-          <div class="model-reading-head"><strong>${escapeHtml(scene.title)}</strong><span>范文欣赏 · 红色词语可以积累</span></div>
-          ${scene.modelLines.map((line) => `<div class="model-reading-line"><div class="model-reading-pinyin">${escapeHtml(line.pinyin)}</div><p>${highlightPictureWords(line.text, scene.words)}</p></div>`).join("")}
-        </div>
-      `;
-    } else if (mode === "guided") {
-      const ordered = (options) => pageIndex % 2 === 0 ? options : [options[1], options[0]];
-      const choiceRow = (number, question, options) => `<div class="picture-choice-row"><b>${number}.</b><span class="choice-question">${question}</span><div class="choice-options">${ordered(options).map((option) => `<span><i></i>${escapeHtml(option)}</span>`).join("")}</div></div>`;
-      body = `
-        <div class="picture-scene-frame" data-scene-id="${scene.id}">${renderPictureScene(scene.id, config)}</div>
-        <div class="picture-section-caption"><b>一、抓要素</b><span>看图选一选</span></div>
-        <div class="picture-choice-list">
-          ${choiceRow(1, "图中有谁？", scene.choices.who)}
-          ${choiceRow(2, "他们在哪里？", scene.choices.place)}
-          ${choiceRow(3, "他们在做什么？", scene.choices.event)}
-        </div>
-        <div class="one-sentence-card">
-          <div class="picture-section-caption"><b>二、写一句话</b><span>把选择的内容写进句子</span></div>
-          <div class="sentence-template">
-            <span class="sentence-part"><i></i><small>（谁）</small></span><span>在</span><span class="sentence-part"><i></i><small>（哪里）</small></span><span class="sentence-part"><i></i><small>（做什么）</small></span><b>。</b>
-          </div>
-        </div>
-        <div class="picture-writing-heading"><b>三、写一写</b><span>不会写的字可以用拼音代替</span></div>
-        ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 3 : 2)}
-      `;
-    } else {
-      body = `
-        <div class="storyboard-grid">
-          <div class="storyboard-panel"><span>图 1</span><div data-scene-id="${scene.id}">${renderPictureScene(scene.id, config, 1.25)}</div></div>
-          <div class="storyboard-panel"><span>图 2</span><div data-scene-id="${scene.id}-outcome">${renderPictureOutcome(scene.id, config, 1.25)}</div></div>
-        </div>
-        <div class="picture-section-caption"><b>一、找要素</b><span>六要素训练</span></div>
-        <div class="six-element-rows">
-          <div><b>①</b><span>时间（什么时候）</span><i></i></div>
-          <div><b>②</b><span>人物（谁）</span><i></i></div>
-          <div><b>③</b><span>地点（在哪里）</span><i></i></div>
-          <div><b>④</b><span>事情（做什么）</span><i></i></div>
-        </div>
-        <div class="picture-section-caption"><b>二、补细节</b><span>起因 · 经过 · 结果</span></div>
-        <div class="detail-rows">
-          <div><b>①</b><span>图 1 中的人物在做什么？遇到了什么困难？<small>（起因）</small></span><i></i></div>
-          <div><b>②</b><span>谁帮助了主人公？事情是怎样发展的？<small>（经过）</small></span><i></i></div>
-          <div><b>③</b><span>最后结果怎样？大家会说些什么？<small>（结果）</small></span><i></i></div>
-        </div>
-        <div class="picture-section-caption writing"><b>三、小练笔</b><span>结合上面的提示，把图画中的事情写清楚</span></div>
-        ${renderPictureWritingArea(result.writingStyle, result.writingStyle === "lines" ? 7 : 7)}
-      `;
-    }
-    const modeCopy = { model: "范文学习 · 五要素示范", guided: "一句话启蒙 · 抓要素写句子", independent: "六要素提高 · 起因经过结果" }[mode];
-    return `
-      <article class="sheet-page picture-writing-sheet picture-mode-${mode}" style="--font-scale:${scale};--content-weight:${contentWeight}">
-        ${renderSheetHeader(result.title, `一年级看图写话 · ${modeCopy}`, config.showMeta, ["姓名", "日期", "用时"])}
-        <section class="picture-exercise">
-          <div class="picture-exercise-head"><strong>第 ${pageIndex + 1} 题</strong><span>${mode === "model" ? "先找五要素，再读范文，注意积累好词好句。" : mode === "guided" ? "先选一选，再把句子补充完整。" : "先观察两幅图，再按起因、经过、结果写清楚。"}</span></div>
-          ${body}
-        </section>
-        ${renderSheetFooter(pageIndex + 1, totalPages)}
-        <div class="picture-page-index-below">${String(pageIndex + 1).padStart(2, "0")}</div>
-      </article>
-    `;
-  }).join("");
+  const mode = result.pictureMode;
+  const modeCopy = { model: "范文学习 · 五要素示范", guided: "一句话启蒙 · 抓要素写句子", independent: "六要素提高 · 起因经过结果" }[mode];
+  return result.pages.map((scene, pageIndex) => `
+    <article class="sheet-page picture-writing-sheet picture-mode-${mode}" style="--font-scale:${scale};--content-weight:${contentWeight}">
+      ${renderSheetHeader(result.title, `一年级看图写话 · ${modeCopy}`, config.showMeta, ["姓名", "日期", "用时"])}
+      ${renderPictureWritingExercise(result, pageIndex, config)}
+      ${renderSheetFooter(pageIndex + 1, totalPages)}
+      <div class="picture-page-index-below">${String(pageIndex + 1).padStart(2, "0")}</div>
+    </article>
+  `).join("");
+}
+
+function getBookletPictureAreaCounts(result, config) {
+  const mode = result.pictureMode;
+  const base = getPictureWritingAreaCounts(result, mode);
+  const fontScale = getFontScale(config);
+  const guidedRows = fontScale >= 1.8 ? 4 : fontScale >= 1.35 ? 5 : 6;
+  const independentRows = fontScale >= 1.8 ? 6 : fontScale >= 1.35 ? 7 : 8;
+  const targetSquareCells = mode === "guided" ? guidedRows * 14 : mode === "independent" ? independentRows * 14 : 0;
+  const targetLineRows = mode === "guided" || mode === "independent" ? 9 : 0;
+  return {
+    lineRows: Math.max(base.lineRows, targetLineRows),
+    squareCells: targetSquareCells || base.squareCells
+  };
 }
 
 function renderBookletPageFrame(content, className = "", fontStyle = "", showPageNumbers = true) {
@@ -2038,29 +2072,11 @@ function renderChineseBookletSheets(result, config) {
   const rawPages = config.bookletCover !== false ? [renderBookletCover(result.title, coverSymbol, fontStyle, config.showMeta !== false)] : [];
 
   if (result.kind === "pictureWriting") {
-    const source = document.createElement("div");
-    source.innerHTML = renderPictureWritingSheets(result, { ...config, printLayout: "standard" });
-    const bodies = [...source.querySelectorAll(".picture-exercise")];
-    bodies.forEach((body, index) => {
-      const squareGrid = body.querySelector(".picture-writing-squares");
-      const lineGrid = body.querySelector(".picture-writing-lines");
-      const fontScale = getFontScale(config);
-      const guidedRows = fontScale >= 1.8 ? 4 : fontScale >= 1.35 ? 5 : 6;
-      const independentRows = fontScale >= 1.8 ? 6 : fontScale >= 1.35 ? 7 : 8;
-      const targetSquareCells = result.pictureMode === "guided" ? guidedRows * 14 : result.pictureMode === "independent" ? independentRows * 14 : 0;
-      const targetLineRows = result.pictureMode === "guided" ? 9 : result.pictureMode === "independent" ? 9 : 0;
-      if (squareGrid && targetSquareCells) {
-        while (squareGrid.children.length > targetSquareCells) squareGrid.lastElementChild.remove();
-        const missingCells = Math.max(0, targetSquareCells - squareGrid.children.length);
-        squareGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingCells));
-      }
-      if (lineGrid && targetLineRows) {
-        const missingLines = Math.max(0, targetLineRows - lineGrid.children.length);
-        lineGrid.insertAdjacentHTML("beforeend", "<span></span>".repeat(missingLines));
-      }
+    const areaOverride = getBookletPictureAreaCounts(result, config);
+    result.pages.forEach((scene, index) => {
       rawPages.push(renderBookletPageFrame(`
         ${renderBookletPageHeader(result.title, config.showMeta !== false)}
-        ${body.outerHTML}
+        ${renderPictureWritingExercise(result, index, { ...config, printLayout: "standard" }, areaOverride)}
       `, "booklet-picture-page picture-mode-" + result.pictureMode, fontStyle));
     });
   } else if (result.kind === "pinyinWriting" && result.gridStyle === "paren") {
@@ -2385,6 +2401,18 @@ function setPrintPageStyle(category = null, config = null) {
     : "@page { size: A4 portrait; margin: 0; } @media print { html, body { width: 210mm !important; } }";
 }
 
+let printRootReady = false;
+
+function renderPrintRoot() {
+  const category = currentCategory();
+  if (!category) return;
+  const config = state.configs[category];
+  const result = generateWorksheet(category, config);
+  state.results[category] = result;
+  printRoot.innerHTML = renderSheets(category, result, config);
+  printRootReady = true;
+}
+
 function updatePreview() {
   const category = currentCategory();
   if (!category) return;
@@ -2395,7 +2423,7 @@ function updatePreview() {
   const html = renderSheets(category, result, config);
   const previewContainer = document.querySelector("#preview-sheets");
   if (previewContainer) previewContainer.innerHTML = html;
-  printRoot.innerHTML = html;
+  printRootReady = false;
 
   const titleNode = document.querySelector("#preview-title");
   const metaNode = document.querySelector("#preview-meta");
@@ -2550,8 +2578,6 @@ function applyControlValue(control, category) {
     }
   }
 
-  if (key === "preset" && control.dataset.presetLanguage && control.dataset.presetLanguage !== category) return;
-
   if (key === "preset") {
     const presets = category === "chinese" ? chinesePresets : englishPresets;
     const preset = presets[control.value];
@@ -2616,6 +2642,7 @@ function resetCurrentConfig() {
   const fresh = defaultConfig(category, typeSlug);
   state.configs[category] = fresh;
   if (typeSlug) state.subjectConfigs[category][typeSlug] = fresh;
+  pinyinAnswerDrafts.clear();
   app.innerHTML = renderStudio(category, typeSlug);
   updatePreview();
   showToast("已恢复默认设置");
@@ -2624,6 +2651,7 @@ function resetCurrentConfig() {
 function restoreHistoryItem(id) {
   const item = state.history.find((entry) => entry.id === id);
   if (!item) return;
+  pinyinAnswerDrafts.clear();
   if (state.subjectConfigs[item.category]) {
     const type = resolveSubjectType(item.category, item.config.topicType || item.config.mathType || item.config.preset || item.config.operations?.[0]);
     const restored = normalizeConfig(item.category, structuredClone(item.config), type);
@@ -2677,12 +2705,13 @@ document.addEventListener("click", (event) => {
 
   if (action === "regenerate" && category) {
     state.configs[category].seed = Date.now() ^ Math.floor(Math.random() * 100000);
+    pinyinAnswerDrafts.clear();
     updatePreview();
     showToast("已生成一套新题目");
   } else if (action === "save") {
     saveCurrentToHistory();
   } else if (action === "print") {
-    updatePreview();
+    renderPrintRoot();
     saveCurrentToHistory(true);
     window.print();
   } else if (action === "reset") {
@@ -2719,6 +2748,7 @@ document.addEventListener("input", (event) => {
       item?.style.setProperty("--pinyin-answer-width", Math.max(minimum, Array.from(answerInput.value).length).toFixed(2));
     }
     pinyinAnswerDrafts.set(answerInput.dataset.pinyinAnswer, answerInput.value);
+    if (pinyinAnswerDrafts.size > 500) pinyinAnswerDrafts.clear();
     return;
   }
   const control = event.target.closest("[data-config]");
@@ -2726,8 +2756,7 @@ document.addEventListener("input", (event) => {
   if (!control || !category) return;
   if (control.tagName === "SELECT" || control.type === "radio" || control.type === "checkbox" || control.type === "number") return;
   applyControlValue(control, category);
-  if (control.dataset.config === "content") updatePreview();
-  else schedulePreview();
+  schedulePreview();
 });
 
 window.addEventListener("hashchange", render);
@@ -2738,7 +2767,8 @@ document.addEventListener("keydown", (event) => {
   }
 });
 window.addEventListener("beforeprint", () => {
-  if (currentCategory()) updatePreview();
+  if (!printRootReady) renderPrintRoot();
+  printRootReady = false;
 });
 
 render();

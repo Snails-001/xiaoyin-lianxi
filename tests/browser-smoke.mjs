@@ -390,7 +390,7 @@ try {
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid').length === 2");
   assert(await evaluate("(() => { const grids = [...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')]; const items = [...grids[0].querySelectorAll('.pinyin-paren-item')]; const prompts = items.slice(0, 2).map((item) => item.querySelector('.pinyin-paren-prompt')); return items.slice(0, 2).every((item) => !item.classList.contains('is-placeholder')) && items.slice(2).every((item) => item.classList.contains('is-placeholder')) && prompts.map((node) => node.textContent).join(' ') === 'zhōng lì fēng yuè' && prompts.every((node) => parseFloat(getComputedStyle(node).paddingBottom) > 0) && [...grids[1].querySelectorAll('.pinyin-paren-item')].every((item) => item.classList.contains('is-placeholder')); })()"), "Custom pinyin booklet input should fill the first page in order, keep full descenders visible, and fill later pages with blank brackets");
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = 'zhong1li4'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
-  await waitFor("document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid').length === 2 && document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')[1].querySelectorAll('.pinyin-paren-item.is-placeholder').length === 32");
+  await waitFor("document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid').length === 2 && document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')[0].querySelectorAll('.pinyin-paren-item:not(.is-placeholder)').length === 1 && document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')[1].querySelectorAll('.pinyin-paren-item.is-placeholder').length === 32");
   assert(await evaluate("(() => { const grids = [...document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')]; return grids[0].querySelectorAll('.pinyin-paren-item:not(.is-placeholder)').length === 1 && grids[1].querySelectorAll('.pinyin-paren-item.is-placeholder').length === 32; })()"), "A single custom pinyin item should still fill the second booklet page with blank brackets");
   await evaluate(`(() => { const content = document.querySelector('[data-config="content"]'); content.value = ' '.repeat(32) + 'zhong1li4'; content.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   await waitFor("document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid').length === 2 && document.querySelectorAll('#preview-sheets .booklet-pinyin-paren-grid')[1].querySelector('.pinyin-paren-prompt')?.textContent === 'zhōng lì'");
@@ -616,6 +616,8 @@ try {
   assert((templatePdf.match(/\/Type\s*\/Page\b/g) || []).length === 2, "Two styled template pages should print as exactly two A4 pages without a trailing blank page");
 
   await evaluate("location.hash = '#/create/math/time-convert'");
+  await waitFor("document.querySelectorAll('#preview-sheets .sheet-page').length === 1");
+  await evaluate("window.dispatchEvent(new Event('beforeprint'))");
   await waitFor("document.querySelectorAll('#print-root .sheet-page').length === 1");
   const printed = await send("Page.printToPDF", { printBackground: true, preferCSSPageSize: true });
   const pdf = Buffer.from(printed.data, "base64");
