@@ -3675,12 +3675,6 @@ svg {
   font-size: calc(11px * var(--font-scale, 1));
 }
 
-.booklet-pinyin-paren-grid .pinyin-paren-line {
-  width: 100%;
-  justify-content: flex-start;
-  padding-left: 6mm;
-}
-
 .booklet-page .char-row {
   grid-template-columns: 18mm repeat(var(--char-cells), var(--cell-size));
   gap: 0.8mm;
