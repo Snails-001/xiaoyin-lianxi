@@ -2883,6 +2883,8 @@ document.addEventListener("click", (event) => {
 
   if (action === "regenerate" && category) {
     state.configs[category].seed = Date.now() ^ Math.floor(Math.random() * 100000);
+    // 语文与英语的题目来自文本框，生成器本身不随机；必须显式打开 shuffle 才会换顺序。
+    state.configs[category].shuffle = true;
     pinyinAnswerDrafts.clear();
     updatePreview();
     showToast("已生成一套新题目");

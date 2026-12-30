@@ -650,6 +650,25 @@ try {
   const mobileStudio = await evaluate(`(async () => { const preview = document.querySelector('.preview-pane'); const config = document.querySelector('.config-panel'); const before = preview.getBoundingClientRect(); config.scrollTop = config.scrollHeight; await new Promise((resolve) => requestAnimationFrame(resolve)); const after = preview.getBoundingClientRect(); const configBox = config.getBoundingClientRect(); return { beforeTop: before.top, afterTop: after.top, previewBottom: after.bottom, configTop: configBox.top, previewHeight: after.height, configClientHeight: config.clientHeight, configScrollHeight: config.scrollHeight, viewportHeight: innerHeight, pageScrollHeight: document.documentElement.scrollHeight }; })()`);
   assert(Math.abs(mobileStudio.afterTop - mobileStudio.beforeTop) < 1 && Math.abs(mobileStudio.previewBottom - mobileStudio.configTop) < 2 && mobileStudio.previewHeight > 180 && mobileStudio.configScrollHeight > mobileStudio.configClientHeight && mobileStudio.pageScrollHeight <= mobileStudio.viewportHeight + 2, "Mobile studio should keep the preview fixed while only the parameter panel scrolls");
 
+  // “重新生成一套”必须真的换顺序：看拼音写字的题目来自文本框，只有打开 shuffle 才会重排。
+  await evaluate("location.hash = '#/create/chinese/pinyin-writing-custom'");
+  await waitFor("document.querySelector('[data-action=\"regenerate\"]') !== null");
+  await evaluate(`(() => { const node = document.querySelector('input[name="gridStyle"][value="tian"]'); if (node && !node.checked) { node.checked = true; node.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+  await waitFor("document.querySelectorAll('#preview-sheets .pinyin-tian-pair:not(.is-placeholder) .pinyin-tian-prompt').length > 1");
+  const regenerate = await evaluate(`(async () => {
+    const read = () => [...document.querySelectorAll('#preview-sheets .pinyin-tian-pair:not(.is-placeholder) .pinyin-tian-prompt')].map((node) => node.textContent);
+    const before = read();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      document.querySelector('[data-action="regenerate"]').click();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      const after = read();
+      if (after.join('|') !== before.join('|')) return { changed: true, before, after };
+    }
+    return { changed: false, before, after: read() };
+  })()`);
+  assert(regenerate.changed, "Regenerate should reshuffle pinyin writing items instead of leaving the preview unchanged");
+  assert([...regenerate.after].sort().join('|') === [...regenerate.before].sort().join('|'), "Regenerate should keep the same items and only change their order");
+
   assert(browserErrors.length === 0, `Browser errors: ${browserErrors.join("; ")}`);
   console.log("浏览器冒烟测试通过：导航、参数联动、保存恢复、模板、PDF 打印和 390px 手机布局均正常。");
 } finally {

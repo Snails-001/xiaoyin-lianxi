@@ -746,6 +746,18 @@ function pick(random, list) {
   return list[randomInt(random, 0, list.length - 1)];
 }
 
+// 语文与英语的内容来自文本框，本身没有随机性。只有用户点过“重新生成一套”
+// （config.shuffle === true）才按 seed 打乱顺序，默认打开仍保持原文顺序。
+function shuffleItems(items, seed) {
+  const random = makeRandom(seed ?? DEFAULT_SEED);
+  const shuffled = [...items];
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomInt(random, 0, index);
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
+}
+
 function carries(a, b) {
   return (a % 10) + (b % 10) >= 10;
 }
@@ -1409,7 +1421,8 @@ export function generateChinese(config = {}) {
   const pinyinWriting = config.preset === "pinyin-writing" || config.preset === "pinyin-writing-custom";
   const defaultTitles = { basic: "一年级基础字帖", nature: "自然与季节字帖", numbers: "数字与方位字帖", words: "常用双字词字帖", "pinyin-writing": "看拼音写字", "pinyin-writing-custom": "看拼音写字", custom: "自定义汉字字帖" };
   const content = String(config.content ?? preset?.content ?? chinesePresets.basic.content);
-  const items = parseChineseContent(content, pinyinWriting);
+  const parsedItems = parseChineseContent(content, pinyinWriting);
+  const items = config.shuffle === true ? shuffleItems(parsedItems, config.seed) : parsedItems;
   const cells = Math.min(12, Math.max(5, Number(config.cellsPerRow) || 8));
   const traceCount = Math.min(cells, Math.max(0, Number(config.traceCount ?? 2)));
   const rowsPerPage = Math.min(pinyinWriting ? 12 : 9, Math.max(4, Number(config.rowsPerPage) || (pinyinWriting ? 8 : 7)));
@@ -1456,7 +1469,8 @@ export function generateEnglish(config = {}) {
   const preset = englishPresets[config.preset];
   const defaultTitles = { upper: "大写字母书写练习", lower: "小写字母书写练习", words: "高频基础词书写练习", colors: "颜色单词书写练习", sentences: "日常短句书写练习", custom: "自定义英语书写练习" };
   const parsed = parseEnglishContent(config.content ?? preset?.content ?? englishPresets.upper.content);
-  const items = parsed.length ? parsed : [{ text: "Aa", hint: "" }];
+  const ordered = config.shuffle === true ? shuffleItems(parsed, config.seed) : parsed;
+  const items = ordered.length ? ordered : [{ text: "Aa", hint: "" }];
   const traceCount = Math.min(8, Math.max(0, Number(config.traceCount ?? 3)));
   const rowsPerPage = Math.min(12, Math.max(5, Number(config.rowsPerPage) || 9));
   const pages = [];

@@ -4,7 +4,10 @@ services:
       context: .
     image: xiaoyin-practice:latest
     ports:
-      - "127.0.0.1:${XIAOYIN_PORT:-8080}:8080"
+      # 默认只绑定回环地址，局域网访问不到；需要局域网访问时在部署目录写 .env：
+      #   XIAOYIN_BIND=0.0.0.0
+      # 这样更新 compose.yaml（如用 tar 包覆盖部署）不会冲掉本机配置。
+      - "${XIAOYIN_BIND:-127.0.0.1}:${XIAOYIN_PORT:-8080}:8080"
     depends_on:
       api:
         condition: service_healthy

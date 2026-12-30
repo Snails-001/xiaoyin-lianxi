@@ -397,6 +397,35 @@ test("英语书写支持字母、自定义内容和分页", () => {
   assert.equal(custom.total, 2);
 });
 
+test("重新生成一套会打乱语文与英语的题目顺序，默认保持原文顺序", () => {
+  const content = "天|tiān|天空\n地|dì|大地\n人|rén|人们\n你|nǐ|你好\n我|wǒ|我们\n手|shǒu|双手";
+  const original = ["天", "地", "人", "你", "我", "手"];
+
+  const base = generateChinese({ preset: "pinyin-writing-custom", content, rowsPerPage: 8 });
+  assert.deepEqual(base.pages.flat().map((item) => item.char), original);
+
+  const shuffled = generateChinese({ preset: "pinyin-writing-custom", content, rowsPerPage: 8, shuffle: true, seed: 12345 });
+  const order = shuffled.pages.flat().map((item) => item.char);
+  assert.equal(shuffled.total, original.length);
+  assert.deepEqual([...order].sort(), [...original].sort());
+  assert.notDeepEqual(order, original);
+
+  const repeated = generateChinese({ preset: "pinyin-writing-custom", content, rowsPerPage: 8, shuffle: true, seed: 12345 });
+  assert.deepEqual(repeated.pages.flat().map((item) => item.char), order);
+
+  const reseeded = generateChinese({ preset: "pinyin-writing-custom", content, rowsPerPage: 8, shuffle: true, seed: 987654 });
+  assert.notDeepEqual(reseeded.pages.flat().map((item) => item.char), order);
+
+  const englishContent = "apple|苹果\nbook|书\ncat|猫";
+  const englishBase = generateEnglish({ content: englishContent, rowsPerPage: 9 });
+  assert.deepEqual(englishBase.pages.flat().map((item) => item.text), ["apple", "book", "cat"]);
+
+  const englishShuffled = generateEnglish({ content: englishContent, rowsPerPage: 9, shuffle: true, seed: 4242 });
+  const englishOrder = englishShuffled.pages.flat().map((item) => item.text);
+  assert.deepEqual([...englishOrder].sort(), ["apple", "book", "cat"]);
+  assert.notDeepEqual(englishOrder, ["apple", "book", "cat"]);
+});
+
 test("打印模板提供十种有效纸面并限制页数范围", () => {
   assert.equal(templateList.length, 10);
   assert.equal(generateWorksheet("template", { kind: "cornell", pageCount: 20, showHeader: false }).pageCount, 4);

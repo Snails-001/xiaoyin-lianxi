@@ -8,3 +8,5 @@ Thumbs.db
 修改清单.md
 data/
 .tmp-*
+# 本机部署配置（XIAOYIN_BIND / XIAOYIN_PORT 等），不入库，避免覆盖部署时互相污染。
+.env

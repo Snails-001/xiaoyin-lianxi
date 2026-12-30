@@ -13,3 +13,4 @@ server.ps1
 start.cmd
 compose.yaml
 .dockerignore
+.env
