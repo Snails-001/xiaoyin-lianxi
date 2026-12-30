@@ -2207,6 +2207,12 @@ svg {
   min-height: 0;
 }
 
+.pinyin-paren-row.is-fitted-row {
+  grid-template-columns: repeat(var(--pinyin-row-columns), var(--pinyin-row-item-width));
+  column-gap: var(--pinyin-row-gap);
+  justify-content: start;
+}
+
 .pinyin-paren-item {
   display: flex;
   min-width: 0;

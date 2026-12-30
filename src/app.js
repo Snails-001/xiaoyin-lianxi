@@ -8,7 +8,7 @@ import {
   mathOptions,
   pictureWritingScenes,
   templateList
-} from "./generators.js?v=20261229-91";
+} from "./generators.js?v=20261229-92";
 
 const STORAGE_KEY = "xiaoyin-practice-history-v1";
 const THEME_STORAGE_KEY = "xiaoyin-practice-theme-v1";
@@ -1939,24 +1939,26 @@ function paginatePinyinParenItems(items, columns, rowCount, { booklet = false, g
     return count >= 4 ? "four" : "short";
   };
   const scale = Math.max(0.6, Number(fontScale) || 1);
-  const estimatedItemWidth = (item) => {
+  const glyphWidth = (booklet ? 16 : 22) * scale * 2 / (96 / 25.4);
+  const itemBlockWidth = (item) => {
     const prompt = String(item?.pinyin || "").trim();
     const syllables = prompt.split(/\s+/).filter(Boolean);
     const units = syllables.length ? syllables.reduce((total, syllable) => total + Math.max(0.6, pinyinPromptUnits(syllable)), 0) : 0;
     const promptWidth = units * (booklet ? 11 : 10) * scale / (96 / 25.4) + Math.max(0, syllables.length - 1) * 0.8;
-    const glyphWidth = (booklet ? 16 : 22) * scale * 2 / (96 / 25.4);
-    return promptWidth + glyphWidth + 10;
+    return promptWidth + glyphWidth;
   };
   const categoryWidths = new Map();
   for (const item of items) {
     const category = categoryOf(item);
     if (category === "short") continue;
-    categoryWidths.set(category, Math.max(categoryWidths.get(category) || 0, estimatedItemWidth(item)));
+    categoryWidths.set(category, Math.max(categoryWidths.get(category) || 0, itemBlockWidth(item)));
   }
+  const shortCellWidth = (gridWidth - (columns - 1) * columnGap) / columns;
+  const referenceGap = Math.max(columnGap, shortCellWidth - (2 * 5.2 + glyphWidth) + columnGap);
   const rowColumns = (category) => {
     if (category === "short") return columns;
     const width = categoryWidths.get(category) || gridWidth;
-    const capacity = Math.floor((gridWidth + columnGap) / (width + columnGap));
+    const capacity = Math.floor((gridWidth + referenceGap) / (width + referenceGap));
     if (category === "three") return Math.max(1, Math.min(columns - 1, capacity));
     return Math.max(1, Math.min(Math.floor(columns / 2), capacity));
   };
@@ -1972,7 +1974,7 @@ function paginatePinyinParenItems(items, columns, rowCount, { booklet = false, g
         itemIndex += 1;
       }
       while (rowItems.length < capacity) rowItems.push(null);
-      rows.push({ columns: capacity, items: rowItems });
+      rows.push({ columns: capacity, items: rowItems, itemWidth: category === "short" ? null : categoryWidths.get(category), gap: category === "short" ? null : referenceGap });
     }
     while (rows.length < rowCount) {
       rows.push({ columns, items: Array(columns).fill(null) });
@@ -1994,7 +1996,7 @@ function renderPinyinParenGrid(result, rows, { booklet = false, columns = bookle
   const parenGlyphsWidth = ((booklet ? 16 : 22) * scale * 2) / (96 / 25.4);
   const maxAnswerWidth = Math.max(8, columnWidth - parenGlyphsWidth - 0.5);
   const fullAnswerWidth = Math.max(8, (booklet ? 116 : 184) - parenGlyphsWidth - 0.5);
-  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-column-gap:${booklet ? 2 : 4}mm;--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${renderRows.map((row, rowIndex) => `<div class="pinyin-paren-row" style="--pinyin-row-columns:${row.columns}">${row.items.map((item, cellIndex) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, fullAnswerWidth, answerSlot: `${answerPrefix}:${rowIndex}:${cellIndex}` })).join("")}</div>`).join("")}</div>`;
+  return `<div class="pinyin-paren-grid${booklet ? " booklet-pinyin-paren-grid" : ""}" style="--pinyin-paren-column-gap:${booklet ? 2 : 4}mm;--pinyin-paren-row-gap:${gap}mm;--pinyin-paren-height:${answerHeight.toFixed(2)}mm;--pinyin-paren-answer-unit:${answerWidthUnit.toFixed(2)}mm;--pinyin-paren-font-size:${((booklet ? 16 : 22) * scale).toFixed(1)}px;--pinyin-paren-answer-font-size:${((booklet ? 15 : 20) * scale).toFixed(1)}px">${renderRows.map((row, rowIndex) => `<div class="pinyin-paren-row${row.itemWidth ? " is-fitted-row" : ""}" style="--pinyin-row-columns:${row.columns};--pinyin-row-item-width:${Number(row.itemWidth || 0).toFixed(2)}mm;--pinyin-row-gap:${Number(row.gap || 0).toFixed(2)}mm">${row.items.map((item, cellIndex) => renderPinyinParenItem(item, result, { booklet, fontScale: scale, answerWidthUnit, maxAnswerWidth, fullAnswerWidth, answerSlot: `${answerPrefix}:${rowIndex}:${cellIndex}` })).join("")}</div>`).join("")}</div>`;
 }
 
 function imposeBookletPages(rawPages, duplex = "double") {
